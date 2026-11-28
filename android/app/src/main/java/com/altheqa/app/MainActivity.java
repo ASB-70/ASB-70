@@ -39,6 +39,8 @@ public class MainActivity extends Activity {
     private boolean offline = false;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private static final int REQ_FILE = 11;
+    private static final int REQ_CAM = 31;
+    private PermissionRequest camReq;
     private static final int REQ_CONTACT = 12;
 
     private static final String JS =
@@ -91,6 +93,21 @@ public class MainActivity extends Activity {
             }
         });
         wv.setWebChromeClient(new WebChromeClient() {
+            // camera for the barcode scanner: ask Android once, then let the page use it
+            @Override public void onPermissionRequest(final PermissionRequest req) {
+                ui.post(() -> {
+                    boolean cam = false;
+                    for (String r : req.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) cam = true;
+                    if (!cam) { req.deny(); return; }
+                    if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        req.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                    } else {
+                        if (camReq != null) camReq.deny();
+                        camReq = req;
+                        requestPermissions(new String[]{android.Manifest.permission.CAMERA}, REQ_CAM);
+                    }
+                });
+            }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
@@ -354,6 +371,15 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        if (code == REQ_CAM && camReq != null) {
+            if (res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) camReq.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+            else { camReq.deny(); Toast.makeText(this, "بدون إذن الكاميرا ما بيشتغل مسح الباركود. فيك تسمحله من إعدادات الموبايل ← التطبيقات ← الأذونات", Toast.LENGTH_LONG).show(); }
+            camReq = null;
+            return;
+        }
+        super.onRequestPermissionsResult(code, perms, res);
+    }
     @Override protected void onActivityResult(int req, int res, Intent data) {
         if (req == REQ_FILE && fileCb != null) {
             fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
