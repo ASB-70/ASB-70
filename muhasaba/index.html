@@ -553,7 +553,7 @@ function renderHome(){
   const byCity={};for(const c of S.customers)if((c.balance||0)>0.005)byCity[c.city||'غير محدد']=(byCity[c.city||'غير محدد']||0)+c.balance;
   const cities=Object.entries(byCity).sort((a,b)=>b[1]-a[1]);const max=cities.length?cities[0][1]:1;
   const lb=[S.settings.lastBackup,S.abkLast].filter(Boolean).sort().pop(),bd=lb?Math.floor((new Date(today())-new Date(lb))/864e5):null;
-  el.innerHTML=staleBanner()+(EXT?'':`<div class="note">صار للبرنامج نسخة أونلاين على اللابتوب والجوال. إذا نقلت بياناتك إليها فلا تسجّل هنا، لأن ما تسجّله هنا لا يظهر هناك. <a href="https://asb-70.github.io/ASB-70/muhasaba/" target="_blank" rel="noopener" style="color:inherit;font-weight:600">فتح النسخة الأونلاين</a></div>`)+((bd===null||bd>7)?`<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${bd===null?'لم تُنزَّل أي نسخة احتياطية بعد.':'آخر نسخة احتياطية منذ '+bd+' يوم.'}</span><button class="btn sm" type="button" data-view="settings">نسخة الآن</button></div>`:'')+(due.length?`<div class="sec"><div class="sechead"><h2>مستحق التذكير الآن</h2><small>${due.length} زبون</small></div>${due.slice(0,3).map(dueCard).join('')}${due.length>3?`<button class="btn sm" type="button" data-view="due">عرض كل التذكيرات (${due.length})</button>`:''}</div>`:'')
+  el.innerHTML=`<button class="btn primary" type="button" data-act="f-trip" style="width:100%;padding:16px;font-size:18px;margin-bottom:10px">🧳 جولة بيع (عرض البضاعة وتسجيل الطلبية)</button>`+staleBanner()+(EXT?'':`<div class="note">صار للبرنامج نسخة أونلاين على اللابتوب والجوال. إذا نقلت بياناتك إليها فلا تسجّل هنا، لأن ما تسجّله هنا لا يظهر هناك. <a href="https://asb-70.github.io/ASB-70/muhasaba/" target="_blank" rel="noopener" style="color:inherit;font-weight:600">فتح النسخة الأونلاين</a></div>`)+((bd===null||bd>7)?`<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${bd===null?'لم تُنزَّل أي نسخة احتياطية بعد.':'آخر نسخة احتياطية منذ '+bd+' يوم.'}</span><button class="btn sm" type="button" data-view="settings">نسخة الآن</button></div>`:'')+(due.length?`<div class="sec"><div class="sechead"><h2>مستحق التذكير الآن</h2><small>${due.length} زبون</small></div>${due.slice(0,3).map(dueCard).join('')}${due.length>3?`<button class="btn sm" type="button" data-view="due">عرض كل التذكيرات (${due.length})</button>`:''}</div>`:'')
    +(S.staffLoaded&&S.staff.some(empActive)?(()=>{const ws=wkStart(today()),A=S.staff.filter(x=>empActive(x)&&!ownerRole(x));let u=0,l=0,done=0;for(const e of A){const r=weekCalc(e,ws);u+=Math.max(r.rem.usd,0);l+=Math.max(r.rem.syp,0);if(r.done)done++}
      return `<div class="sec"><div class="sechead"><h2>فريق العمل</h2><small>${A.length} موظف · قبض ${done}</small></div><button class="card" type="button" data-view="staff" style="flex-direction:row;align-items:center;text-align:right;width:100%"><span style="display:flex;flex:none">${A.slice(0,5).map((e,i)=>`<span style="margin-inline-start:${i?-12:0}px;border:2px solid var(--surface);border-radius:50%;display:flex">${ava(e,40)}</span>`).join('')}</span><span style="flex:1;min-width:0"><span class="small muted">رواتب هذا الأسبوع المتبقية</span><br><b class="num">${money(r2(u))}</b>${l>0?` <span class="small muted">و</span> <b class="num">${sy(r2(l))}</b>`:''}</span></button></div>`})():'')
    +(()=>{const L=credList();if(!L.length)return'';const tot=r2(L.reduce((a,c)=>a-(c.balance||0),0));return `<div class="sec"><div class="sechead"><h2>💚 حقوق الزبائن عندنا</h2><small>${L.length} زبون · <b class="num t-credit pv">${money(tot)}</b></small></div><div class="list">${L.slice(0,5).map(c=>rowHTML(c)).join('')}</div>${L.length>5?`<button class="btn sm" type="button" data-act="cred-open">عرض الكل (${L.length})</button>`:''}</div>`})()
@@ -639,7 +639,7 @@ function renderDetail(){
   const tx=S.ledger;let run=0,inv=0,paid=0;
   const rows=(tx||[]).map(t=>{run=r2(run+eff(t));if(!t.void){if(t.k==='inv')inv+=t.a;else paid+=t.a}return{t,run}}).reverse();
   const stmt=tx?waLink(c,stmtMsg(c,tx)):'';
-  el.innerHTML=`<div class="grid2"><button class="btn primary" type="button" data-act="new-inv" ${tx?'':'disabled'}>＋ فاتورة جديدة</button><button class="btn primary" type="button" data-act="new-tx" data-k="pay">＋ دفعة أو حركة</button></div>${c&&!c.walkin?`<button class="btn" type="button" data-act="f-ord-forcust" style="width:100%">📝 مسودة طلب جديدة (لدفتر الطلبات)</button>`:''}${(()=>{const L=S.clist||[],ix=L.findIndex(x=>x.id===c.id),nx=ix>=0?L[ix+1]:null;return nx?`<button class="btn" type="button" data-act="f-next-cust" data-id="${esc(nx.id)}" style="width:100%">الزبون التالي ← ${esc(nx.name)}${Math.abs(nv(nx.balance))>0.005?' · '+money(Math.abs(nv(nx.balance))):''} <small class="muted">(${ix+2} من ${L.length})</small></button>`:''})()}${c&&c.walkin&&isOwner()?`<button class="btn" type="button" data-act="f-wkmig" style="width:100%">🔀 نقل فواتير المفرق لأصحابها</button>`:''}
+  el.innerHTML=`<div class="grid2"><button class="btn primary" type="button" data-act="new-inv" ${tx?'':'disabled'}>＋ فاتورة جديدة</button><button class="btn primary" type="button" data-act="new-tx" data-k="pay">＋ دفعة أو حركة</button></div>${c&&!c.walkin?`<button class="btn" type="button" data-act="f-ord-forcust" style="width:100%">📝 مسودة طلب جديدة (لدفتر الطلبات)</button><button class="btn wa" type="button" data-act="f-trip" data-cid="${esc(c.id)}" style="width:100%;margin-top:8px">🧳 عرض البضاعة وطلبية لهالزبون</button>`:''}${(()=>{const L=S.clist||[],ix=L.findIndex(x=>x.id===c.id),nx=ix>=0?L[ix+1]:null;return nx?`<button class="btn" type="button" data-act="f-next-cust" data-id="${esc(nx.id)}" style="width:100%">الزبون التالي ← ${esc(nx.name)}${Math.abs(nv(nx.balance))>0.005?' · '+money(Math.abs(nv(nx.balance))):''} <small class="muted">(${ix+2} من ${L.length})</small></button>`:''})()}${c&&c.walkin&&isOwner()?`<button class="btn" type="button" data-act="f-wkmig" style="width:100%">🔀 نقل فواتير المفرق لأصحابها</button>`:''}
    <div class="card ${isDue(c)?'duecard':''}"><div class="sechead"><h2>تذكير الدفع</h2><button class="btn sm" type="button" data-act="schedule">${c.dueAt?'تعديل الموعد':'تحديد موعد'}</button></div>
      <div class="small ${isDue(c)?'':'muted'}">${c.dueAt?(isDue(c)?'مستحق منذ ':'الموعد: ')+whenTxt(c.dueAt)+(c.repeat?` · يتكرر كل ${c.repeat} يوم`:''):'لا يوجد موعد محدد لهذا الزبون.'}${c.lastSent?`<br>${sentChip(c)} <span class="muted">${whenTxt(c.lastSent)}</span>`:''}</div>
      ${sendBlock(c)}
@@ -1754,6 +1754,70 @@ async function custMerge(keepId,dropId){const K=cust(keepId),D=cust(dropId);if(!
   audit('cust-merge','دمج زبون «'+D.name+'» على «'+K.name+'»',{name:D.name,ref:dropId,a:nv(D.balance),n:JSON.stringify({customer:D,tx:dtx}).slice(0,60000)});
   await S.db.doc('ledgers/'+dropId).set({tx:[]});try{await S.db.doc('customers/'+dropId).delete()}catch(e){await S.db.doc('customers/'+dropId).update({balance:0,name:D.name+' (مدموج مع '+K.name+')'})}
   S.customers=S.customers.filter(c=>c.id!==dropId);return K.name}
+
+/* ---------- sales trip: show products with big photos to the customer and record the order on the spot (saved as an order draft) ---------- */
+const TRIPK='thiqa-trip';
+const tripSave=()=>{try{S.trip?LS.set(TRIPK,JSON.stringify({...S.trip,q:''})):LS.set(TRIPK,null)}catch(e){}};
+const tripLoad=()=>{try{return JSON.parse(LS.get(TRIPK)||'null')}catch(e){return null}};
+function tripStart(cid){const old=tripLoad();
+  if(old&&old.cid&&Object.keys(old.items||{}).length&&(!cid||old.cid===cid)&&cust(old.cid)){S.trip=old;toast('رجعت الطلبية اللي ما خلصتها لـ'+cust(old.cid).name);tripOpen();return}
+  if(cid&&cust(cid)){S.trip={cid,items:{},dep:null,cat:'',q:'',safe:true,view:'browse',note:''};tripSave();tripOpen();return}
+  tripCustPick()}
+function tripCustPick(){S.tpq='';openSheet(`<h2>🧳 جولة بيع · مين الزبون؟</h2><div class="field"><input id="trip-cq" type="search" placeholder="اكتب اسم الزبون أو رقمه أو مدينته" autocomplete="off"></div><div id="trip-cl" class="list"></div>
+  <details class="card"><summary><b>＋ زبون جديد</b></summary><div class="grid2" style="margin-top:8px"><div class="field"><label for="trip-nn">الاسم</label><input id="trip-nn"></div><div class="field"><label for="trip-nc">المدينة</label><input id="trip-nc"></div></div><div class="field"><label for="trip-np">الموبايل (اختياري)</label><input id="trip-np" inputmode="tel" dir="ltr"></div><button class="btn primary" type="button" data-act="f-trip-new">إضافة وبدء الطلبية</button></details>
+  <button class="btn" type="button" data-act="close">إلغاء</button>`);tripCustList()}
+function tripCustList(){const box=$('#trip-cl');if(!box)return;const q=nrm2(S.tpq||'');const L=S.customers.filter(c=>!c.walkin&&(!q||nrm2((c.name||'')+' '+(c.city||'')+' '+(c.phone||'')).includes(q))).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar')).slice(0,40);
+  box.innerHTML=L.map(c=>`<button class="row" type="button" data-act="f-trip-c" data-cid="${esc(c.id)}"><span class="who"><b>${esc(c.name)}</b><small>${esc(c.city||'')}</small></span></button>`).join('')||'<div class="empty">ما في زبون بهالاسم. أضفه من «زبون جديد».</div>'}
+const tripPx=p=>effP(p,'price')||effP(p,'pt')||effP(p,'p2')||0;
+const tripUnits=(k,it)=>{const p=S.products[k]||{},pk=nv(p.pack),q=nv(it.qty);return pk>0?`${f1(q/pk)} طرد = ${f1(q)} ${p.unit||'قطعة'}`:`${f1(q)} ${p.unit||'قطعة'}`};
+function tripTotals(){const T=S.trip;let n=0,ctn=0,tot=0;for(const k in T.items){const it=T.items[k];if(!(nv(it.qty)>0))continue;n++;const pk=nv((S.products[k]||{}).pack);if(pk>0)ctn+=nv(it.qty)/pk;tot+=nv(it.qty)*nv(it.price)}return{n,ctn:r2(ctn),tot:r2(tot)}}
+function tripOpen(){const T=S.trip,c=cust(T.cid);if(!c){S.trip=null;tripSave();return}
+  openSheet(`<div id="trip" style="margin:-4px -4px 0"><div style="position:sticky;top:-16px;z-index:3;background:var(--surface);padding:6px 4px 8px">
+   <div class="sechead"><b style="font-size:16px">🧳 ${esc(c.name)}${c.city?' · '+esc(c.city):''}</b><button class="btn sm" type="button" data-act="f-trip-safe">${T.safe?'🙈 وضع الزبون':'👁 وضعي'}</button></div>
+   <div id="trip-tabs"></div></div><div id="trip-body"></div>
+   <div id="trip-bar" style="position:sticky;bottom:-16px;z-index:3;background:var(--surface);padding:8px 4px 12px"></div></div>`);
+  tripRender();try{loadImgs().then(()=>{if(S.trip)tripRender()},()=>{})}catch(e){}}
+function tripRender(){const T=S.trip;if(!T||!$('#trip'))return;const tt=tripTotals();
+  $('#trip-bar').innerHTML=T.view==='browse'?`<div class="grid2"><button class="btn" type="button" data-act="f-trip-pause">⏸ إيقاف مؤقت</button><button class="btn primary" type="button" data-act="f-trip-review" style="background:#1E7A3F" ${tt.n?'':'disabled'}>🛒 ${tt.n} مادة · ${f1(tt.ctn)} طرد · <span class="num">${money(tt.tot)}</span></button></div>`:
+    `<div class="grid2"><button class="btn" type="button" data-act="f-trip-back">→ رجوع للبضاعة</button><button class="btn primary" type="button" data-act="f-trip-save" ${tt.n?'':'disabled'}>💾 حفظ كمسودة طلبية</button></div>`;
+  if(T.view==='review'){$('#trip-tabs').innerHTML='<b>مراجعة الطلبية</b>';
+    const L=Object.entries(T.items).filter(([k,it])=>nv(it.qty)>0);
+    $('#trip-body').innerHTML=`<div class="list">${L.map(([k,it])=>{const p=S.products[k]||{};return `<div class="row" style="gap:8px">${S.img[k]?`<img src="${S.img[k]}" alt="" width="52" height="52" style="border-radius:8px;object-fit:cover;flex:none">`:''}<span class="who"><b>${esc(p.name||k)}</b><small><span class="num">${esc(k)}</span><span>${tripUnits(k,it)}</span><span>× <span class="num">${pr(nv(it.price))}</span></span></small></span><span class="amt"><b class="num">${money(r2(nv(it.qty)*nv(it.price)))}</b><button class="btn sm danger" type="button" data-act="f-trip-del" data-code="${esc(k)}" style="margin-top:4px">حذف</button></span></div>`}).join('')}</div>
+     <div class="sechead" style="font-size:17px;margin-top:8px"><b>المجموع</b><b class="num">${money(tt.tot)}</b></div>
+     <div class="field"><label for="trip-note">ملاحظة للطلبية (اختياري)</label><input id="trip-note" value="${esc(T.note||'')}" placeholder="مثلاً: تسليم الأسبوع الجاي"></div>`;return}
+  const P=Object.entries(S.products).filter(([k,p])=>!p.off&&tripPx(p)>0),G=taxGroup(P);
+  let d=G.some(g=>g.d===T.dep)?T.dep:(G[0]&&G[0].d);const g=G.find(x=>x.d===d),cat=g&&g.cats.some(x=>x.c===T.cat)?T.cat:'';
+  const chip=(on,a,attr,t)=>`<button type="button" data-act="${a}" ${attr} style="flex:none;padding:7px 13px;border-radius:999px;border:1px solid ${on?'var(--brand)':'var(--line)'};background:${on?'var(--brand)':'transparent'};color:${on?'#fff':'var(--ink)'};font:inherit;font-size:14px;cursor:pointer;white-space:nowrap">${t}</button>`;
+  const bar=h=>`<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:4px">${h}</div>`;
+  if(!$('#trip-q'))$('#trip-tabs').innerHTML=`<input id="trip-q" type="search" placeholder="ابحث بالاسم أو الكود أو السعر" autocomplete="off" style="width:100%;margin-bottom:6px"><div id="trip-chips"></div>`;
+  $('#trip-chips').innerHTML=T.q?'':bar(G.map(x=>chip(x.d===d,'f-trip-dep',`data-d="${x.d}"`,TAXD[x.d])).join(''))+(g?bar(chip(!cat,'f-trip-cat','data-c=""','الكل')+g.cats.map(x=>chip(x.c===cat,'f-trip-cat',`data-c="${esc(x.c)}"`,esc(x.c))).join('')):'');
+  let L;if(T.q){const R=pxQ(T.q);L=P.filter(([k,p])=>pmatch(k,p,T.q)||pxHit(p,R)).slice(0,60)}else L=g?(cat?g.cats.find(x=>x.c===cat).L:g.cats.flatMap(x=>x.L)):[];
+  $('#trip-body').innerHTML=L.length?L.map(([k,p])=>{const it=T.items[k]||{},q=nv(it.qty),pk=nv(p.pack),px=nv(it.price)||tripPx(p),av=wq(k,'all')-resvAll(k,'all');
+    return `<div class="card" style="padding:0;overflow:hidden;gap:0;${q>0?'border:2px solid #1E7A3F':''}"><button type="button" data-act="f-trip-zoom" data-code="${esc(k)}" style="border:0;padding:0;background:#fff;display:block;width:100%">${S.img[k]?`<img src="${S.img[k]}" alt="${esc(p.name)}" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:contain;display:block;background:#fff">`:`<span style="display:flex;aspect-ratio:2;align-items:center;justify-content:center;font-size:40px;background:var(--sunk)">📦</span>`}</button>
+     <div style="padding:10px 12px;display:flex;flex-direction:column;gap:6px"><b style="font-size:16px;line-height:1.4">${esc(p.name)}</b>
+     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><span><b class="num" style="font-size:22px;color:#1E7A3F">${pr(px)}</b> <span class="small muted">/ ${esc(p.unit||'قطعة')}${pk>0?' · الطرد '+f1(pk):''}</span></span><span class="small muted num">${esc(k)}${T.safe?'':` · متاح ${f1(av)}`}</span></div>
+     <div style="display:flex;align-items:center;gap:8px"><button type="button" class="btn primary" data-act="f-trip-q" data-code="${esc(k)}" data-s="-1" style="width:52px;height:48px;font-size:24px;padding:0" aria-label="أقل">−</button>
+      <input class="trip-ctn num" data-code="${esc(k)}" type="number" min="0" step="any" inputmode="decimal" value="${q>0?(pk>0?r2(q/pk):q):''}" placeholder="${pk>0?'طرود':'الكمية'}" aria-label="الكمية ${pk>0?'بالطرود':''}" style="flex:1;text-align:center;font-size:18px;height:48px">
+      <button type="button" class="btn primary" data-act="f-trip-q" data-code="${esc(k)}" data-s="1" style="width:52px;height:48px;font-size:24px;padding:0" aria-label="أكتر">+</button></div>
+     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="small" id="tu-${esc(k)}">${q>0?tripUnits(k,it)+' · <b class="num">'+money(r2(q*px))+'</b>':''}</span><label class="small muted" style="display:flex;align-items:center;gap:4px">سعر خاص <input class="trip-px num" data-code="${esc(k)}" type="number" min="0" step="any" inputmode="decimal" value="${nv(it.price)&&nv(it.price)!==tripPx(p)?nv(it.price):''}" placeholder="${tripPx(p)}" style="width:76px;height:34px;font-size:14px"></label></div></div></div>`}).join(''):'<div class="empty">ما في مواد هون.</div>'}
+function tripSetQty(k,q){const T=S.trip,p=S.products[k];if(!T||!p)return;q=Math.max(0,r2(q));if(q>0){const it=T.items[k]||{price:tripPx(p)};it.qty=q;if(!(nv(it.price)>0))it.price=tripPx(p);T.items[k]=it}else delete T.items[k];tripSave()}
+function tripRefreshCard(k){const T=S.trip,it=T.items[k],p=S.products[k]||{},u=document.getElementById('tu-'+k);if(u)u.innerHTML=it&&nv(it.qty)>0?tripUnits(k,it)+' · <b class="num">'+money(r2(nv(it.qty)*nv(it.price)))+'</b>':'';
+  const inp=[...document.querySelectorAll('.trip-ctn')].find(x=>x.dataset.code===k);if(inp){const card=inp.closest('.card');if(card)card.style.border=it&&nv(it.qty)>0?'2px solid #1E7A3F':''}
+  const tt=tripTotals(),bb=$('#trip-bar [data-act=f-trip-review]');if(bb){bb.disabled=!tt.n;bb.innerHTML=`🛒 ${tt.n} مادة · ${f1(tt.ctn)} طرد · <span class="num">${money(tt.tot)}</span>`}}
+async function tripSaveOrder(){const T=S.trip,c=cust(T&&T.cid);if(!T||!c)return;const L=Object.entries(T.items).filter(([k,it])=>nv(it.qty)>0);if(!L.length){toast('ما في مواد بالطلبية');return}
+  const items=L.map(([k,it])=>{const p=S.products[k]||{};return{code:k,name:p.name||k,pack:nv(p.pack),qty:nv(it.qty),unit:p.unit||'قطعة',price:nv(it.price)}});
+  const id=newId(),no=String(await gMax()+1),o={id,no,cid:c.id,cname:c.name,at:new Date().toISOString(),due:'',note:((T.note||'').trim()+' (جولة بيع)').trim(),st:'w',draft:{items,dest:c.city||'',phone:c.phone||'',shipper:'',shipFee:'',pay:'آجل',wh:'main',disc:0}};
+  await ordSave([...(S.orders||[]),o]);audit('trip-order','طلبية جولة بيع رقم '+no,{no,c:c.name,total:tripTotals().tot});S.trip=null;tripSave();closeSheet();toast('حُفظت الطلبية رقم '+no+' لـ'+c.name+' بدفتر الطلبات');S.stab='ord';S.ost='w';show('sales')}
+function tripZoom(k){const p=S.products[k]||{};if(!S.img[k])return;let ov=document.getElementById('tripzoom');if(ov)ov.remove();ov=document.createElement('div');ov.id='tripzoom';ov.setAttribute('role','dialog');ov.setAttribute('aria-label',p.name||k);
+  ov.style.cssText='position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)';
+  ov.innerHTML=`<img src="${S.img[k]}" alt="" style="max-width:100%;max-height:80vh;object-fit:contain"><div style="color:#fff;text-align:center;padding:12px;font-size:18px"><b>${esc(p.name||'')}</b><br><span class="num" style="font-size:24px;color:#8EE3A8">${pr(tripPx(p))}</span></div><button type="button" class="btn" style="margin-bottom:16px">✕ إغلاق</button>`;
+  ov.addEventListener('click',()=>ov.remove());document.body.appendChild(ov)}
+document.addEventListener('input',e=>{const t=e.target;if(!t||!S.trip&&t.id!=='trip-cq')return;
+  if(t.id==='trip-cq'){S.tpq=t.value;tripCustList();return}
+  if(t.id==='trip-q'){S.trip.q=t.value;tripRender();return}
+  if(t.id==='trip-note'){S.trip.note=t.value;tripSave();return}
+  if(t.classList.contains('trip-ctn')){const k=t.dataset.code,p=S.products[k]||{},pk=nv(p.pack),v=nv(t.value);tripSetQty(k,pk>0?v*pk:v);tripRefreshCard(k);return}
+  if(t.classList.contains('trip-px')){const k=t.dataset.code,p=S.products[k]||{},v=nv(t.value),it=S.trip.items[k];if(it){it.price=v>0?v:tripPx(p);tripSave()}else if(v>0){S.trip.items[k]={qty:0,price:v}}tripRefreshCard(k);return}});
 function bltZoom(i){const U=S.bltUrls||[];if(!U[i])return;let ov=document.getElementById('bltzoom');if(ov)ov.remove();
   ov=document.createElement('div');ov.id='bltzoom';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','معاينة صفحة');
   ov.style.cssText='position:fixed;inset:0;z-index:9999;background:#000e;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)';
@@ -3528,6 +3592,19 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]
   if(a==='f-wkm'){const g=(S.wkG||[])[+D.i];if(!g)return;if(S.armed!=='wkm'+D.i+D.v){S.armed='wkm'+D.i+D.v;b.textContent='اكبس مرة تانية للتأكيد ('+g.inv.length+' فاتورة)';return}S.armed=null;b.disabled=true;
     guard(async()=>{try{const nm=await wkMigrate(g,D.v);S.wkG.splice(+D.i,1);wkMigRender();toast('✔ انتقلت '+g.inv.length+' فاتورة لحساب '+nm)}catch(e){console.error(e);toast('تعذّر النقل، ما تغيّر شي. جرّب مرة تانية');b.disabled=false}});return}
   if(a==='f-itq-clear'){S.itq='';const q=$('#it-q');if(q){q.value='';q.focus()}itqApply();return}
+  if(a==='f-trip'){tripStart(D.cid||'');return}
+  if(a==='f-trip-c'){S.trip={cid:D.cid,items:{},dep:null,cat:'',q:'',safe:true,view:'browse',note:''};tripSave();tripOpen();return}
+  if(a==='f-trip-new'){const nm=($('#trip-nn').value||'').trim();if(!nm){toast('اكتب اسم الزبون');return}fguard(async()=>{await custCreate({name:nm,phone:$('#trip-np').value,city:($('#trip-nc').value||'').trim()});const c=S.customers.find(x=>x.name===wkKey(nm))||S.customers.find(x=>x.name===nm);if(!c){toast('تعذّر إضافة الزبون');return}S.trip={cid:c.id,items:{},dep:null,cat:'',q:'',safe:true,view:'browse',note:''};tripSave();tripOpen()});return}
+  if(a==='f-trip-dep'){S.trip.dep=+D.d;S.trip.cat='';tripRender();$('#sheet').scrollTop=0;return}
+  if(a==='f-trip-cat'){S.trip.cat=D.c;tripRender();$('#sheet').scrollTop=0;return}
+  if(a==='f-trip-q'){const k=D.code,p=S.products[k]||{},pk=nv(p.pack),cur=nv((S.trip.items[k]||{}).qty);tripSetQty(k,cur+(+D.s)*(pk>0?pk:1));const inp=[...document.querySelectorAll('.trip-ctn')].find(x=>x.dataset.code===k),nq=nv((S.trip.items[k]||{}).qty);if(inp)inp.value=nq>0?(pk>0?r2(nq/pk):nq):'';tripRefreshCard(k);return}
+  if(a==='f-trip-zoom'){tripZoom(D.code);return}
+  if(a==='f-trip-safe'){S.trip.safe=!S.trip.safe;tripSave();tripOpen();return}
+  if(a==='f-trip-review'){S.trip.view='review';tripSave();tripRender();$('#sheet').scrollTop=0;return}
+  if(a==='f-trip-back'){S.trip.view='browse';tripSave();$('#trip-tabs').innerHTML='';tripRender();return}
+  if(a==='f-trip-del'){delete S.trip.items[D.code];tripSave();tripRender();return}
+  if(a==='f-trip-pause'){tripSave();closeSheet();toast('الطلبية محفوظة. كبسة «جولة بيع» بترجّعك عليها');return}
+  if(a==='f-trip-save'){fguard(tripSaveOrder);return}
   if(a==='f-ord-forcust'){const id=S.cid;if(!id||!cust(id))return;ordDraftOpen(id);return}
   if(a==='f-wd-log'){wdLog();return}
   if(a==='f-wd-print'){wdPrint();return}
@@ -3950,7 +4027,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261127-1248';
+const BUILD='20261128-2134';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
