@@ -183,14 +183,20 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
-        @JavascriptInterface public void vibrate(int ms) {
+        // strong double buzz that also works on silent / with touch-haptics off
+        @JavascriptInterface public boolean vibrate(int ms) {
             try {
                 android.os.Vibrator v = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
-                if (v == null) return;
-                int d = Math.max(20, Math.min(ms, 800));
-                if (Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createOneShot(d, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
-                else v.vibrate(d);
-            } catch (Exception e) {}
+                if (v == null || !v.hasVibrator()) return false;
+                int d = Math.max(120, Math.min(ms, 600));
+                long[] pat = new long[]{0, d, 90, d};
+                if (Build.VERSION.SDK_INT >= 33) {
+                    v.vibrate(android.os.VibrationEffect.createWaveform(pat, -1), android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_ALARM));
+                } else if (Build.VERSION.SDK_INT >= 26) {
+                    v.vibrate(android.os.VibrationEffect.createWaveform(pat, -1), new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build());
+                } else v.vibrate(pat, -1);
+                return true;
+            } catch (Exception e) { return false; }
         }
         @JavascriptInterface public void retry() {
             ui.post(() -> { offline = false; wv.loadUrl(BuildConfig.START_URL); });

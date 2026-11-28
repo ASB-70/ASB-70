@@ -672,7 +672,7 @@ function renderSettings(){
       <span class="small muted">تُستبدل تلقائياً: {الاسم} باسم الزبون، {المبلغ} برصيده، {الشركة} باسم الشركة.</span></div>
     <button class="btn primary" type="submit">حفظ الإعدادات</button></form>
    <div class="card"><b>النسخة الاحتياطية الكاملة</b><span class="muted small">ملف واحد فيه كل شيء: الزبائن والكشوف والفواتير والمخزون والصندوق والموظفون. نزّله كل أسبوع واحفظه خارج الموبايل. ${S.settings.lastBackup?'آخر نسخة: '+dmy(S.settings.lastBackup):'لم تُنزَّل أي نسخة بعد.'}</span>${EXT&&!window.Android&&/Windows/i.test(navigator.userAgent)?`<span class="small">💾 نسخة يومية تلقائية على هالكمبيوتر: ${LS.get('thiqa-autobk-off')?'<b>موقّفة</b>':'شغّالة'+(LS.get('thiqa-autobk')?' · آخر وحدة '+dmy(LS.get('thiqa-autobk')):'')} <button class="btn sm" type="button" data-act="f-abk-tog">${LS.get('thiqa-autobk-off')?'تشغيل':'إيقاف'}</button></span>`:''}
-     <button class="btn" type="button" data-act="dup-scan">🔎 فحص الفواتير المكررة</button><div id="dupbox"></div>
+     <button class="btn" type="button" data-act="dup-scan">🔎 فحص الفواتير المكررة</button><button class="btn" type="button" data-act="f-buzz-test">📳 تجربة الهزّة</button><div id="dupbox"></div>
      <button class="btn primary" type="button" data-act="backup-xlsx" ${S.dl?'':'disabled'}>📊 تنزيل نسخة احتياطية إكسل (كل البيانات)</button>
      <button class="btn" type="button" data-act="backup" ${S.dl?'':'disabled'}>تنزيل نسخة احتياطية للاسترجاع (ملف JSON)</button>
      <button class="btn" type="button" data-act="export" ${S.dl?'':'disabled'}>تنزيل قائمة الزبائن فقط (إكسل)</button>
@@ -1778,6 +1778,8 @@ function tripCustList(){const box=$('#trip-cl');if(!box)return;const q=nrm2(S.tp
 const tripPx=p=>effP(p,'price')||effP(p,'pt')||effP(p,'p2')||0;
 const tripUnits=(k,it)=>{const p=S.products[k]||{},pk=nv(p.pack),q=nv(it.qty);return pk>0?`${f1(q/pk)} طرد = ${f1(q)} ${p.unit||'قطعة'}`:`${f1(q)} ${p.unit||'قطعة'}`};
 /* secret stock hint: coloured dot only (no numbers), orange border + short vibration when the order is more than the stock */
+/* vibration through the Android app (works on silent); falls back to the browser */
+function buzz(){try{if(window.Android&&typeof window.Android.vibrate==='function')return window.Android.vibrate(200)!==false;if(navigator.vibrate)return navigator.vibrate([200,90,200])}catch(e){}return false}
 const tripAv=k=>S.stock&&S.stock[k]?r2(wq(k,'all')-resvAll(k,'all')):null;
 function tripLevel(k,q){const av=tripAv(k);if(av===null)return'';const pk=nv((S.products[k]||{}).pack);if(av<=0)return'r';if(q>av||av<(pk>0?pk*2:24))return'o';return'g'}
 const TDOT={g:'#22A35A',o:'#F39C12',r:'#D63B3B'};
@@ -1878,7 +1880,7 @@ function tripSetQty(k,q){const T=S.trip,p=S.products[k];if(!T||!p)return;q=Math.
 function tripRefreshCard(k){const T=S.trip,it=T.items[k],p=S.products[k]||{},u=document.getElementById('tu-'+k);if(u)u.innerHTML=it&&nv(it.qty)>0?tripUnits(k,it)+' · <b class="num">'+money(r2(nv(it.qty)*nv(it.price)))+'</b>':'';
   const q=it?nv(it.qty):0,inp=[...document.querySelectorAll('.trip-ctn')].find(x=>x.dataset.code===k);if(inp){const card=inp.closest('.card');if(card)card.style.border=tripBorder(k,q)}
   const dot=[...document.querySelectorAll('.tdot')].find(x=>x.dataset.code===k),lv=tripLevel(k,q);if(dot&&lv)dot.style.background=TDOT[lv];
-  const av=tripAv(k),over=av!==null&&q>av;if(over&&!S.tover?.[k]){try{if(window.Android&&typeof window.Android.vibrate==='function')window.Android.vibrate(90);else if(navigator.vibrate)navigator.vibrate(90)}catch(e){}}S.tover=S.tover||{};S.tover[k]=over;
+  const av=tripAv(k),over=av!==null&&q>av;if(over&&!S.tover?.[k])buzz();S.tover=S.tover||{};S.tover[k]=over;
   const tt=tripTotals(),bb=$('#trip-bar [data-act=f-trip-review]');if(bb){bb.disabled=!tt.n;bb.innerHTML=`🛒 ${tt.n} مادة · ${f1(tt.ctn)} طرد · <span class="num">${money(tt.tot)}</span>`}}
 async function tripSaveOrder(){const T=S.trip,c=cust(T&&T.cid);if(!T||!c)return;const L=Object.entries(T.items).filter(([k,it])=>nv(it.qty)>0);if(!L.length){toast('ما في مواد بالطلبية');return}
   const items=L.map(([k,it])=>{const p=S.products[k]||{};return{code:k,name:p.name||k,pack:nv(p.pack),qty:nv(it.qty),unit:p.unit||'قطعة',price:nv(it.price),...(nv(it.dp)>0&&nv(it.lp)>0?{dp:nv(it.dp),lp:nv(it.lp)}:{})}});
@@ -3678,6 +3680,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]
   if(a==='f-wkm'){const g=(S.wkG||[])[+D.i];if(!g)return;if(S.armed!=='wkm'+D.i+D.v){S.armed='wkm'+D.i+D.v;b.textContent='اكبس مرة تانية للتأكيد ('+g.inv.length+' فاتورة)';return}S.armed=null;b.disabled=true;
     guard(async()=>{try{const nm=await wkMigrate(g,D.v);S.wkG.splice(+D.i,1);wkMigRender();toast('✔ انتقلت '+g.inv.length+' فاتورة لحساب '+nm)}catch(e){console.error(e);toast('تعذّر النقل، ما تغيّر شي. جرّب مرة تانية');b.disabled=false}});return}
   if(a==='f-itq-clear'){S.itq='';const q=$('#it-q');if(q){q.value='';q.focus()}itqApply();return}
+  if(a==='f-buzz-test'){const hasB=window.Android&&typeof window.Android.vibrate==='function';const ok=buzz();toast(!window.Android?'هالتجربة بتشتغل بتطبيق الأندرويد':!hasB?'تطبيق الأندرويد عندك قديم. نزّل الجديد من الرابط وثبّته فوق القديم':ok?'إذا هزّ الموبايل هلق، يعني الهزّة شغّالة ✅':'الموبايل ما سمح بالهزّة. شوف إعدادات الاهتزاز بالموبايل');return}
   if(a==='f-trip'){tripStart(D.cid||'');return}
   if(a==='f-trip-c'){S.trip={cid:D.cid,items:{},mode:{},dep:null,cat:'',q:'',safe:true,view:'browse',note:''};tripSave();tripOpen();return}
   if(a==='f-trip-new'){const nm=($('#trip-nn').value||'').trim();if(!nm){toast('اكتب اسم الزبون');return}fguard(async()=>{await custCreate({name:nm,phone:$('#trip-np').value,city:($('#trip-nc').value||'').trim()});const c=S.customers.find(x=>x.name===wkKey(nm))||S.customers.find(x=>x.name===nm);if(!c){toast('تعذّر إضافة الزبون');return}S.trip={cid:c.id,items:{},mode:{},dep:null,cat:'',q:'',safe:true,view:'browse',note:''};tripSave();tripOpen()});return}
@@ -4120,7 +4123,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261128-2200';
+const BUILD='20261128-2211';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
