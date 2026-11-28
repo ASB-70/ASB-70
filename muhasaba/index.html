@@ -1936,7 +1936,7 @@ async function bulletinOut(share){const pdf=S.bltPdf;if(!pdf)return;const nm=fil
 function prodSheet(code){
   const p=S.products[code];if(!p)return;const s=S.stock[code]||{},q=nv(s.q),c=nv(s.cost),logs=S.slog.filter(l=>l.code===code).slice(0,6),KL={in:'إدخال بضاعة',set:'تصحيح كمية',count:'جرد',cost:'تعديل تكلفة',move:'نقل بين مستودعين',pur:'فاتورة شراء',purv:'إلغاء فاتورة شراء',ret:'مرتجع من زبون'};
   const w0=S.pw&&S.wh.some(w=>w.id===S.pw)?S.pw:(S.stockF.wh!=='all'?S.stockF.wh:'main'),m=S.pmode;
-  openSheet(`<h2>${esc(p.name)}</h2>
+  openSheet(`<h2 style="position:sticky;top:-16px;z-index:4;background:var(--surface);margin:-16px -16px 0;padding:14px 16px 10px;border-bottom:1px solid var(--line)">${esc(p.name)} <span class="num small muted" style="font-weight:500">${esc(code)}</span></h2>
    <button class="btn wa" type="button" data-act="item-file" data-code="${esc(code)}">📒 ملف حركة المادة (لمين انباعت)</button>
    <div class="grid2"><button class="btn primary" type="button" data-act="prod-edit" data-code="${esc(code)}">✎ تعديل المادة</button><button class="btn danger" type="button" data-act="prod-del" data-code="${esc(code)}">🗑 حذف المادة</button></div><button class="btn" type="button" data-act="f-poff" data-code="${esc(code)}" style="width:100%;margin-top:8px">${(S.products[code]||{}).off?'👁 إظهار المادة (ترجع للبيع والنشرات)':'🙈 إخفاء المادة (من غير حذف)'}</button>
    <div class="card" style="flex-direction:row;align-items:center"><label style="flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer">${S.img[code]?`<img src="${S.img[code]}" alt="" width="64" height="64" style="border-radius:10px;object-fit:cover">`:`<span style="width:64px;height:64px;border-radius:10px;background:var(--sunk);display:flex;align-items:center;justify-content:center;font-size:26px">📦</span>`}<span class="btn sm" style="padding:4px 8px;font-size:12px">📷 ${S.img[code]?'تغيير الصورة':'إضافة صورة'}</span><input type="file" accept="image/*" data-pscode="${esc(code)}" class="ps-photo" hidden></label><div class="small" style="min-width:0"><b class="num">${esc(code)}</b><br>التعبئة <b class="num">${f1(nv(p.pack))}</b> ${esc(p.unit||'')} في الطرد${nv(p.pack)>0?` · عدد الطرود <b class="num">${f1(q/nv(p.pack))}</b>`:''} · الإجمالي <b class="num">${f1(q)}</b> ${esc(p.unit||'')}${resvAll(code,'all')>0?`<br>محجوز لمسودات الطلبات <b class="num">${f1(resvAll(code,'all'))}</b> ← المتاح للبيع <b class="num" style="color:var(--credit)">${f1(q-resvAll(code,'all'))}</b>`:''}<br>التكلفة <b class="num">${c>0?pr(c):'—'}</b>${nv(s.cny)>0?` · رأسمال الصين <b class="num">¥${nv(s.cny)}</b>`:''}${tierBlock(p,c)}</div></div>
@@ -1950,6 +1950,7 @@ function prodSheet(code){
     <span class="small muted">${m==='in'?'عند إدخال بضاعة بتكلفة مختلفة تُحسب التكلفة كمتوسط بين القديم والجديد.':m==='set'?'اترك الكمية فارغة إذا أردت تعديل التكلفة فقط.':'النقل لا يغيّر الإجمالي ولا رأس المال.'}</span>
     <div class="grid2"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إغلاق</button></div></form>
    ${logs.length?`<div class="sec"><b class="small">آخر الحركات اليدوية</b><div class="list">${logs.map(l=>`<div class="row"><span class="who"><b>${KL[l.kind]||''}</b><small><span class="num">${dmy((l.t||'').slice(0,10))}</span>${l.w?`<span>${esc(whName(l.w))}${l.w2?' ← '+esc(whName(l.w2)):''}</span>`:''}</small></span><span class="amt"><b>${l.d>0?'+':''}${f1(nv(l.d))}</b><small>الإجمالي <span class="num">${f1(nv(l.q))}</span></small></span></div>`).join('')}</div></div>`:''}`);
+  {const ae=document.activeElement;if(ae&&ae.blur)ae.blur();const sh=$('#sheet');if(sh)sh.scrollTop=0}
 }
 async function saveProd(code){const s=S.stock[code]||{},q0=nv(s.q),c0=nv(s.cost),wid=$('#p-w').value,qs=$('#p-q').value,ce=$('#p-c'),cs=ce?ce.value:'',hasQ=qs!=='',hasC=cs!=='',st={...S.stock},cur=wq(code,wid),m=S.pmode;S.pw=wid;
   {const P0=S.products[code]||{},np={...P0};let pch=false;for(const [id,k] of [['p-p1','price'],['p-pt','pt']]){const el=$('#'+id);if(!el)continue;const v=nv(el.value);if(v!==nv(P0[k])){pch=true;if(v>0)np[k]=v;else if(k==='price')np[k]=0;else delete np[k]}}
@@ -4136,7 +4137,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261128-2221';
+const BUILD='20261128-2253';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
