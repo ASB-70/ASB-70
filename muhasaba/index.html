@@ -1878,7 +1878,7 @@ function tripSetQty(k,q){const T=S.trip,p=S.products[k];if(!T||!p)return;q=Math.
 function tripRefreshCard(k){const T=S.trip,it=T.items[k],p=S.products[k]||{},u=document.getElementById('tu-'+k);if(u)u.innerHTML=it&&nv(it.qty)>0?tripUnits(k,it)+' · <b class="num">'+money(r2(nv(it.qty)*nv(it.price)))+'</b>':'';
   const q=it?nv(it.qty):0,inp=[...document.querySelectorAll('.trip-ctn')].find(x=>x.dataset.code===k);if(inp){const card=inp.closest('.card');if(card)card.style.border=tripBorder(k,q)}
   const dot=[...document.querySelectorAll('.tdot')].find(x=>x.dataset.code===k),lv=tripLevel(k,q);if(dot&&lv)dot.style.background=TDOT[lv];
-  const av=tripAv(k),over=av!==null&&q>av;if(over&&!S.tover?.[k]){try{navigator.vibrate&&navigator.vibrate(70)}catch(e){}}S.tover=S.tover||{};S.tover[k]=over;
+  const av=tripAv(k),over=av!==null&&q>av;if(over&&!S.tover?.[k]){try{if(window.Android&&typeof window.Android.vibrate==='function')window.Android.vibrate(90);else if(navigator.vibrate)navigator.vibrate(90)}catch(e){}}S.tover=S.tover||{};S.tover[k]=over;
   const tt=tripTotals(),bb=$('#trip-bar [data-act=f-trip-review]');if(bb){bb.disabled=!tt.n;bb.innerHTML=`🛒 ${tt.n} مادة · ${f1(tt.ctn)} طرد · <span class="num">${money(tt.tot)}</span>`}}
 async function tripSaveOrder(){const T=S.trip,c=cust(T&&T.cid);if(!T||!c)return;const L=Object.entries(T.items).filter(([k,it])=>nv(it.qty)>0);if(!L.length){toast('ما في مواد بالطلبية');return}
   const items=L.map(([k,it])=>{const p=S.products[k]||{};return{code:k,name:p.name||k,pack:nv(p.pack),qty:nv(it.qty),unit:p.unit||'قطعة',price:nv(it.price),...(nv(it.dp)>0&&nv(it.lp)>0?{dp:nv(it.dp),lp:nv(it.lp)}:{})}});
@@ -4120,7 +4120,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261128-2155';
+const BUILD='20261128-2200';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}

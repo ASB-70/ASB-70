@@ -40,7 +40,19 @@ public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private static final int REQ_FILE = 11;
     private static final int REQ_CAM = 31;
+    private static final int REQ_GEO = 32;
     private PermissionRequest camReq;
+    private String geoOrigin;
+    private GeolocationPermissions.Callback geoCb;
+    private boolean has(String p) { return Build.VERSION.SDK_INT < 23 || checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED; }
+    private void grantAllowed(PermissionRequest req) {
+        java.util.List<String> ok = new java.util.ArrayList<>();
+        for (String r : req.getResources()) {
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) && has(android.Manifest.permission.CAMERA)) ok.add(r);
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) && has(android.Manifest.permission.RECORD_AUDIO)) ok.add(r);
+        }
+        if (ok.isEmpty()) req.deny(); else req.grant(ok.toArray(new String[0]));
+    }
     private static final int REQ_CONTACT = 12;
 
     private static final String JS =
@@ -67,6 +79,7 @@ public class MainActivity extends Activity {
 
         host = Uri.parse(BuildConfig.START_URL).getHost();
         WebSettings s = wv.getSettings();
+        s.setGeolocationEnabled(true);
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
@@ -93,20 +106,24 @@ public class MainActivity extends Activity {
             }
         });
         wv.setWebChromeClient(new WebChromeClient() {
-            // camera for the barcode scanner: ask Android once, then let the page use it
+            // camera / microphone: ask Android once when a feature needs it, then let the page use it
             @Override public void onPermissionRequest(final PermissionRequest req) {
                 ui.post(() -> {
-                    boolean cam = false;
-                    for (String r : req.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) cam = true;
-                    if (!cam) { req.deny(); return; }
-                    if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                        req.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
-                    } else {
-                        if (camReq != null) camReq.deny();
-                        camReq = req;
-                        requestPermissions(new String[]{android.Manifest.permission.CAMERA}, REQ_CAM);
+                    java.util.List<String> need = new java.util.ArrayList<>();
+                    for (String r : req.getResources()) {
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) && !has(android.Manifest.permission.CAMERA)) need.add(android.Manifest.permission.CAMERA);
+                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) && !has(android.Manifest.permission.RECORD_AUDIO)) need.add(android.Manifest.permission.RECORD_AUDIO);
                     }
+                    if (need.isEmpty()) { grantAllowed(req); return; }
+                    if (camReq != null) camReq.deny();
+                    camReq = req;
+                    requestPermissions(need.toArray(new String[0]), REQ_CAM);
                 });
+            }
+            @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+                if (has(android.Manifest.permission.ACCESS_FINE_LOCATION) || has(android.Manifest.permission.ACCESS_COARSE_LOCATION)) { cb.invoke(origin, true, false); return; }
+                geoOrigin = origin; geoCb = cb;
+                requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_GEO);
             }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
@@ -166,6 +183,15 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+        @JavascriptInterface public void vibrate(int ms) {
+            try {
+                android.os.Vibrator v = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+                if (v == null) return;
+                int d = Math.max(20, Math.min(ms, 800));
+                if (Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createOneShot(d, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+                else v.vibrate(d);
+            } catch (Exception e) {}
+        }
         @JavascriptInterface public void retry() {
             ui.post(() -> { offline = false; wv.loadUrl(BuildConfig.START_URL); });
         }
@@ -373,9 +399,15 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         if (code == REQ_CAM && camReq != null) {
-            if (res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) camReq.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
-            else { camReq.deny(); Toast.makeText(this, "بدون إذن الكاميرا ما بيشتغل مسح الباركود. فيك تسمحله من إعدادات الموبايل ← التطبيقات ← الأذونات", Toast.LENGTH_LONG).show(); }
-            camReq = null;
+            PermissionRequest r = camReq; camReq = null;
+            grantAllowed(r);
+            boolean any = false; for (int x : res) if (x == android.content.pm.PackageManager.PERMISSION_GRANTED) any = true;
+            if (!any) Toast.makeText(this, "بدون الإذن ما بتشتغل هالميزة. فيك تسمحله من إعدادات الموبايل ← التطبيقات ← الأذونات", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (code == REQ_GEO && geoCb != null) {
+            boolean ok = false; for (int x : res) if (x == android.content.pm.PackageManager.PERMISSION_GRANTED) ok = true;
+            geoCb.invoke(geoOrigin, ok, false); geoCb = null; geoOrigin = null;
             return;
         }
         super.onRequestPermissionsResult(code, perms, res);
