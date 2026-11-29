@@ -273,6 +273,11 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const money=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const r2=n=>Math.round(n*100)/100;
 const KIND={inv:'فاتورة',pay:'دفعة',ret:'مرتجع',disc:'حسم'};
+/* gap between a payment and the one before it (first payment: from the first invoice) — shown on screen only, not on the statement image/PDF */
+const dDays=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/864e5);
+function gapTxt(n){if(n<=0)return'بنفس اليوم';const dw=x=>x===1?'يوم':x===2?'يومين':x<=10?x+' أيام':x+' يوم';if(n<30)return'بعد '+dw(n);const m=Math.floor(n/30),r=n%30,mw=m===1?'شهر':m===2?'شهرين':m<=10?m+' أشهر':m+' شهر';return'بعد '+mw+(r?' و'+dw(r):'')}
+function payGaps(tx){const out={},ok=t=>!t.void&&/^\d{4}-\d{2}-\d{2}/.test(t.d||''),pays=tx.filter(t=>t.k==='pay'&&ok(t)).map(t=>({id:t.id,d:t.d.slice(0,10)})).sort((a,b)=>a.d.localeCompare(b.d)),inv0=tx.filter(t=>t.k==='inv'&&ok(t)).map(t=>t.d.slice(0,10)).sort()[0];
+  pays.forEach((p,i)=>{const from=i?pays[i-1].d:inv0;if(!from||from>p.d)return;const n=dDays(from,p.d),col=n<=30?'var(--credit)':n<=60?'var(--due)':'var(--debt)';out[p.id]=`<span style="color:${col};font-weight:700">⏱ ${gapTxt(n)}${i?'':' من أول فاتورة'}</span>`});return out}
 const CITIES=['حلب','دمشق','ريف دمشق','حمص','حماة','اللاذقية','طرطوس','إدلب','دير الزور','الرقة','الحسكة','درعا','السويداء','القنيطرة','منبج','بانياس','جبلة','قطيفة'];
 const DEF={company:'شركة الثقة لاستيراد الأدوات المنزلية',
   template:'السلام عليكم أستاذ {الاسم}،\nنذكّركم بأن الرصيد المستحق لصالح {الشركة} هو {المبلغ}.\nنرجو التكرم بالتسديد في أقرب وقت، وشكراً لتعاملكم معنا.'};
@@ -641,6 +646,7 @@ function renderDetail(){
   const tx=S.ledger;let run=0,inv=0,paid=0;
   const rows=(tx||[]).map(t=>{run=r2(run+eff(t));if(!t.void){if(t.k==='inv')inv+=t.a;else paid+=t.a}return{t,run}}).reverse();
   const stmt=tx?waLink(c,stmtMsg(c,tx)):'';
+  const GAP=payGaps(tx||[]);
   el.innerHTML=`<div class="grid2"><button class="btn primary" type="button" data-act="new-inv" ${tx?'':'disabled'}>＋ فاتورة جديدة</button><button class="btn primary" type="button" data-act="new-tx" data-k="pay">＋ دفعة أو حركة</button></div>${c&&!c.walkin?`<button class="btn" type="button" data-act="f-ord-forcust" style="width:100%">📝 مسودة طلب جديدة (لدفتر الطلبات)</button><button class="btn wa" type="button" data-act="f-trip" data-cid="${esc(c.id)}" style="width:100%;margin-top:8px">🧳 عرض البضاعة وطلبية لهالزبون</button>`:''}${(()=>{const L=S.clist||[],ix=L.findIndex(x=>x.id===c.id),nx=ix>=0?L[ix+1]:null;return nx?`<button class="btn" type="button" data-act="f-next-cust" data-id="${esc(nx.id)}" style="width:100%">الزبون التالي ← ${esc(nx.name)}${Math.abs(nv(nx.balance))>0.005?' · '+money(Math.abs(nv(nx.balance))):''} <small class="muted">(${ix+2} من ${L.length})</small></button>`:''})()}${c&&c.walkin&&isOwner()?`<button class="btn" type="button" data-act="f-wkmig" style="width:100%">🔀 نقل فواتير المفرق لأصحابها</button>`:''}
    <div class="card ${isDue(c)?'duecard':''}"><div class="sechead"><h2>تذكير الدفع</h2><button class="btn sm" type="button" data-act="schedule">${c.dueAt?'تعديل الموعد':'تحديد موعد'}</button></div>
      <div class="small ${isDue(c)?'':'muted'}">${c.dueAt?(isDue(c)?'مستحق منذ ':'الموعد: ')+whenTxt(c.dueAt)+(c.repeat?` · يتكرر كل ${c.repeat} يوم`:''):'لا يوجد موعد محدد لهذا الزبون.'}${c.lastSent?`<br>${sentChip(c)} <span class="muted">${whenTxt(c.lastSent)}</span>`:''}</div>
@@ -649,7 +655,7 @@ function renderDetail(){
    <div class="sec"><div class="sechead"><h2>كشف الحساب</h2><small>${tx?tx.length+' حركة':''}</small></div>
      <div class="trio" style="grid-template-columns:1fr 1fr"><div style="background:var(--surface);border:1px solid var(--line)"><span style="color:var(--muted)">إجمالي الفواتير</span><b class="num">${money(r2(inv))}</b></div><div style="background:var(--surface);border:1px solid var(--line)"><span style="color:var(--muted)">إجمالي المدفوع والمرتجع</span><b class="num">${money(r2(paid))}</b></div></div>
      ${!tx?'<div class="empty">جارٍ تحميل الكشف…</div>':!rows.length?'<div class="empty">لا توجد حركات بعد. سجّل أول فاتورة أو دفعة.</div>':
-     `<div class="list">${rows.map(({t,run})=>`<button class="row" type="button" data-act="${t.inv||t.rinv?'view-inv':'edit-tx'}" data-tx="${esc(t.id)}" data-inv="${esc(t.inv||t.rinv||'')}" style="${t.void?'opacity:.55':''}"><span class="who"><b>${t.void?'<s>':''}${KIND[t.k]||''}${t.ref?` <span class="num muted" style="font-weight:400">#${esc(t.ref)}</span>`:''}${t.void?'</s>':''}</b><small><span class="num">${dmy(t.d)}</span>${t.n?`<span>${esc(t.n)}</span>`:''}${t.void?`<span class="chip c-debt">ملغاة: ${esc(t.void.why||'')}</span>`:''}${t.inv||t.rinv?'<span class="chip c-zero">عرض الفاتورة</span>':''}${t.rno?`<span class="chip c-credit">سند ${esc(t.rno)}</span>`:''}</small></span>
+     `<div class="list">${rows.map(({t,run})=>`<button class="row" type="button" data-act="${t.inv||t.rinv?'view-inv':'edit-tx'}" data-tx="${esc(t.id)}" data-inv="${esc(t.inv||t.rinv||'')}" style="${t.void?'opacity:.55':''}"><span class="who"><b>${t.void?'<s>':''}${KIND[t.k]||''}${t.ref?` <span class="num muted" style="font-weight:400">#${esc(t.ref)}</span>`:''}${t.void?'</s>':''}</b><small><span class="num">${dmy(t.d)}</span>${GAP[t.id]||''}${t.n?`<span>${esc(t.n)}</span>`:''}${t.void?`<span class="chip c-debt">ملغاة: ${esc(t.void.why||'')}</span>`:''}${t.inv||t.rinv?'<span class="chip c-zero">عرض الفاتورة</span>':''}${t.rno?`<span class="chip c-credit">سند ${esc(t.rno)}</span>`:''}</small></span>
        <span class="amt"><b class="${t.k==='inv'?'t-debt':'t-credit'}">${t.k==='inv'?'+':'−'}${money(t.a)}</b><small>الرصيد <span class="num">${money(run)}</span></small></span></button>`).join('')}</div>`}</div>
    ${nv(c.limit)>0?`<div class="card" style="flex-direction:row;justify-content:space-between;align-items:center"><span>سقف الدين</span><span><b class="num">${money(nv(c.limit))}</b> ${nv(c.balance)>nv(c.limit)?'<span class="chip c-debt">متجاوز</span>':`<span class="small muted">متاح ${money(r2(nv(c.limit)-Math.max(0,nv(c.balance))))}</span>`}</span></div>`:''}
    ${c.note?`<div class="card"><b>ملاحظات</b><span class="muted">${esc(c.note)}</span></div>`:''}
@@ -4168,7 +4174,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261129-2245';
+const BUILD='20261129-2300';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
