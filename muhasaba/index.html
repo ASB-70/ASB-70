@@ -1964,7 +1964,7 @@ async function saveProd(code){const s=S.stock[code]||{},q0=nv(s.q),c0=nv(s.cost)
     if(m==='in'){const add=nv(qs);if(hasQ&&add>0){kind='in';d=add;if(hasC)c=(q0>0&&c0>0)?r4((q0*c0+add*nv(cs))/(q0+add)):nv(cs);addW(st,code,wid,add)}else if(hasC)c=nv(cs)}
     else{if(hasQ){kind='set';d=r4(nv(qs)-cur);setW(st,code,wid,nv(qs))}if(hasC)c=nv(cs)}
     if(!st[code]||st[code]===S.stock[code])setW(st,code,wid,cur);st[code].cost=c}
-  await saveStock(st);await addLog([{t:new Date().toISOString(),code,kind,d,q:nv(st[code].q),w:wid,...(w2?{w2}:{})}]);closeSheet();refresh();toast(kind==='move'?'نُقلت الكمية':'حُدّث المخزون')}
+  await saveStock(st);await addLog([{t:new Date().toISOString(),code,kind,d,q:nv(st[code].q),w:wid,...(w2?{w2}:{})}]);closeSheet();refresh();toast(kind==='move'?'نُقلت الكمية من '+whName(wid)+' إلى '+whName(w2):kind==='in'?'انضافت البضاعة على '+whName(wid):kind==='set'?'تصحّحت الكمية في '+whName(wid):'حُدّث المخزون')}
 function countSheet(){S.count={};S.cq='';S.cw=S.stockF.wh!=='all'?S.stockF.wh:'main';
   $('#sheet').innerHTML=`<h2>جرد مستودع</h2><div class="field"><label for="cw">المستودع الذي تجرده</label><select id="cw">${whOpts(S.cw)}</select></div>
    <span class="small muted">اكتب الكمية الفعلية للمواد التي عددتها فقط. ما تتركه فارغاً لا يتغير. يمكنك تعبئة التكلفة بنفس الوقت.</span>
@@ -2832,7 +2832,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='scrim'){if(!S.draft&&!S.count&&!S.imp)closeSheet();return}
   const b=e.target.closest('[data-view],[data-open],[data-act],[data-type],[data-k],[data-quick],[data-n],[data-st],[data-pm],[data-wh],[data-pc],[data-pv],[data-cfs],[data-fx],[data-emp],[data-lfs],[data-wt]');if(!b)return;
   if(b.dataset.st){S.stockF.f=b.dataset.st;document.querySelectorAll('#stseg button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderStock();return}
-  if(b.dataset.pm){S.pmode=b.dataset.pm;const f=$('#pform');if(f)prodSheet(f.dataset.code);return}
+  if(b.dataset.pm){S.pmode=b.dataset.pm;const f=$('#pform');if(f){const pw=$('#p-w');if(pw&&pw.value)S.pw=pw.value;prodSheet(f.dataset.code)}return}
   if(b.dataset.act==='prod'){prodSheet(b.dataset.code);return}
   if(b.dataset.act==='count-open'){countSheet();return}
   if(b.dataset.act==='prod-new'){prodForm(null);return}
@@ -3045,7 +3045,7 @@ $('#sq').addEventListener('input',e=>{S.stockF.q=e.target.value;renderStock()});
 $('#q').addEventListener('input',e=>{S.f.q=e.target.value;renderList()});
 $('#cityf').addEventListener('change',e=>{S.f.city=e.target.value;renderList()});
 $('#sortf').addEventListener('change',e=>{S.f.sort=e.target.value;renderList()});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='rfile'&&t.files[0])readRestore(t.files[0]);if(t.id==='xfile'&&t.files[0])readImport(t.files[0]);if(t.id==='cxfile'&&t.files[0])readCustImport(t.files[0]);if(t.classList&&t.classList.contains('ps-photo')&&t.files[0]){const code=t.dataset.pscode;const ff=t.files[0];readPhoto(ff,320).then(async u=>{try{await S.db.doc('pimg/'+imgDocId(code)).set({list:[{c:code,d:u}]});S.img[code]=u;try{catImgPush({[code]:u}).catch(()=>{})}catch(e){}prodSheet(code);renderStock();toast('تغيّرت صورة المادة، وعم ترفع النسخة الواضحة…');hdUpload(code,ff).then(ok=>{if(ok){toast('انحفظت الصورة الأصلية الواضحة');if(S.trip)tripRender()}}).catch(()=>toast('الصورة الواضحة ما انرفعت، جرّب مرة تانية لما يكون النت أقوى'))}catch(e){toast('تعذّر حفظ الصورة. تحقق من الإنترنت')}}).catch(()=>toast('تعذّرت قراءة الصورة، جرّب صورة أخرى'))}
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='p-w'&&t.value)S.pw=t.value;if(t.id==='rfile'&&t.files[0])readRestore(t.files[0]);if(t.id==='xfile'&&t.files[0])readImport(t.files[0]);if(t.id==='cxfile'&&t.files[0])readCustImport(t.files[0]);if(t.classList&&t.classList.contains('ps-photo')&&t.files[0]){const code=t.dataset.pscode;const ff=t.files[0];readPhoto(ff,320).then(async u=>{try{await S.db.doc('pimg/'+imgDocId(code)).set({list:[{c:code,d:u}]});S.img[code]=u;try{catImgPush({[code]:u}).catch(()=>{})}catch(e){}prodSheet(code);renderStock();toast('تغيّرت صورة المادة، وعم ترفع النسخة الواضحة…');hdUpload(code,ff).then(ok=>{if(ok){toast('انحفظت الصورة الأصلية الواضحة');if(S.trip)tripRender()}}).catch(()=>toast('الصورة الواضحة ما انرفعت، جرّب مرة تانية لما يكون النت أقوى'))}catch(e){toast('تعذّر حفظ الصورة. تحقق من الإنترنت')}}).catch(()=>toast('تعذّرت قراءة الصورة، جرّب صورة أخرى'))}
   if(t.id==='bulk-photo'&&t.files[0]){S.bulkFile=t.files[0];const n=(S.sel||new Set()).size,u=URL.createObjectURL(t.files[0]);openSheet(`<h2>🖼️ صورة واحدة لـ${n} مادة</h2><img src="${u}" alt="" style="width:100%;max-height:45vh;object-fit:contain;border-radius:12px;background:#fff"><p>بدّك تحط هالصورة لـ<b>${n}</b> مادة؟ صورهن القديمة رح تتبدّل.</p><div class="grid2"><button class="btn primary" type="button" data-act="f-bulk-photo">تأكيد</button><button class="btn" type="button" data-act="close">إلغاء</button></div>`);t.value=''}
   if(t.id==='m-photo'&&t.files[0])S.pfull=t.files[0];if(t.id==='m-photo'&&t.files[0])readPhoto(t.files[0],320).then(u=>{S.pphoto=u;const p=$('#m-prev');if(p)p.src=u}).catch(()=>toast('تعذّرت قراءة الصورة، جرّب صورة أخرى'))});
 $('#sheet').addEventListener('change',e=>{if(e.target.id==='e-photo'&&e.target.files[0]){cropOpen(e.target.files[0]);return}if(e.target.id==='cw'&&S.count){S.cw=e.target.value;S.count={};renderCount()}});
@@ -4147,7 +4147,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261129-1910';
+const BUILD='20261129-2200';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
