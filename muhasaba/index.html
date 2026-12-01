@@ -1949,7 +1949,7 @@ const tripDpTxt=k=>{const it=(S.trip&&S.trip.items[k])||{};return nv(it.dp)>0?`<
 const findImgUrl=k=>hdUrl(k)||(S.findUrl&&S.findUrl[k])||'';
 function imgFindLinks(k){const u=findImgUrl(k),e=encodeURIComponent(u),A=!!(window.Android&&typeof window.Android.share==='function');
   return`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"><a class="btn sm" href="https://lens.google.com/uploadbyurl?url=${e}" target="_blank" rel="noopener">Google Lens</a><a class="btn sm" href="https://www.bing.com/images/search?view=detailv2&iss=sbi&form=SBIVSP&sbisrc=UrlPaste&q=imgurl:${e}" target="_blank" rel="noopener">Bing</a>
-   <button class="btn sm" type="button" data-act="f-img-save" data-code="${esc(k)}">💾 احفظ الصورة</button>${A?`<button class="btn sm" type="button" data-act="f-img-share" data-code="${esc(k)}">📤 شارك الصورة</button>`:''}</div>
+   <button class="btn sm" type="button" data-act="f-pimg-save" data-code="${esc(k)}">💾 احفظ الصورة</button>${A?`<button class="btn sm" type="button" data-act="f-pimg-share" data-code="${esc(k)}">📤 شارك الصورة</button>`:''}</div>
    <div class="small muted" style="margin-top:4px">Google Lens بيطلعلك نفس المنتج على علي إكسبريس وعلي بابا وشي إن. أو احفظ الصورة وفتّش فيها من أيقونة الكاميرا 📷 بتطبيقاتهن.${A?' أو «شارك الصورة» واختار Google Lens أو التطبيق.':''} لقيت صورة؟ اضغط عليها مطوّلاً ← «حفظ الصورة»، وارجع اكبس «📷 تغيير الصورة».</div>`}
 function imgFind(k){const p=S.products[k]||{};
   if(!S.img[k]&&!hdUrl(k)){const q=encodeURIComponent(String(p.name||'').trim());if(!q)return'';const L=[['علي إكسبريس','https://www.aliexpress.com/wholesale?SearchText='+q],['صور جوجل','https://www.google.com/search?tbm=isch&q='+q]];
@@ -3836,7 +3836,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]
   if(a==='f-trip-mode'){S.trip.mode=S.trip.mode||{};S.trip.mode[D.code]=D.m;tripSave();const y=$('#sheet').scrollTop;tripRender();$('#sheet').scrollTop=y;return}
   if(a==='f-trip-cancel'){if(S.armed!=='trip'){S.armed='trip';const b2=$('[data-act=f-trip-cancel]');if(b2)b2.textContent='تأكيد الإلغاء';return}S.armed=null;S.trip=null;tripSave();closeSheet();toast('انلغت الطلبية');return}
   if(a==='f-trip-zoom'){tripZoom(D.code);return}
-  if(a==='f-img-save'||a==='f-img-share'){imgOut(D.code,a==='f-img-share').catch(()=>toast('ما زبطت، جرّب مرة تانية'));return}
+  if(a==='f-pimg-save'||a==='f-pimg-share'){imgOut(D.code,a==='f-pimg-share').catch(()=>toast('ما زبطت، جرّب مرة تانية'));return}
   if(a==='f-trip-open'){tripProd(D.code);return}
   if(a==='f-trip-repeat'){const H=S.th;if(!H||!H.last)return;let n=0;for(const it of H.last.items){const k=String(it.code||'').trim(),p=S.products[k];if(!p||p.off)continue;const cur=S.trip.items[k]||{price:tripPx(p)};cur.qty=nv(cur.qty)+nv(it.qty);if(!(nv(cur.price)>0))cur.price=tripPx(p);S.trip.items[k]=cur;n++}tripSave();tripRender();toast('انضافت '+n+' مادة من طلبيته الماضية بأسعار اليوم. راجع الكميات');return}
   if(a==='f-trip-pay'){S.tpay=!S.tpay;tripRender();return}
@@ -4272,7 +4272,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261201-1520';
+const BUILD='20261201-1537';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
