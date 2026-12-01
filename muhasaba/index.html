@@ -842,7 +842,7 @@ function cutPages(cv,PH){
     if(multi){const fy=TB+th+h;g.fillStyle='#13265C';g.fillRect(48*K,fy+6*K,W-96*K,2*K);g.direction='rtl';g.textAlign='right';g.font='500 '+Math.round(19*K)+'px '+BF;g.fillStyle='#5A6684';g.fillText(cv._lbl+'  ·  صفحة '+(i+1)+' من '+N+(i<N-1?'  ·  تكملة بالورقة التالية ←':''),W-48*K,fy+32*K)}
     pc._multi=multi;return pc})}
 function stmtPDF(cv){ // A4 pages
-  const W=cv.width,PH=Math.round(W*841.89/595.28),PG=cutPages(cv,PH),cuts=PG;
+  const W=cv.width,LS=W>1200,PW=LS?841.89:595.28,PT=LS?595.28:841.89,PH=Math.round(W*PT/PW),PG=cutPages(cv,PH),cuts=PG;
   const enc=new TextEncoder(),parts=[],offs=[];let len=0;
   const push=d=>{const u=typeof d==='string'?enc.encode(d):d;parts.push(u);len+=u.length};
   const obj=(n,body)=>{offs[n]=len;push(n+' 0 obj\n');body();push('\nendobj\n')};
@@ -851,8 +851,8 @@ function stmtPDF(cv){ // A4 pages
   obj(2,()=>push('<</Type/Pages/Count '+N+'/Kids['+cuts.map((_,i)=>(3+i*3)+' 0 R').join(' ')+']>>'));
   PG.forEach((pc,i)=>{const h=pc.height;
     const bin=atob(pc.toDataURL('image/jpeg',0.96).split(',')[1]),jpg=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)jpg[k]=bin.charCodeAt(k);
-    const p=3+i*3,hh=h*595.28/W,cs='q 595.28 0 0 '+hh.toFixed(2)+' 0 '+(841.89-hh).toFixed(2)+' cm /Im0 Do Q';
-    obj(p,()=>push('<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</Im0 '+(p+2)+' 0 R>>>>/Contents '+(p+1)+' 0 R>>'));
+    const p=3+i*3,hh=h*PW/W,cs='q '+PW+' 0 0 '+hh.toFixed(2)+' 0 '+(PT-hh).toFixed(2)+' cm /Im0 Do Q';
+    obj(p,()=>push('<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+PW+' '+PT+']/Resources<</XObject<</Im0 '+(p+2)+' 0 R>>>>/Contents '+(p+1)+' 0 R>>'));
     obj(p+1,()=>push('<</Length '+cs.length+'>>\nstream\n'+cs+'\nendstream'));
     obj(p+2,()=>{push('<</Type/XObject/Subtype/Image/Width '+W+'/Height '+h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+jpg.length+'>>\nstream\n');push(jpg);push('\nendstream')})});
   const xo=len,cnt=3+N*3;push('xref\n0 '+cnt+'\n0000000000 65535 f \n');
@@ -1728,11 +1728,11 @@ const AR_DAYS=['الأحد','الإثنين','الثلاثاء','الأربعا�
 const arDay=iso=>{const d=new Date(String(iso).slice(0,10)+'T12:00:00');return isNaN(d)?'':AR_DAYS[d.getDay()]};
 const printedAt=()=>{const n=new Date(),iso=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');return 'طُبع '+arDay(iso)+' '+dmy(iso)+' الساعة '+hm12(n)};
 async function drawDoc(o){try{await Promise.race([Promise.all([document.fonts.load('600 40px "Readex Pro"'),document.fonts.load('400 28px "IBM Plex Sans Arabic"')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
-  const W=1080,P=40,DF='"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif',BF='"IBM Plex Sans Arabic",Tahoma,sans-serif',HH=160,SR=46,RH=o.rh||56,TH=50;
+  const W=o.W||1080,P=40,DF='"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif',BF='"IBM Plex Sans Arabic",Tahoma,sans-serif',HH=160,SR=46,RH=o.rh||56,TH=50;
   const sumH=o.sumRows&&o.sumRows.length?SR*(o.sumRows.length+1)+40:0,rows=o.rows||[],H=HH+sumH+(o.note?50:0)+TH+Math.max(rows.length,1)*RH+90;
   const cv=document.createElement('canvas'),K=hiK(H);cv.width=W*K;cv.height=H*K;const x=cv.getContext('2d');x.scale(K,K);
   const ar=(t,px,py,f,c)=>{x.direction='rtl';x.textAlign='right';x.font=f;x.fillStyle=c;x.fillText(t,px,py)},nu=(t,px,py,f,c,al)=>{x.direction='ltr';x.textAlign=al||'right';x.font=f;x.fillStyle=c;x.fillText(t,px,py)};
-  const fit=(t,max,f)=>{t=String(t||'');x.font=f;if(x.measureText(t).width<=max)return t;while(t.length>1&&x.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'};
+  let ntr=0;const fit=(t,max,f)=>{t=String(t||'');x.font=f;if(x.measureText(t).width<=max)return t;ntr++;while(t.length>1&&x.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'};
   x.fillStyle='#FFFFFF';x.fillRect(0,0,W,H);x.fillStyle='#13265C';x.fillRect(0,0,W,HH-20);const lg=drawLogo(x,P,16,110);
   ar(fit(S.settings.company||'',W-2*P-(lg?140:0),'600 26px '+DF),W-P,46,'600 26px '+DF,'#AEBBE0');ar(fit(o.title,W-2*P-(lg?140:0),'700 38px '+DF),W-P,94,'700 38px '+DF,'#FFFFFF');ar(fit(o.sub||'',W-2*P-(lg?140:0),'400 20px '+BF),W-P,126,'400 20px '+BF,'#AEBBE0');
   let y=HH;
@@ -1743,11 +1743,11 @@ async function drawDoc(o){try{await Promise.race([Promise.all([document.fonts.lo
   cv._th={y:y*K,h:TH*K};cv._lbl=o.lbl||o.title;y+=TH;cv._rs=y*K;cv._rh=RH*K;const rb=[];
   if(!rows.length){ar(o.empty||'ما في حركات',W-P,y+36,'400 22px '+BF,'#5A6684');y+=RH}
   rows.forEach((r,ri)=>{if(ri%2){x.fillStyle='#F4F6FB';x.fillRect(0,y,W,RH)}const ty=y+RH/2+8,dim=r.dim;
-    o.cols.forEach((c,i)=>{if(c.img){const im=r.pic;if(im){try{const nw=im.naturalWidth||im.width,nh=im.naturalHeight||im.height,sz=Math.min(nw,nh),d=Math.min(c.w-10,RH-8);x.drawImage(im,(nw-sz)/2,(nh-sz)/2,sz,sz,xs[i]-c.w+(c.w-d)/2,y+(RH-d)/2,d,d)}catch(e){}}return}const v=r.v[i];if(v==null||v==='')return;const f=(c.b?'700':'500')+' '+(c.n?22:21)+'px '+(c.n?DF:BF),col=dim?'#9AA3B8':(r.c&&r.c[i])||(c.n?'#101B33':'#101B33');if(c.n)nu(fit(v,c.w-12,f),xs[i]-8,ty,f,col);else ar(fit(v,c.w-12,f),xs[i]-6,ty,f,col)});
+    o.cols.forEach((c,i)=>{if(c.img){const im=r.pic;if(im){try{const nw=im.naturalWidth||im.width,nh=im.naturalHeight||im.height,sz=Math.min(nw,nh),d=Math.min(c.w-10,RH-8);x.drawImage(im,(nw-sz)/2,(nh-sz)/2,sz,sz,xs[i]-c.w+(c.w-d)/2,y+(RH-d)/2,d,d)}catch(e){}}return}const v=r.v[i];if(v==null||v==='')return;const f=(c.b?'700':'500')+' '+(c.n?22:21)+'px '+(c.n?DF:BF),col=dim?'#9AA3B8':(r.c&&r.c[i])||(c.n?'#101B33':'#101B33');if(c.n)nu(fit(v,c.w-12,f),xs[i]-8,ty,f,col);else if(c.wrap){x.font=f;const mx=c.w-12;if(x.measureText(v).width<=mx)ar(v,xs[i]-6,ty,f,col);else{const ws=String(v).split(' ');let a='';while(ws.length&&x.measureText((a?a+' ':'')+ws[0]).width<=mx)a=(a?a+' ':'')+ws.shift();if(!a)a=ws.shift();ar(a,xs[i]-6,ty-13,f,col);ar(fit(ws.join(' '),mx,f),xs[i]-6,ty+15,f,col)}}else ar(fit(v,c.w-12,f),xs[i]-6,ty,f,col)});
     if(dim){x.strokeStyle='#9AA3B8';x.beginPath();x.moveTo(P,ty-7);x.lineTo(W-P,ty-7);x.stroke()}
     x.strokeStyle='#E3E8F1';x.lineWidth=1;x.beginPath();x.moveTo(P,y+RH);x.lineTo(W-P,y+RH);x.stroke();y+=RH;rb.push(y*K)});cv._rb=rb;cv._re=y*K;
   x.fillStyle='#13265C';x.fillRect(P,y+24,W-2*P,2);ar(o.foot||'',W-P,y+60,'400 19px '+BF,'#5A6684');
-  return cv}
+  cv._tr=ntr;return cv}
 async function cashPrint(){const v=S.cash,day=S.cday;if(!v){toast('افتح يوم الصندوق أول');return}
   openSheet(`<h2>🖨 حركة الصندوق · ${arDay(day)} ${dmy(day)}</h2><div id="stmtbox" class="empty">جارٍ تجهيز الكشف…</div><button class="btn" type="button" data-act="close">إغلاق</button>`);
   try{const ids=new Set(v.tx.map(t=>t.id)),cx=t=>(t.rv&&v.tx.some(z=>z.rev===t.id))||(t.rev&&ids.has(t.rev)),b=cashBal(v),sum=(dir,cur)=>r2(v.tx.filter(t=>!cx(t)&&t.dir===dir&&t.cur===cur&&!(dir==='out'&&t.wd)).reduce((a,t)=>a+t.a,0)),sumW=cur=>r2(v.tx.filter(t=>!cx(t)&&t.wd&&t.cur===cur).reduce((a,t)=>a+t.a,0));
@@ -1978,11 +1978,11 @@ async function invXlsx(){const D=await invRows();try{await loadXLSX()}catch(e){t
     await (S.dl||browserDl).save({filename:nm,data:blob});toast('نُزّل ملف الجرد')}catch(e){toast('ما زبط، جرّب مرة تانية')}}
 async function invPdf(){const bx=$('#stmtbox');if(bx){bx.className='empty';bx.textContent='جارٍ تجهيز الجرد مع الصور…'}
   try{const D=await invRows(),full=D.t==='full',T=today();const pics=await Promise.all(D.L.map(r=>thumbImg(r.k)?loadPic(r.k,5000,true):null));
-    const cols=full?[{t:'',w:70,img:1},{t:'الكود',w:90,n:1},{t:'المادة',w:200},{t:'التعبئة',w:70,n:1},{t:'الكمية',w:85,n:1,b:1},{t:'الطرود',w:70,n:1},{t:'¥ صين',w:70,n:1},{t:'التكلفة',w:80,n:1},{t:'رأس المال',w:110,n:1,b:1},{t:'البيع',w:75,n:1},{t:'مبيع',w:80,n:1}]
-      :[{t:'',w:80,img:1},{t:'الكود',w:110,n:1},{t:'المادة',w:330},{t:'التعبئة',w:90,n:1},{t:'الكمية',w:120,n:1,b:1},{t:'الطرود',w:100,n:1},{t:'العدد الفعلي',w:170}];
-    const rows=D.L.map((r,i)=>({pic:pics[i],v:full?['',r.k,r.p.name||'',r.pk?f1(r.pk):'',f1(r.q),r.ctn===''?'':f1(r.ctn),r.cny?'¥'+f1(r.cny):'',r.c?pr(r.c):'',r.cap?money(r.cap):'',r.sale?pr(r.sale):'',r.sold?f1(r.sold):'']:['',r.k,r.p.name||'',r.pk?f1(r.pk):'',f1(r.q),r.ctn===''?'':f1(r.ctn),''],c:[null,null,null,null,r.q<0?'#B3261E':r.q>0?null:'#9AA3B8']}));
+    const cols=full?[{t:'',w:80,img:1},{t:'الكود',w:100,n:1},{t:'المادة',w:390,wrap:1},{t:'التعبئة',w:85,n:1},{t:'الكمية',w:100,n:1,b:1},{t:'الطرود',w:85,n:1},{t:'¥ صين',w:105,n:1},{t:'التكلفة',w:110,n:1},{t:'رأس المال',w:155,n:1,b:1},{t:'البيع',w:110,n:1},{t:'مبيع',w:100,n:1}]
+      :[{t:'',w:80,img:1},{t:'الكود',w:110,n:1},{t:'المادة',w:330,wrap:1},{t:'التعبئة',w:90,n:1},{t:'الكمية',w:120,n:1,b:1},{t:'الطرود',w:100,n:1},{t:'العدد الفعلي',w:170}];
+    const rows=D.L.map((r,i)=>({pic:pics[i],v:full?['',r.k,r.p.name||'',r.pk?f1(r.pk):'',f1(r.q),r.ctn===''?'':f1(r.ctn),r.cny?'¥'+(Math.round(r.cny*100)/100):'',r.c?pr(r.c):'',r.cap?money(r.cap):'',r.sale?pr(r.sale):'',r.sold?f1(r.sold):'']:['',r.k,r.p.name||'',r.pk?f1(r.pk):'',f1(r.q),r.ctn===''?'':f1(r.ctn),''],c:[null,null,null,null,r.q<0?'#B3261E':r.q>0?null:'#9AA3B8']}));
     const sumRows=full?[{l:'عدد المواد',u:String(D.L.length)},{l:'الموجود منها',u:String(D.inS)},...(D.neg?[{l:'كميتها بالسالب',u:String(D.neg),c:'#B3261E'}]:[]),{l:'إجمالي الطرود',u:f1(D.ctn)},{l:'¥ رأسمال الصين',u:'¥'+f1(D.cnyT)},{l:'رأس مال البضاعة',u:money(D.cap),b:1},{l:'قيمة المبيعات من بداية الجرد',u:money(D.soldVal),c:'#0B7447'}]:[{l:'إجمالي الطرود',u:f1(D.ctn),b:1}];
-    const cv=await drawDoc({title:'جرد '+D.wn,sub:printedAt()+' · '+D.L.length+' مادة',lbl:'جرد '+D.wn+' · '+dmy(T),sumHead:['','العدد / المبلغ',''],sumRows,note:invPeriod(D),noteC:'#13265C',cols,rows,rh:72,empty:'ما في مواد',foot:full?printedAt():'العدّ: ____________   التوقيع: ____________   '+printedAt()});
+    const cv=await drawDoc({title:'جرد '+D.wn,sub:printedAt()+' · '+D.L.length+' مادة',lbl:'جرد '+D.wn+' · '+dmy(T),sumHead:['','العدد / المبلغ',''],sumRows,note:invPeriod(D),noteC:'#13265C',cols,rows,rh:72,W:full?1500:1080,empty:'ما في مواد',foot:full?printedAt():'العدّ: ____________   التوقيع: ____________   '+printedAt()});
     outBox(cv,'Inventory '+(D.w==='all'?'all':D.w)+' '+T,'')}catch(e){console.error(e);if(bx)bx.textContent='تعذّر تجهيز الجرد.'}}
 /* ===== crop a product photo freely (any size), rotate, keep the original to restore ===== */
 async function pcropSrc(k){const p=S.products[k]||{},o=p.hio&&EXT?SB.url+'/storage/v1/object/public/prodimg/'+p.hio.split('/').map(encodeURIComponent).join('/')+'?v='+(p.hiov||1)+'&c=1':'',u=o||(hdUrl(k)&&hdUrl(k)+'&c=1')||S.img[k];if(!u)return null;return await new Promise((res,rej)=>{const im=new Image();if(/^https?:/.test(u))im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=rej;im.src=u})}
@@ -4402,7 +4402,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261201-2242';
+const BUILD='20261201-2247';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
