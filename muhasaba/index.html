@@ -1376,12 +1376,17 @@ function stView(L,q,wid,ROW){const V=S.stockF.sort||'chips',VM=[['tiles','مرب
   /* searching: show every match grouped, no need to pick a section first */
   if(q){const R=V==='cards'?CARDS:V==='table'?TBL:(l=>`<div class="list">${l.map(ROW).join('')}</div>`);return seg+G.map(g=>g.cats.map(C=>head(TAXD[g.d].replace(/^\S+\s/,'')+' · '+C.c,C.L.length)+R(C.L)).join('')).join('')}
   if(V==='table')return seg+G.map(g=>`<div style="margin:14px 0 2px;font-weight:700">${TAXD[g.d]}</div>`+g.cats.map(C=>head(C.c,C.L.length)+TBL(C.L)).join('')).join('');
+  const chipA=(on,a,attr,t)=>`<button type="button" data-act="${a}" ${attr} style="flex:none;padding:6px 12px;border-radius:999px;border:1px solid ${on?'var(--brand)':'var(--line)'};background:${on?'var(--brand)':'transparent'};color:${on?'#fff':'var(--ink)'};font:inherit;font-size:13px;cursor:pointer;white-space:nowrap">${t}</button>`;
+  /* «الكل»: every product in one list by code, no sections, in the chosen view */
+  if(S.stockF.dep==='all'){const A=L.slice().sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'en',{numeric:true})),RA=V==='cards'?CARDS:(l=>`<div class="list">${l.map(ROW).join('')}</div>`);
+    const topA=V==='tiles'?`<button class="btn sm" type="button" data-act="f-st-dpick" data-d="" style="margin-bottom:8px">→ كل الأقسام</button><div style="font-weight:700;margin-bottom:6px">📋 كل المنتجات <span class="num">(${A.length})</span></div>`:`<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px">${chipA(true,'f-st-dpick','data-d="all"',`📋 الكل <span class="num">${A.length}</span>`)+G.map(x=>chipA(false,'f-st-dpick',`data-d="${x.d}"`,TAXD[x.d]+` <span class="num">${x.cats.reduce((a,y)=>a+y.L.length,0)}</span>`)).join('')}</div>`;
+    return seg+topA+RA(A)}
   let d=S.stockF.dep;if(!G.some(g=>g.d===d))d=V==='tiles'?null:G[0].d;
-  if(V==='tiles'&&d==null)return seg+`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px">${G.map(g=>{const n=g.cats.reduce((a,x)=>a+x.L.length,0),[ic,...nm]=TAXD[g.d].split(' ');return `<button type="button" data-act="f-st-dpick" data-d="${g.d}" style="padding:16px 8px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px"><span style="font-size:34px">${ic}</span><b>${esc(nm.join(' '))}</b><span class="small muted">${n} مادة · ${g.cats.length} نوع</span></button>`}).join('')}</div>`;
+  if(V==='tiles'&&d==null)return seg+`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px"><button type="button" data-act="f-st-dpick" data-d="all" style="padding:16px 8px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px"><span style="font-size:34px">📋</span><b>كل المنتجات</b><span class="small muted">${L.length} مادة</span></button>${G.map(g=>{const n=g.cats.reduce((a,x)=>a+x.L.length,0),[ic,...nm]=TAXD[g.d].split(' ');return `<button type="button" data-act="f-st-dpick" data-d="${g.d}" style="padding:16px 8px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px"><span style="font-size:34px">${ic}</span><b>${esc(nm.join(' '))}</b><span class="small muted">${n} مادة · ${g.cats.length} نوع</span></button>`}).join('')}</div>`;
   const g=G.find(x=>x.d===d),c=g.cats.some(x=>x.c===S.stockF.cat)?S.stockF.cat:'',list=c?g.cats.find(x=>x.c===c).L:null;
   const chip=(on,a,attr,t)=>`<button type="button" data-act="${a}" ${attr} style="flex:none;padding:6px 12px;border-radius:999px;border:1px solid ${on?'var(--brand)':'var(--line)'};background:${on?'var(--brand)':'transparent'};color:${on?'#fff':'var(--ink)'};font:inherit;font-size:13px;cursor:pointer;white-space:nowrap">${t}</button>`;
   const bar=h=>`<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px">${h}</div>`;
-  const top=V==='tiles'?`<button class="btn sm" type="button" data-act="f-st-dpick" data-d="" style="margin-bottom:8px">→ كل الأقسام</button><div style="font-weight:700;margin-bottom:6px">${TAXD[d]}</div>`:bar(G.map(x=>chip(x.d===d,'f-st-dpick',`data-d="${x.d}"`,TAXD[x.d]+` <span class="num">${x.cats.reduce((a,y)=>a+y.L.length,0)}</span>`)).join(''));
+  const top=V==='tiles'?`<button class="btn sm" type="button" data-act="f-st-dpick" data-d="" style="margin-bottom:8px">→ كل الأقسام</button><div style="font-weight:700;margin-bottom:6px">${TAXD[d]}</div>`:bar(chip(false,'f-st-dpick','data-d="all"',`📋 الكل <span class="num">${L.length}</span>`)+G.map(x=>chip(x.d===d,'f-st-dpick',`data-d="${x.d}"`,TAXD[x.d]+` <span class="num">${x.cats.reduce((a,y)=>a+y.L.length,0)}</span>`)).join(''));
   const cats=bar(chip(!c,'f-st-cpick','data-c=""','الكل')+g.cats.map(x=>chip(x.c===c,'f-st-cpick',`data-c="${esc(x.c)}"`,esc(x.c)+` <span class="num">${x.L.length}</span>`)).join(''));
   const R=V==='cards'?CARDS:(l=>`<div class="list">${l.map(ROW).join('')}</div>`);
   return seg+top+cats+(list?R(list):g.cats.map(C=>head(C.c,C.L.length)+R(C.L)).join(''))}
@@ -3891,7 +3896,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]
   if(a==='f-wd-log'){wdLog();return}
   if(a==='f-wd-print'){wdPrint();return}
   if(a==='f-cash-print'){cashPrint();return}
-  if(a==='f-st-dpick'){S.stockF.dep=b.dataset.d===''?null:+b.dataset.d;S.stockF.cat='';renderStock();window.scrollTo(0,($('#slist')||document.body).offsetTop||0);return}
+  if(a==='f-st-dpick'){S.stockF.dep=b.dataset.d===''?null:b.dataset.d==='all'?'all':+b.dataset.d;S.stockF.cat='';renderStock();window.scrollTo(0,($('#slist')||document.body).offsetTop||0);return}
   if(a==='f-st-cpick'){S.stockF.cat=b.dataset.c;renderStock();return}
   if(a==='f-st-sort'){S.stockF.sort=b.dataset.v;LS.set('thiqa-stsort',b.dataset.v);renderStock();return}
   if(a==='f-st-dep'){const d=+b.dataset.d;S.stCl=S.stCl||new Set();S.stCl.has(d)?S.stCl.delete(d):S.stCl.add(d);renderStock();return}
@@ -4310,7 +4315,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261201-1633';
+const BUILD='20261201-1639';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
