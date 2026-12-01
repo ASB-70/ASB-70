@@ -1982,7 +1982,7 @@ async function invXlsx(){const D=await invRows();try{await loadXLSX()}catch(e){t
   try{if(window.Android&&typeof window.Android.share==='function'){const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(blob)});window.Android.share('جرد '+D.wn,'',nm,blob.type,b64);return}
     await (S.dl||browserDl).save({filename:nm,data:blob});toast('نُزّل ملف الجرد')}catch(e){toast('ما زبط، جرّب مرة تانية')}}
 async function invPdf(){const bx=$('#stmtbox');if(bx){bx.className='empty';bx.textContent='جارٍ تجهيز الجرد مع الصور…'}
-  try{const D=await invRows(),full=D.t==='full',T=today();const pics=await Promise.all(D.L.map(r=>thumbImg(r.k)?loadPic(r.k,5000,true):null));
+  try{const D=await invRows(),full=D.t==='full',T=today();const pics=await Promise.all(D.L.map(r=>prodImg(r.k)?loadPic(r.k,8000):null));
     const cols=full?[{t:'',w:80,img:1},{t:'الكود',w:100,n:1},{t:'المادة',w:390,wrap:1},{t:'التعبئة',w:85,n:1},{t:'الكمية',w:100,n:1,b:1},{t:'الطرود',w:85,n:1},{t:'¥ صين',w:105,n:1},{t:'التكلفة',w:110,n:1},{t:'رأس المال',w:155,n:1,b:1},{t:'البيع',w:110,n:1},{t:'مبيع',w:100,n:1}]
       :[{t:'',w:80,img:1},{t:'الكود',w:110,n:1},{t:'المادة',w:330,wrap:1},{t:'التعبئة',w:90,n:1},{t:'الكمية',w:120,n:1,b:1},{t:'الطرود',w:100,n:1},{t:'العدد الفعلي',w:170}];
     const rows=D.L.map((r,i)=>({pic:pics[i],v:full?['',r.k,r.p.name||'',r.pk?f1(r.pk):'',f1(r.q),r.ctn===''?'':f1(r.ctn),r.cny?'¥'+(Math.round(r.cny*100)/100):'',r.c?pr(r.c):'',r.cap?money(r.cap):'',r.sale?pr(r.sale):'',r.sold?f1(r.sold):'']:['',r.k,r.p.name||'',r.pk?f1(r.pk):'',f1(r.q),r.ctn===''?'':f1(r.ctn),''],c:[null,null,null,null,r.q<0?'#B3261E':r.q>0?null:'#9AA3B8']}));
@@ -2381,7 +2381,7 @@ async function bulkPhotoApply(){const f=S.bulkFile,codes=[...(S.sel||[])].filter
   let hd=false;try{if(EXT&&S.db.storage){const blob=await readPhotoFull(f),path='shared/'+newId()+'.jpg';await S.db.storage.put('prodimg',path,blob,'image/jpeg');const P={...S.products},ts=Date.now();for(const k of codes){P[k]={...P[k],hi:ts,hip:path};delete P[k].hio}await saveProducts(P);hd=true;try{catImgPush(M).catch(()=>{})}catch(e){}}}catch(e){}
   S.bulkFile=null;S.sel=null;renderStock();toast('انحطّت الصورة لـ'+codes.length+' مادة'+(EXT?(hd?' مع النسخة الواضحة':' · النسخة الواضحة ما انرفعت، جرّب لما يقوى النت'):''))}
 async function hdUpload(code,file){if(!EXT||!S.db||!S.db.storage)return false;const blob=await readPhotoFull(file);await S.db.storage.put('prodimg',sk(code)+'.jpg',blob,'image/jpeg');const P={...S.products};if(!P[code])return false;const np={...P[code],hi:Date.now()};delete np.hip;delete np.hio;P[code]=np;await saveProducts(P);return true}
-function readPhoto(file,sz){sz=sz||260;return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const z=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=sz;c.getContext('2d').drawImage(im,(im.naturalWidth-z)/2,(im.naturalHeight-z)/2,z,z,0,0,sz,sz);res(c.toDataURL('image/jpeg',0.8))};im.src=r.result};r.readAsDataURL(file)})}
+function readPhoto(file,sz){sz=sz||260;return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{/* the small copy keeps the WHOLE photo (no square cut), longest side = sz */const r=Math.min(1,sz/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*r));c.height=Math.max(1,Math.round(im.naturalHeight*r));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.82))};im.src=r.result};r.readAsDataURL(file)})}
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return isoD(d)};
 const wkStart=s=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+1)%7));return isoD(d)};
@@ -4407,7 +4407,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261201-2256';
+const BUILD='20261201-2303';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
