@@ -118,7 +118,7 @@ main{padding-bottom:140px}
 .list .grid{grid-template-columns:minmax(0,1fr)}
 @media (min-width:900px){.list .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .list .card{flex-direction:row}
-.list .thumb{width:38%;max-width:180px;aspect-ratio:auto;flex:none}
+.list .thumb{width:38%;max-width:180px;aspect-ratio:1/1;flex:none;align-self:flex-start}
 .list .info{padding:12px 14px}
 .empty{text-align:center;color:var(--mute);padding:40px 0}
 
@@ -288,6 +288,13 @@ a.big{text-decoration:none}
 @media print{body>*:not(#prc){display:none!important}#prc{display:block!important;color:#000;background:#fff;direction:rtl;font-family:Tahoma,Arial,sans-serif}html,body{background:#fff!important;padding:0!important}body::after,body::before{display:none!important}}
 body.pb>*{visibility:hidden}
 
+
+/* photos: every product in the same square frame, whole photo centred (tall or wide), no stretched cards, no gaps */
+.thumb,.ps-img{overflow:hidden;isolation:isolate}
+.thumb img,.ps-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:0}
+.thumb .code,.thumb .badge,.thumb .zoom,.ps-img .x{z-index:2}
+.thumb img.bgi{object-fit:cover;filter:blur(14px) saturate(1.1);transform:scale(1.25);opacity:.55;z-index:-1;padding:0}
+.thumb img:not(.bgi){padding:6px}
 </style>
 </head>
 <body>
@@ -610,7 +617,7 @@ $("b-share").onclick=function(){var u=location.href.split("#")[0];if(navigator.s
 /* ---------- cards ---------- */
 function trowTxt(i){var q=CT[i]||0;if(!q)return'<span class="lt">الكمية 0 · ما انضاف للفاتورة</span>';var c=ctnTxt(i,q);return'✔ بالفاتورة: $'+M(q*EP(i))+(c?' · '+c:'')+(CP[i]!==undefined?' · سعر مقترح':'')}
 function ctlH(i){var r=R[i],q=CT[i]||0,pk=PK(i);return'<div class="ctl" data-i="'+i+'"><div class="qrow"><button type="button" data-d="1" aria-label="زيادة">+</button><label class="qin"><input class="qv" type="text" inputmode="numeric" value="'+q+'" aria-label="الكمية"><span>'+esc(r[3])+'</span></label><button type="button" data-d="-1" aria-label="إنقاص">−</button></div>'+(!isCtn(i)&&pk?'<div class="crow"><button type="button" data-c="1" title="الطرد = '+esc(r[4])+' '+esc(r[3])+'">+ طرد</button><button type="button" data-c="-1">− طرد</button></div>':'')+'<label class="prow'+(CP[i]!==undefined?' on':'')+'"><span>سعري $</span><input class="pv" type="text" inputmode="decimal" placeholder="'+esc(r[2])+'" value="'+(CP[i]!==undefined?CP[i]:"")+'" aria-label="سعرك المقترح"></label><div class="trow">'+trowTxt(i)+'</div></div>'}
-function cardH(i){var r=R[i],im=imgU(i);return'<article class="card'+(CT[i]?' in':'')+'" data-i="'+i+'"><div class="thumb" data-open="'+i+'">'+(im?'<img loading="lazy" alt="" src="'+im+'">':'')+'<span class="code">'+esc(r[0])+'</span>'+(BD[r[10]]?'<span class="badge">'+BD[r[10]]+'</span>':'')+'<span class="zoom">'+ICON.zoom+'اضغط لتكبير الصورة</span></div><div class="info"><div class="name" data-open="'+i+'">'+esc(r[1])+'</div><div class="row"><span class="price"><small>$</small> '+esc(r[2])+'</span><span class="sub">لكل '+esc(r[3])+' · '+esc(r[4])+' بالطرد</span></div>'+(r[5]?'<div class="mintag">يباع طرد فأكثر</div>':'')+(r[6]?'<div class="mintag">'+esc(r[6])+'</div>':'')+ctlH(i)+'</div></article>'}
+function cardH(i){var r=R[i],im=imgU(i);return'<article class="card'+(CT[i]?' in':'')+'" data-i="'+i+'"><div class="thumb" data-open="'+i+'">'+(im?'<img class="bgi" loading="lazy" alt="" aria-hidden="true" src="'+im+'"><img loading="lazy" alt="" src="'+im+'">':'')+'<span class="code">'+esc(r[0])+'</span>'+(BD[r[10]]?'<span class="badge">'+BD[r[10]]+'</span>':'')+'<span class="zoom">'+ICON.zoom+'اضغط لتكبير الصورة</span></div><div class="info"><div class="name" data-open="'+i+'">'+esc(r[1])+'</div><div class="row"><span class="price"><small>$</small> '+esc(r[2])+'</span><span class="sub">لكل '+esc(r[3])+' · '+esc(r[4])+' بالطرد</span></div>'+(r[5]?'<div class="mintag">يباع طرد فأكثر</div>':'')+(r[6]?'<div class="mintag">'+esc(r[6])+'</div>':'')+ctlH(i)+'</div></article>'}
 function catCount(c){return R.filter(function(r){return !c||r[8]===c}).length}
 function renderRail(){var h='<button type="button" class="cchip'+(CF===""?" on":"")+'" data-c=""><span class="ph">'+ICON.tag+'</span>الكل <span class="n">'+R.length+'</span></button>';
  CATS.forEach(function(c){var n=catCount(c.id);if(!n)return;h+='<button type="button" class="cchip'+(CF===c.id?" on":"")+'" data-c="'+esc(c.id)+'">'+(catImg[c.id]?'<img alt="" src="'+catImg[c.id]+'">':'<span class="ph">'+ICON.tag+'</span>')+esc(c.n)+' <span class="n">'+n+'</span></button>'});
