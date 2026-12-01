@@ -2867,8 +2867,8 @@ function proSheet(wb,sp,ti,logo){
   const ws=wb.addWorksheet(String(sp.name).replace(/[\\/?*[\]:]/g,' ').slice(0,31),{views:[{rightToLeft:true,showGridLines:false,zoomScale:sp.zoom||100}],properties:{tabColor:{argb:sp.tab||XNAVY},defaultRowHeight:18},
     pageSetup:{paperSize:9,orientation:n>7?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:hr+':'+hr,horizontalCentered:true,margins:{left:.35,right:.35,top:.45,bottom:.5,header:.25,footer:.25}}});
   ws.headerFooter={oddFooter:'&R&8شركة الثقة&L&8صفحة &P من &N'};
-  C.forEach((c,i)=>{const col=ws.getColumn(i+1);col.width=c.w||(c.k==='img'?12:Math.max(10,String(c.h).length+3));if(XFMT[c.k])col.numFmt=XFMT[c.k];col.alignment={vertical:'middle',horizontal:!c.k||c.k==='txt'?'right':'center',indent:!c.k||c.k==='txt'?1:0,wrapText:!!c.wrap,readingOrder:'rtl'}});
-  if(ban){const L=xCol(Math.max(1,n-1));[[sp.title,17],[sp.sub||'',11],['شركة الثقة لاستيراد الأدوات المنزلية · '+printedAt(),9.5]].forEach(([t,sz],r)=>{ws.mergeCells('A'+(r+1)+':'+L+(r+1));const c=ws.getCell('A'+(r+1));c.value=t;c.numFmt='General';c.font={name:'Calibri',size:sz,bold:r===0,color:{argb:r===0?'FFFFFFFF':'FFD3DCF2'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:XNAVY}};c.alignment={horizontal:'center',vertical:'middle',readingOrder:'rtl'}});
+  C.forEach((c,i)=>{const col=ws.getColumn(i+1);col.width=c.w||(c.k==='img'?12:Math.max(10,String(c.h).length+3));if(XFMT[c.k])col.numFmt=XFMT[c.k];col.alignment={vertical:'middle',horizontal:'center',wrapText:true,readingOrder:'rtl'};col.font={name:'Calibri',size:11,bold:true}});
+  if(ban){const L=xCol(Math.max(1,n-1));[[sp.title,17],[sp.sub||'',11],['شركة الثقة لاستيراد الأدوات المنزلية · '+printedAt(),9.5]].forEach(([t,sz],r)=>{ws.mergeCells('A'+(r+1)+':'+L+(r+1));const c=ws.getCell('A'+(r+1));c.value=t;c.numFmt='General';c.font={name:'Calibri',size:sz,bold:true,color:{argb:r===0?'FFFFFFFF':'FFD3DCF2'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:XNAVY}};c.alignment={horizontal:'center',vertical:'middle',readingOrder:'rtl'}});
     ws.getRow(1).height=32;ws.getRow(2).height=20;ws.getRow(3).height=17;ws.getRow(4).height=6;if(logo!=null)ws.addImage(logo,{tl:{col:0.1,row:0.12},ext:{width:62,height:62},editAs:'oneCell'})}
   const seen={},names=C.map((c,i)=>{let h=String(c.h||'').trim()||('عمود '+(i+1)),b=h,j=2;while(seen[h.toLowerCase()])h=b+' ('+(j++)+')';seen[h.toLowerCase()]=1;return h});
   const pics=[],vals=R.map((r,ri)=>C.map((c,i)=>{const v=r[i];if(c.k==='img'){if(v&&v.pic)pics.push([xCol(i)+(hr+1+ri),v.pic]);return null}if(v&&typeof v==='object'&&v.formula)return v;if(v===''||v==null)return null;if(c.k==='date')return xDate(v);return v}));
@@ -2878,8 +2878,9 @@ function proSheet(wb,sp,ti,logo){
       columns:C.map((c,i)=>{const L=xCol(i),rg=L+(hr+1)+':'+L+(hr+R.length),sm=vals.reduce((t,r)=>{const v=r[i];const x=v&&typeof v==='object'?v.result:v;return t+(c.tot==='count'?(x==null||x===''?0:1):(typeof x==='number'?x:0))},0);return{name:names[i],filterButton:c.k!=='img',...(c.tot?{totalsRowFunction:'custom',totalsRowFormula:'SUBTOTAL('+(c.tot==='count'?103:109)+','+rg+')',totalsRowResult:Math.round(sm*100)/100}:{totalsRowFunction:'none'}),...(hasTot&&i===lab?{totalsRowLabel:'الإجمالي'}:{})}}),rows:vals});}
   else{C.forEach((c,i)=>{const x=ws.getCell(hr,i+1);x.value=names[i];x.font={bold:true,color:{argb:'FFFFFFFF'}};x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1C3FA0'}}});ws.getCell(hr+1,1).value='ما في بيانات'}
   const hd=ws.getRow(hr);hd.height=30;for(let i=1;i<=n;i++){const c=hd.getCell(i);c.alignment={vertical:'middle',horizontal:'center',wrapText:true,readingOrder:'rtl'};c.font={bold:true,size:11,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1C3FA0'}};c.border={bottom:{style:'medium',color:{argb:XNAVY}}}}
-  const r1=hr+1,r2=hr+R.length;for(let r=r1;r<=r2;r++)ws.getRow(r).height=hasImg?(sp.imgH||48):20;
-  const BD={style:'thin',color:{argb:'FFB9C6E0'}};for(let r=r1;r<=r2;r++){const row=ws.getRow(r);for(let i=1;i<=n;i++)row.getCell(i).border={top:BD,bottom:BD,left:BD,right:BD}}for(let i=1;i<=n;i++){const c=hd.getCell(i);c.border={top:BD,left:BD,right:BD,bottom:{style:'medium',color:{argb:XNAVY}}}}
+  const r1=hr+1,r2=hr+R.length;/* Sam's standard: centred, bold, wrapped; zebra rows; row height grows with long text (works in every app, not only Excel) */
+  for(let r=r1;r<=r2;r++){const v=vals[r-r1]||[];let ln=1;C.forEach((c,i)=>{const x=v[i];if(typeof x==='string'){const w=Math.max(4,(c.w||12)-2);ln=Math.max(ln,Math.ceil(x.length/w))}});ws.getRow(r).height=Math.max(hasImg?(sp.imgH||48):20,ln*15+6)}
+  const BD={style:'thin',color:{argb:'FFB9C6E0'}};for(let r=r1;r<=r2;r++){const row=ws.getRow(r),z=(r-r1)%2===1;for(let i=1;i<=n;i++){const c=row.getCell(i);c.border={top:BD,bottom:BD,left:BD,right:BD};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:z?'FFEDF1FA':'FFFFFFFF'}};c.font={name:'Calibri',size:11,bold:true};c.alignment={vertical:'middle',horizontal:'center',wrapText:true,readingOrder:'rtl'}}}for(let i=1;i<=n;i++){const c=hd.getCell(i);c.border={top:BD,left:BD,right:BD,bottom:{style:'medium',color:{argb:XNAVY}}}}
   for(const [a,p] of pics){ws.getCell(a).value={error:'#VALUE!'};(wb._pics=wb._pics||[]).push({ws,a,p})}
   if(hasTot){const tr=ws.getRow(r2+1);tr.height=24;for(let i=1;i<=n;i++){const c=tr.getCell(i);c.font={bold:true,size:11,color:{argb:XNAVY}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE3EAF8'}};c.border={top:{style:'double',color:{argb:XNAVY}},bottom:BD,left:BD,right:BD}}}
   if(R.length)C.forEach((c,i)=>{const L=xCol(i),ref=L+r1+':'+L+r2;
@@ -4491,7 +4492,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261201-2330';
+const BUILD='20261201-2333';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
