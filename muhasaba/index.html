@@ -878,7 +878,9 @@ const invCart=d=>(d.items||[]).reduce((s,it)=>s+lineCart(it),0);
 const pr=n=>'$'+nv(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4});
 /* product photos: shown at once from the copy saved on this device, then only the photo groups that changed are downloaded in the background */
 const imgRk=id=>id[0]==='m'?3:id[0]==='u'?2:1;
-function imgApply(docs){for(const id of Object.keys(docs).sort((a,b)=>imgRk(a)-imgRk(b)||(a<b?-1:1)))for(const e of (docs[id].list||[]))S.img[e.c]=e.d}
+function imgApply(docs){S.imgSrc=S.imgSrc||{};for(const id of Object.keys(docs).sort((a,b)=>imgRk(a)-imgRk(b)||(a<b?-1:1)))for(const e of (docs[id].list||[])){S.img[e.c]=e.d;S.imgSrc[e.c]=imgRk(id)}}
+/* a photo you changed yourself in the app always wins over older ones (store photos, Excel photos) */
+const imgOwn=k=>!!((S.imgSrc&&S.imgSrc[k]===3)||(S.products[k]&&S.products[k].hi));
 function loadImgs(){if(S.imgP)return S.imgP;
   if(!EXT||!S.db||!S.db.table){S.imgP=S.db.collection('pimg').get().then(s=>{const D={};for(const d of s.docs)D[d.id]={list:d.data().list||[]};imgApply(D)}).catch(()=>{S.imgP=null});return S.imgP}
   const sync=async C=>{const meta=await S.db.table('acc_docs','?col=eq.pimg&select=path,updated_at'),D={...(C||{})},seen=new Set();let ch=false;
@@ -1799,7 +1801,7 @@ async function tripHD(){if(!EXT||S.hdBusy)return;S.hdBusy=true;try{let C=null;tr
   const imgs=await fetch('../imgs.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);if(!Array.isArray(imgs))return;
   const map={};for(const r of site.rows){const b=imgs[r.i];if(r.c&&typeof b==='string'&&b.length>100)map[r.c]=b.startsWith('data:')?b:'data:image/jpeg;base64,'+b}
   S.hd=map;try{await KV.set('hdimg',{v:ver,map,flag})}catch(e){}if(S.trip)tripRender()}catch(e){}finally{S.hdBusy=false}}
-const tripImg=k=>hdUrl(k)||(S.hd&&S.hd[k])||S.img[k]||'';
+const tripImg=k=>hdUrl(k)||(imgOwn(k)&&S.img[k])||(S.hd&&S.hd[k])||S.img[k]||'';
 const tripLoad=()=>{try{return JSON.parse(LS.get(TRIPK)||'null')}catch(e){return null}};
 function tripStart(cid){const old=tripLoad();
   if(old&&old.cid&&(!cid||old.cid===cid)&&cust(old.cid)){S.trip={mode:{},...old};toast('رجعت على طلبية '+cust(old.cid).name+' اللي ما خلصتها');tripOpen();return}
@@ -2180,7 +2182,7 @@ async function lblMigrate(){if(S.lblRun)return;S.lblRun=true;try{const rows=awai
 async function bulkPhotoApply(){const f=S.bulkFile,codes=[...(S.sel||[])].filter(k=>S.products[k]);if(!f||!codes.length)return;closeSheet();toast('عم حط الصورة لـ'+codes.length+' مادة…');
   const thumb=await readPhoto(f,320),M={};for(const k of codes){await S.db.doc('pimg/'+imgDocId(k)).set({list:[{c:k,d:thumb}]});S.img[k]=thumb;M[k]=thumb}
   try{catImgPush(M).catch(()=>{})}catch(e){}
-  let hd=false;try{if(EXT&&S.db.storage){const blob=await readPhotoFull(f),path='shared/'+newId()+'.jpg';await S.db.storage.put('prodimg',path,blob,'image/jpeg');const P={...S.products},ts=Date.now();for(const k of codes)P[k]={...P[k],hi:ts,hip:path};await saveProducts(P);hd=true}}catch(e){}
+  let hd=false;try{if(EXT&&S.db.storage){const blob=await readPhotoFull(f),path='shared/'+newId()+'.jpg';await S.db.storage.put('prodimg',path,blob,'image/jpeg');const P={...S.products},ts=Date.now();for(const k of codes)P[k]={...P[k],hi:ts,hip:path};await saveProducts(P);hd=true;try{catImgPush(M).catch(()=>{})}catch(e){}}}catch(e){}
   S.bulkFile=null;S.sel=null;renderStock();toast('انحطّت الصورة لـ'+codes.length+' مادة'+(EXT?(hd?' مع النسخة الواضحة':' · النسخة الواضحة ما انرفعت، جرّب لما يقوى النت'):''))}
 async function hdUpload(code,file){if(!EXT||!S.db||!S.db.storage)return false;const blob=await readPhotoFull(file);await S.db.storage.put('prodimg',code+'.jpg',blob,'image/jpeg');const P={...S.products};if(!P[code])return false;const np={...P[code],hi:Date.now()};delete np.hip;P[code]=np;await saveProducts(P);return true}
 function readPhoto(file,sz){sz=sz||260;return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const z=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=sz;c.getContext('2d').drawImage(im,(im.naturalWidth-z)/2,(im.naturalHeight-z)/2,z,z,0,0,sz,sz);res(c.toDataURL('image/jpeg',0.8))};im.src=r.result};r.readAsDataURL(file)})}
@@ -3093,7 +3095,7 @@ $('#sq').addEventListener('input',e=>{S.stockF.q=e.target.value;renderStock()});
 $('#q').addEventListener('input',e=>{S.f.q=e.target.value;renderList()});
 $('#cityf').addEventListener('change',e=>{S.f.city=e.target.value;renderList()});
 $('#sortf').addEventListener('change',e=>{S.f.sort=e.target.value;renderList()});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='p-w'&&t.value){const f=$('#pform');if(f)S.pwKeep={...(S.pwKeep||{}),code:f.dataset.code,w:t.value};t.style.outline='';const pc=$('#p-cur');if(pc)pc.innerHTML=pCurTxt(pc.dataset.code,t.value)}if(t.id==='p-w2'&&t.value){const f=$('#pform');if(f)S.pwKeep={...(S.pwKeep||{}),code:f.dataset.code,w2:t.value}}if(t.id==='rfile'&&t.files[0])readRestore(t.files[0]);if(t.id==='xfile'&&t.files[0])readImport(t.files[0]);if(t.id==='cxfile'&&t.files[0])readCustImport(t.files[0]);if(t.classList&&t.classList.contains('ps-photo')&&t.files[0]){const code=t.dataset.pscode;const ff=t.files[0];readPhoto(ff,320).then(async u=>{try{await S.db.doc('pimg/'+imgDocId(code)).set({list:[{c:code,d:u}]});S.img[code]=u;try{catImgPush({[code]:u}).catch(()=>{})}catch(e){}prodSheet(code);renderStock();toast('تغيّرت صورة المادة، وعم ترفع النسخة الواضحة…');hdUpload(code,ff).then(ok=>{if(ok){toast('انحفظت الصورة الأصلية الواضحة');if(S.trip)tripRender()}}).catch(()=>toast('الصورة الواضحة ما انرفعت، جرّب مرة تانية لما يكون النت أقوى'))}catch(e){toast('تعذّر حفظ الصورة. تحقق من الإنترنت')}}).catch(()=>toast('تعذّرت قراءة الصورة، جرّب صورة أخرى'))}
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='p-w'&&t.value){const f=$('#pform');if(f)S.pwKeep={...(S.pwKeep||{}),code:f.dataset.code,w:t.value};t.style.outline='';const pc=$('#p-cur');if(pc)pc.innerHTML=pCurTxt(pc.dataset.code,t.value)}if(t.id==='p-w2'&&t.value){const f=$('#pform');if(f)S.pwKeep={...(S.pwKeep||{}),code:f.dataset.code,w2:t.value}}if(t.id==='rfile'&&t.files[0])readRestore(t.files[0]);if(t.id==='xfile'&&t.files[0])readImport(t.files[0]);if(t.id==='cxfile'&&t.files[0])readCustImport(t.files[0]);if(t.classList&&t.classList.contains('ps-photo')&&t.files[0]){const code=t.dataset.pscode;const ff=t.files[0];readPhoto(ff,320).then(async u=>{try{await S.db.doc('pimg/'+imgDocId(code)).set({list:[{c:code,d:u}]});S.img[code]=u;try{catImgPush({[code]:u}).catch(()=>{})}catch(e){}prodSheet(code);renderStock();toast('تغيّرت صورة المادة، وعم ترفع النسخة الواضحة…');hdUpload(code,ff).then(ok=>{if(ok){toast('انحفظت الصورة الأصلية الواضحة');try{catImgPush({[code]:S.img[code]}).catch(()=>{})}catch(e){}if(S.trip)tripRender()}}).catch(()=>toast('الصورة الواضحة ما انرفعت، جرّب مرة تانية لما يكون النت أقوى'))}catch(e){toast('تعذّر حفظ الصورة. تحقق من الإنترنت')}}).catch(()=>toast('تعذّرت قراءة الصورة، جرّب صورة أخرى'))}
   if(t.id==='bulk-photo'&&t.files[0]){S.bulkFile=t.files[0];const n=(S.sel||new Set()).size,u=URL.createObjectURL(t.files[0]);openSheet(`<h2>🖼️ صورة واحدة لـ${n} مادة</h2><img src="${u}" alt="" style="width:100%;max-height:45vh;object-fit:contain;border-radius:12px;background:#fff"><p>بدّك تحط هالصورة لـ<b>${n}</b> مادة؟ صورهن القديمة رح تتبدّل.</p><div class="grid2"><button class="btn primary" type="button" data-act="f-bulk-photo">تأكيد</button><button class="btn" type="button" data-act="close">إلغاء</button></div>`);t.value=''}
   if(t.id==='m-photo'&&t.files[0])S.pfull=t.files[0];if(t.id==='m-photo'&&t.files[0])readPhoto(t.files[0],320).then(u=>{S.pphoto=u;const p=$('#m-prev');if(p)p.src=u}).catch(()=>toast('تعذّرت قراءة الصورة، جرّب صورة أخرى'))});
 $('#sheet').addEventListener('change',e=>{if(e.target.id==='e-photo'&&e.target.files[0]){cropOpen(e.target.files[0]);return}if(e.target.id==='cw'&&S.count){S.cw=e.target.value;S.count={};renderCount()}});
@@ -4086,7 +4088,8 @@ async function catPush(codes){const C=catSync();if(!C.on||!S.db||!S.db.table)ret
   return{ok:true,n:L.length}}
 const catNk=c=>String(c).trim().replace(/\s+/g,'/').toUpperCase();
 async function catImgPush(one){const C=catSync();if(!C.on||!S.db||!S.db.table)return 0;try{if(!one){await loadImgs();await S.imgP}}catch(e){}
-  const src=one||S.img||{},L=Object.keys(src).filter(k=>src[k]).map(k=>({code:catNk(k),img:String(src[k]).replace(/^data:image\/[a-z]+;base64,/,''),updated_at:new Date().toISOString()}));
+  const src=one||S.img||{},now=new Date().toISOString(),L=Object.keys(src).filter(k=>src[k]).map(k=>({code:catNk(k),img:String(src[k]).replace(/^data:image\/[a-z]+;base64,/,''),updated_at:now}));
+  for(const k of Object.keys(src))if(src[k]&&(one||imgOwn(k)))L.push({code:'!'+catNk(k),img:hdUrl(k)||String(src[k]).replace(/^data:image\/[a-z]+;base64,/,''),updated_at:now});
   for(let i=0;i<L.length;i+=25){await S.db.table('pub_imgs','?on_conflict=code',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(L.slice(i,i+25))})}return L.length}
 function catCard(){if(!isOwner()||!EXT)return'';const C=catSync();return`<div class="card"><b>🌐 أسعار موقع الكاتالوج</b><span class="muted small">لما تفعّلها، أي سعر بتغيّره بالمحاسبة بيتحدث لحاله على موقع الكاتالوج وتطبيق الزبائن، بدون ما تنشر من لوحة الإدارة.</span>
    <div class="field"><label>السعر اللي بيطلع للزبون بالموقع</label><div class="seg">${TIERS.slice().reverse().map(t=>`<button type="button" data-act="f-cat-tier" data-v="${t[0]}" aria-pressed="${C.tier===t[0]}">${t[1]}</button>`).join('')}</div></div>
@@ -4195,7 +4198,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261201-0538';
+const BUILD='20261201-0600';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
