@@ -1933,15 +1933,8 @@ function tripTile(k,p){const T=S.trip,it=T.items[k]||{},q=nv(it.qty),pk=nv(p.pac
    <div class="tbody"><button type="button" class="tname" data-act="f-trip-open" data-code="${esc(k)}">${esc(p.name)}</button><span class="tmeta">${q>0?`<b style="color:#1E7A3F">${tripUnits(k,it)} · <span class="num">${money(r2(q*px))}</span></b>`:`${esc(p.unit||'قطعة')}${pk>0?' · الطرد '+f1(pk):''}${!T.safe&&av!==null?' · متاح '+f1(av):''}${!T.safe&&H&&H.m[k]?' · ⭐':''}`}</span>
    <div class="trow"><b class="num tprice">${pr(px)}</b>${q>0?`<span class="tstep"><button type="button" data-act="f-trip-q" data-code="${esc(k)}" data-s="-1" aria-label="أقل">−</button><b class="num">${f1(pc?q:r2(q/pk))}</b><button type="button" data-act="f-trip-q" data-code="${esc(k)}" data-s="1" aria-label="أكتر">+</button></span>`:`<button type="button" class="tadd" data-act="f-trip-q" data-code="${esc(k)}" data-s="1" aria-label="أضف ${esc(p.name)}">+</button>`}</div></div></div>`}
 function tripProd(k){let ov=document.getElementById('tripprod');if(!ov){ov=document.createElement('div');ov.id='tripprod';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','تفاصيل المادة');document.body.appendChild(ov);let x0=null,y0=0;
-  /* the photo follows the finger: swipe right = next, left = previous; a short swipe springs back */
-  let mv=false,busy=false;const pim=()=>ov.querySelector('.tpimg img');
-  ov.addEventListener('pointerdown',e=>{ov.dataset.sw='';mv=false;if(!busy&&e.target.closest('.tpimg')){x0=e.clientX;y0=e.clientY;const im=pim();if(im)im.style.transition='none'}else x0=null});
-  ov.addEventListener('pointermove',e=>{if(x0===null)return;const dx=e.clientX-x0,dy=e.clientY-y0;if(!mv&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy))mv=true;if(!mv)return;const L=S.tripList||[],ix=L.indexOf(ov.dataset.code),edge=(dx>0&&ix>=L.length-1)||(dx<0&&ix<=0),im=pim();if(im)im.style.transform=`translateX(${edge?dx/3:dx}px)`});
-  const back=()=>{const im=pim();if(im){im.style.transition='transform .18s ease-out';im.style.transform=''}};
-  ov.addEventListener('pointercancel',()=>{if(x0!==null){x0=null;back()}});
-  ov.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;if(!mv){return}ov.dataset.sw='1';const L=S.tripList||[],ix=L.indexOf(ov.dataset.code),d=dx>50&&ix<L.length-1?1:dx<-50&&ix>0?-1:0;if(!d){back();return}
-    const W=ov.clientWidth||400,im=pim();busy=true;if(im){im.style.transition='transform .16s ease-out';im.style.transform=`translateX(${d>0?W:-W}px)`}
-    setTimeout(()=>{tripProdStep(d);const n=pim();if(n){n.style.transition='none';n.style.transform=`translateX(${d>0?-W:W}px)`;void n.offsetWidth;n.style.transition='transform .2s ease-out';n.style.transform=''}busy=false},im?160:0)});
+  ov.addEventListener('pointerdown',e=>{ov.dataset.sw='';if(e.target.closest('.tpimg')){x0=e.clientX;y0=e.clientY}else x0=null});
+  ov.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){ov.dataset.sw='1';tripProdStep(dx>0?1:-1)}});
   ov.addEventListener('click',e=>{const z=e.target.closest('[data-pz]');if(ov.dataset.sw==='1'&&e.target.closest('.tpimg')){ov.dataset.sw='';e.stopPropagation();e.preventDefault();return}if(!z)return;const v=z.dataset.pz;if(v==='x')tripProdClose();else if(v==='p')tripProdStep(-1);else if(v==='n')tripProdStep(1)},true)}
   ov.dataset.code=k;tripProdDraw();navSync()}
 const tripDpTxt=k=>{const it=(S.trip&&S.trip.items[k])||{};return nv(it.dp)>0?`<b style="color:#B3261E">حسم ${f1(nv(it.dp))}%</b> · بدل <s class="num">${pr(nv(it.lp))}</s>`:''};
@@ -1998,13 +1991,11 @@ function tripZoom(k){const L=S.tripList&&S.tripList.includes(k)?S.tripList:[k];l
   const show=()=>{const kk=L[ix],p=S.products[kk]||{};sc=1;tx=0;ty=0;ov.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;flex:none"><button type="button" class="btn sm" data-z="x">✕ إغلاق</button><span style="color:#fff" class="num small">${ix+1} / ${L.length}</span><span style="display:flex;gap:6px"><button type="button" class="btn sm" data-z="p" ${ix>0?'':'disabled'}>→</button><button type="button" class="btn sm" data-z="n" ${ix<L.length-1?'':'disabled'}>←</button></span></div>
     <div data-z="st" style="flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none">${tripImg(kk)?`<img src="${tripImg(kk)}" alt="" draggable="false" style="max-width:100%;max-height:100%;object-fit:contain;transform-origin:center;will-change:transform;user-select:none">`:'<span style="font-size:60px">📦</span>'}</div>
     <div style="color:#fff;text-align:center;padding:10px;flex:none"><b style="font-size:17px">${esc(p.name||'')}</b><br><span class="num" style="font-size:24px;color:#8EE3A8">${pr(tripPx(p))}</span><span class="small" style="color:#AEBBE0"> / ${esc(p.unit||'قطعة')}</span></div>`;img=ov.querySelector('img')};
-  show();const pts=new Map();let d0=0,s0=1,last=0,px0=0,py0=0,tx0=0,ty0=0,sw=false,swx=0,anim=false;
-  /* swipe right = next photo, left = previous (same as the arrows); a short swipe springs back */
-  const slide=dir=>{const W=ov.clientWidth||400;anim=true;if(!img){if(dir>0)ix++;else ix--;show();anim=false;return}img.style.transition='transform .18s ease-out';img.style.transform=`translateX(${dir>0?W:-W}px)`;setTimeout(()=>{if(dir>0)ix++;else ix--;show();if(img){img.style.transition='none';img.style.transform=`translateX(${dir>0?-W:W}px)`;void img.offsetWidth;img.style.transition='transform .2s ease-out';img.style.transform='translateX(0)';setTimeout(()=>{if(img){img.style.transition='';img.style.transform=''}anim=false},210)}else anim=false},180)};
+  show();const pts=new Map();let d0=0,s0=1,last=0,px0=0,py0=0,tx0=0,ty0=0;
   const dist=()=>{const a=[...pts.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
-  ov.addEventListener('pointerdown',e=>{if(e.target.closest('button')||anim)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(img)img.style.transition='';if(pts.size===2){if(sw){sw=false;swx=0;apply()}d0=dist();s0=sc}else if(pts.size===1){px0=e.clientX;py0=e.clientY;tx0=tx;ty0=ty;const t=Date.now();if(t-last<300){sc=sc>1?1:2.5;if(sc===1){tx=0;ty=0}apply();last=0}else last=t}});
-  ov.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2&&d0){sc=Math.min(6,Math.max(1,s0*dist()/d0));if(sc===1){tx=0;ty=0}apply()}else if(pts.size===1&&sc>1){tx=tx0+e.clientX-px0;ty=ty0+e.clientY-py0;apply()}else if(pts.size===1&&sc===1&&img&&!anim){const dx=e.clientX-px0,dy=e.clientY-py0;if(!sw&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy))sw=true;if(sw){last=0;const edge=(dx>0&&ix>=L.length-1)||(dx<0&&ix<=0);swx=edge?dx/3:dx;img.style.transition='none';img.style.transform=`translateX(${swx}px)`}}});
-  const up=e=>{if(sw&&pts.size===1){sw=false;const go=swx>60&&ix<L.length-1?1:swx<-60&&ix>0?-1:0;if(go)slide(go);else if(img){img.style.transition='transform .18s ease-out';img.style.transform='translateX(0)'}swx=0}pts.delete(e.pointerId);if(pts.size<2)d0=0;if(pts.size===1){const a=[...pts.values()][0];px0=a.x;py0=a.y;tx0=tx;ty0=ty}};ov.addEventListener('pointerup',up);ov.addEventListener('pointercancel',up);
+  ov.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){d0=dist();s0=sc}else if(pts.size===1){px0=e.clientX;py0=e.clientY;tx0=tx;ty0=ty;const t=Date.now();if(t-last<300){sc=sc>1?1:2.5;if(sc===1){tx=0;ty=0}apply();last=0}else last=t}});
+  ov.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2&&d0){sc=Math.min(6,Math.max(1,s0*dist()/d0));if(sc===1){tx=0;ty=0}apply()}else if(pts.size===1&&sc>1){tx=tx0+e.clientX-px0;ty=ty0+e.clientY-py0;apply()}});
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)d0=0;if(pts.size===1){const a=[...pts.values()][0];px0=a.x;py0=a.y;tx0=tx;ty0=ty}};ov.addEventListener('pointerup',up);ov.addEventListener('pointercancel',up);
   ov.addEventListener('click',e=>{const z=e.target.closest('[data-z]');const v=z&&z.dataset.z;if(v==='x')ov.remove();else if(v==='p'&&ix>0){ix--;show()}else if(v==='n'&&ix<L.length-1){ix++;show()}});
   document.body.appendChild(ov)}
 document.addEventListener('input',e=>{const t=e.target;if(!t||!S.trip&&t.id!=='trip-cq')return;
@@ -4272,7 +4263,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261201-1537';
+const BUILD='20261201-1556';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
