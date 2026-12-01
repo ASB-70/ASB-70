@@ -1973,7 +1973,7 @@ async function invPdf(){const D=invRows(),full=D.t==='full',T=today();const bx=$
     outBox(cv,'Inventory '+(D.w==='all'?'all':D.w)+' '+T,'')}catch(e){console.error(e);if(bx)bx.textContent='تعذّر تجهيز الجرد.'}}
 
 /* ===== crop a product photo freely (any size), rotate, keep the original to restore ===== */
-async function pcropSrc(k){const u=(hdUrl(k)&&hdUrl(k)+'&c=1')||S.img[k];if(!u)return null;return await new Promise((res,rej)=>{const im=new Image();if(/^https?:/.test(u))im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=rej;im.src=u})}
+async function pcropSrc(k){const p=S.products[k]||{},o=p.hio&&EXT?SB.url+'/storage/v1/object/public/prodimg/'+p.hio.split('/').map(encodeURIComponent).join('/')+'?v='+(p.hiov||1)+'&c=1':'',u=o||(hdUrl(k)&&hdUrl(k)+'&c=1')||S.img[k];if(!u)return null;return await new Promise((res,rej)=>{const im=new Image();if(/^https?:/.test(u))im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=rej;im.src=u})}
 async function pcropOpen(k){const p=S.products[k];if(!p)return;let im;try{toast('عم افتح الصورة…');im=await pcropSrc(k)}catch(e){im=null}if(!im){toast('ما قدرت افتح الصورة، تأكد من النت');return}
   const MAX=2400;let src=document.createElement('canvas');{const r=Math.min(1,MAX/Math.max(im.naturalWidth,im.naturalHeight));src.width=Math.round(im.naturalWidth*r);src.height=Math.round(im.naturalHeight*r);src.getContext('2d').drawImage(im,0,0,src.width,src.height)}
   let ov=document.getElementById('cropbox');if(ov)ov.remove();ov=document.createElement('div');ov.id='cropbox';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','قص الصورة');
@@ -1983,7 +1983,7 @@ async function pcropOpen(k){const p=S.products[k];if(!p)return;let im;try{toast(
    <div style="color:#AEBBE0;text-align:center;font-size:13px;padding:4px 12px;flex:none">اسحب الزوايا لتكبّر أو تصغّر، واسحب المربّع لتحرّكه</div>
    <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:10px 12px;flex:none"><button type="button" class="btn" data-cr="all">كل الصورة</button><button type="button" class="btn primary" data-cr="s" style="height:48px;font-size:17px">✓ احفظ</button></div>`;
   document.body.appendChild(ov);const st=ov.querySelector('#cr-st');let cv,box,rc,D;
-  const draw=()=>{st.innerHTML='';cv=src;cv.style.cssText='max-width:calc(100% - 24px);max-height:calc(100% - 24px);display:block;user-select:none';st.appendChild(cv);
+  const draw=()=>{st.innerHTML='';cv=src;const sb=st.getBoundingClientRect(),fz=Math.min((sb.width-24)/src.width,(sb.height-24)/src.height);cv.style.cssText=`width:${Math.max(1,Math.floor(src.width*fz))}px;height:${Math.max(1,Math.floor(src.height*fz))}px;display:block;user-select:none`;st.appendChild(cv);
     box=document.createElement('div');box.style.cssText='position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55);touch-action:none;cursor:move';
     box.innerHTML=['nw','ne','sw','se'].map(h=>`<span data-h="${h}" style="position:absolute;width:30px;height:30px;${h[0]==='n'?'top':'bottom'}:-15px;${h[1]==='w'?'left':'right'}:-15px;display:flex;align-items:center;justify-content:center;touch-action:none"><i style="width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #FF8A00;display:block;pointer-events:none"></i></span>`).join('')+'<i style="position:absolute;inset:33.3% 0;border-top:1px solid rgba(255,255,255,.4);border-bottom:1px solid rgba(255,255,255,.4);pointer-events:none"></i><i style="position:absolute;inset:0 33.3%;border-left:1px solid rgba(255,255,255,.4);border-right:1px solid rgba(255,255,255,.4);pointer-events:none"></i>';
     st.appendChild(box);requestAnimationFrame(()=>{const a=cv.getBoundingClientRect(),b=st.getBoundingClientRect();D={x:a.left-b.left,y:a.top-b.top,w:a.width,h:a.height};rc={x:D.w*.05,y:D.h*.05,w:D.w*.9,h:D.h*.9};place()})};
@@ -2004,7 +2004,7 @@ async function pcropOpen(k){const p=S.products[k];if(!p)return;let im;try{toast(
         const blob=await new Promise(res=>out.toBlob(res,'image/jpeg',0.9));await pcropSave(k,blob);ov.remove();toast('انحفظت الصورة بعد القص')}catch(er){console.error(er);b.disabled=false;b.textContent='✓ احفظ';toast('ما انحفظت، تأكد من النت وجرّب مرة تانية')}}})}
 /* the original is copied once to orig/<code>.jpg so it can always be restored */
 async function pcropSave(k,blob){if(!EXT||!S.db||!S.db.storage)throw new Error('offline');const p=S.products[k]||{};let P={...S.products};
-  if(!p.hio){const ob=await imgBlob(k);if(ob){const op='orig/'+k+'.jpg';await S.db.storage.put('prodimg',op,ob,'image/jpeg');P[k]={...P[k],hio:op}}}
+  if(!p.hio){const ob=await imgBlob(k);if(ob){const op='orig/'+k+'.jpg';await S.db.storage.put('prodimg',op,ob,'image/jpeg');P[k]={...P[k],hio:op,hiov:Date.now()}}}
   await S.db.storage.put('prodimg',k+'.jpg',blob,'image/jpeg');const np={...P[k],hi:Date.now()};delete np.hip;P[k]=np;
   const thumb=await readPhoto(blob,320);await S.db.doc('pimg/'+imgDocId(k)).set({list:[{c:k,d:thumb}]});S.img[k]=thumb;S.imgSrc=S.imgSrc||{};S.imgSrc[k]=3;
   await saveProducts(P);try{catImgPush({[k]:thumb}).catch(()=>{})}catch(e){}if(S.trip&&$('#trip'))tripRender();if(S.view==='stock')try{renderStock()}catch(e){}}
@@ -2358,9 +2358,9 @@ async function lblMigrate(){if(S.lblRun)return;S.lblRun=true;try{const rows=awai
 async function bulkPhotoApply(){const f=S.bulkFile,codes=[...(S.sel||[])].filter(k=>S.products[k]);if(!f||!codes.length)return;closeSheet();toast('عم حط الصورة لـ'+codes.length+' مادة…');
   const thumb=await readPhoto(f,320),M={};for(const k of codes){await S.db.doc('pimg/'+imgDocId(k)).set({list:[{c:k,d:thumb}]});S.img[k]=thumb;M[k]=thumb}
   try{catImgPush(M).catch(()=>{})}catch(e){}
-  let hd=false;try{if(EXT&&S.db.storage){const blob=await readPhotoFull(f),path='shared/'+newId()+'.jpg';await S.db.storage.put('prodimg',path,blob,'image/jpeg');const P={...S.products},ts=Date.now();for(const k of codes)P[k]={...P[k],hi:ts,hip:path};await saveProducts(P);hd=true;try{catImgPush(M).catch(()=>{})}catch(e){}}}catch(e){}
+  let hd=false;try{if(EXT&&S.db.storage){const blob=await readPhotoFull(f),path='shared/'+newId()+'.jpg';await S.db.storage.put('prodimg',path,blob,'image/jpeg');const P={...S.products},ts=Date.now();for(const k of codes){P[k]={...P[k],hi:ts,hip:path};delete P[k].hio}await saveProducts(P);hd=true;try{catImgPush(M).catch(()=>{})}catch(e){}}}catch(e){}
   S.bulkFile=null;S.sel=null;renderStock();toast('انحطّت الصورة لـ'+codes.length+' مادة'+(EXT?(hd?' مع النسخة الواضحة':' · النسخة الواضحة ما انرفعت، جرّب لما يقوى النت'):''))}
-async function hdUpload(code,file){if(!EXT||!S.db||!S.db.storage)return false;const blob=await readPhotoFull(file);await S.db.storage.put('prodimg',code+'.jpg',blob,'image/jpeg');const P={...S.products};if(!P[code])return false;const np={...P[code],hi:Date.now()};delete np.hip;P[code]=np;await saveProducts(P);return true}
+async function hdUpload(code,file){if(!EXT||!S.db||!S.db.storage)return false;const blob=await readPhotoFull(file);await S.db.storage.put('prodimg',code+'.jpg',blob,'image/jpeg');const P={...S.products};if(!P[code])return false;const np={...P[code],hi:Date.now()};delete np.hip;delete np.hio;P[code]=np;await saveProducts(P);return true}
 function readPhoto(file,sz){sz=sz||260;return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const z=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=sz;c.getContext('2d').drawImage(im,(im.naturalWidth-z)/2,(im.naturalHeight-z)/2,z,z,0,0,sz,sz);res(c.toDataURL('image/jpeg',0.8))};im.src=r.result};r.readAsDataURL(file)})}
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return isoD(d)};
@@ -4387,7 +4387,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261201-1714';
+const BUILD='20261201-1739';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
