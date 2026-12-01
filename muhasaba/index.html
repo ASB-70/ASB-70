@@ -2386,13 +2386,13 @@ async function hdUpload(code,file){if(!EXT||!S.db||!S.db.storage)return false;co
 /* the small copy is always made from the clear photo, whole, never cut */
 async function thumbSync(k,blob){const t=await readPhoto(blob,320);await S.db.doc('pimg/'+imgDocId(k)).set({list:[{c:k,d:t}]});S.img[k]=t;S.imgSrc=S.imgSrc||{};S.imgSrc[k]=3;return t}
 /* one-time repair: every item with a clear photo whose small copy was cut (old square copies) gets a new whole small copy everywhere: app, trip, store, prints, Excel */
-async function thumbFixAll(){if(!EXT||!S.db||!S.db.storage||!isOwner()||S.tfx||(S.settings||{}).thumbFix>=1)return;S.tfx=1;
+async function thumbFixAll(){if(!EXT||!S.db||!S.db.storage||!isOwner()||S.tfx||(S.settings||{}).thumbFix>=2)return;S.tfx=1;
   try{await loadImgs();const ar=u=>new Promise(r=>{if(!u){r(0);return}const im=new Image();im.onload=()=>r(im.naturalWidth/Math.max(1,im.naturalHeight));im.onerror=()=>r(0);setTimeout(()=>r(0),15000);im.src=u});
     const ks=Object.keys(S.products).filter(k=>S.products[k]&&S.products[k].hi),fx={};let bad=0;
     const run=async()=>{while(ks.length){const k=ks.shift();try{const r=await fetch(hdUrl(k)+'&c=1');if(!r.ok){bad++;continue}const b=await r.blob(),bm=await createImageBitmap(b),ah=bm.width/Math.max(1,bm.height),at=await ar(S.img[k]);
       if(!at||Math.abs(ah/at-1)>0.04)fx[k]=await thumbSync(k,b)}catch(e){bad++}}};
-    await Promise.all([run(),run(),run()]);const n=Object.keys(fx).length;if(n){try{await catImgPush(fx)}catch(e){}try{refresh()}catch(e){}}
-    if(!bad){S.settings={...S.settings,thumbFix:1};try{await S.db.doc('settings/main').set(S.settings)}catch(e){}}
+    await Promise.all([run(),run(),run()]);const n=Object.keys(fx).length;try{await catImgPush()}catch(e){}if(n){try{refresh()}catch(e){}}
+    if(!bad){S.settings={...S.settings,thumbFix:2};try{await S.db.doc('settings/main').set(S.settings)}catch(e){}}
     if(n)toast('✅ صلّحت الصورة الصغيرة لـ '+n+' مادة: صارت كاملة بكل مكان')}catch(e){}finally{S.tfx=0}}
 function readPhoto(file,sz){sz=sz||260;return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{/* the small copy keeps the WHOLE photo (no square cut), longest side = sz */const r=Math.min(1,sz/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*r));c.height=Math.max(1,Math.round(im.naturalHeight*r));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.82))};im.src=r.result};r.readAsDataURL(file)})}
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -4393,7 +4393,8 @@ async function catPush(codes){const C=catSync();if(!C.on||!S.db||!S.db.table)ret
 const catNk=c=>String(c).trim().replace(/\s+/g,'/').toUpperCase();
 async function catImgPush(one){const C=catSync();if(!C.on||!S.db||!S.db.table)return 0;try{if(!one){await loadImgs();await S.imgP}}catch(e){}
   const src=one||S.img||{},now=new Date().toISOString(),L=Object.keys(src).filter(k=>src[k]).map(k=>({code:catNk(k),img:String(src[k]).replace(/^data:image\/[a-z]+;base64,/,''),updated_at:now}));
-  for(const k of Object.keys(src))if(src[k]&&(one||imgOwn(k)))L.push({code:'!'+catNk(k),img:hdUrl(k)||String(src[k]).replace(/^data:image\/[a-z]+;base64,/,''),updated_at:now});
+  /* one source of truth: every item's newest photo from the accounting app («!» rows win in the store, PDF and catalog) */
+  for(const k of new Set([...Object.keys(src),...(one?[]:Object.keys(S.products).filter(x=>S.products[x]&&S.products[x].hi))])){const v=hdUrl(k)||(src[k]?String(src[k]).replace(/^data:image\/[a-z]+;base64,/,''):'');if(v)L.push({code:'!'+catNk(k),img:v,updated_at:now})}
   for(let i=0;i<L.length;i+=25){await S.db.table('pub_imgs','?on_conflict=code',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(L.slice(i,i+25))})}return L.length}
 function catCard(){if(!isOwner()||!EXT)return'';const C=catSync();return`<div class="card"><b>🌐 أسعار موقع الكاتالوج</b><span class="muted small">لما تفعّلها، أي سعر بتغيّره بالمحاسبة بيتحدث لحاله على موقع الكاتالوج وتطبيق الزبائن، بدون ما تنشر من لوحة الإدارة.</span>
    <div class="field"><label>السعر اللي بيطلع للزبون بالموقع</label><div class="seg">${TIERS.slice().reverse().map(t=>`<button type="button" data-act="f-cat-tier" data-v="${t[0]}" aria-pressed="${C.tier===t[0]}">${t[1]}</button>`).join('')}</div></div>
@@ -4503,7 +4504,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261201-2341';
+const BUILD='20261201-2359';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
