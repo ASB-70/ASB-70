@@ -445,7 +445,7 @@ const eff=t=>t.void?0:t.k==='inv'?t.a:-t.a;
 const dmy=d=>d?d.split('-').reverse().join('/'):'بدون تاريخ';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const localISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-const whenTxt=iso=>new Date(iso).toLocaleString('ar-SY-u-nu-latn',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'});
+const whenTxt=iso=>new Date(iso).toLocaleString('ar-SY-u-nu-latn',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'}).replace(MRX,m=>m+' ('+MNUM[m]+')');
 /* a reminder is only due when the customer actually owes money: a zero (or credit) balance never gets one */
 const isDue=c=>!!c.dueAt&&String(c.dueAt).slice(0,10)<=today()&&(Number(c.balance)||0)>0.005;
 const cust=id=>S.customers.find(c=>c.id===id);
@@ -592,7 +592,7 @@ function renderHome(){
 }
 const sentTime=d=>d.toLocaleTimeString('ar-SY-u-nu-latn',{hour:'numeric',minute:'2-digit'});
 const sentToday=c=>!!c.lastSent&&new Date(c.lastSent).toDateString()===new Date().toDateString();
-function sentChip(c){if(!c.lastSent)return'';const d=new Date(c.lastSent),n=new Date(),same=d.toDateString()===n.toDateString();return `<span class="chip c-credit">✓ أُرسل التذكير ${same?'اليوم '+sentTime(d):d.toLocaleDateString('ar-SY-u-nu-latn',{day:'numeric',month:'short'})}</span>`}
+function sentChip(c){if(!c.lastSent)return'';const d=new Date(c.lastSent),n=new Date(),same=d.toDateString()===n.toDateString();return `<span class="chip c-credit">✓ أُرسل التذكير ${same?'اليوم '+sentTime(d):d.toLocaleDateString('ar-SY-u-nu-latn',{day:'numeric',month:'short'}).replace(MRX,m=>m+' ('+MNUM[m]+')')}</span>`}
 function renderList(){
   const sel=$('#cityf');const cs=[...new Set(S.customers.map(c=>c.city).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
   const want='<option value="">كل المحافظات</option>'+cs.map(c=>`<option>${esc(c)}</option>`).join('');
@@ -614,7 +614,7 @@ function renderList(){
     `<button class="btn sm ${CS?'primary':''}" type="button" data-act="csel-mode" style="width:100%;margin-bottom:8px">${CS?'إلغاء التحديد':'📋 قائمة مطالبة للصانع (حدّد الذمم)'}</button>`+
     (CS?`<div class="selbar" style="grid-template-columns:1fr auto auto"><b class="small">${CS.size} محدد · <span class="num">${money(csum)}</span></b><button class="btn sm" type="button" data-act="csel-debt">كل المدينين الظاهرين</button><button class="btn sm" type="button" data-act="csel-none">مسح</button></div><button class="btn wa" type="button" data-act="csel-make" ${CS.size?'':'disabled'} style="width:100%;margin-bottom:8px">📤 إنشاء قائمة المطالبة (${CS.size})</button>`:'')+
     `<div class="sechead" style="margin-bottom:8px"><small>${L.length} زبون</small><small>المجموع <b class="num">${money(sum)}</b></small></div>`+
-    (L.length?`<div class="list">${L.map(c=>CS?`<button class="row" type="button" data-act="csel-toggle" data-id="${esc(c.id)}" aria-pressed="${CS.has(c.id)}"><span class="selbox${CS.has(c.id)?' on':''}" aria-hidden="true">${CS.has(c.id)?'✓':''}</span><span class="who"><b>${esc(c.name)}</b><small><span>${esc(c.city||'—')}</span><span class="num" dir="ltr">${esc(c.phone||'')}</span></small></span><span class="amt"><b class="${typeOf(c.balance||0)==='debt'?'t-debt':''}">${money(Math.abs(c.balance||0))}</b></span></button>`:rowHTML(c,(c.dueAt&&!isDue(c)?`<span>تذكير ${new Date(c.dueAt).toLocaleDateString('ar-SY-u-nu-latn',{day:'numeric',month:'short'})}</span>`:'')+sentChip(c))).join('')}</div>`:'<div class="empty">لا يوجد زبون يطابق البحث</div>');
+    (L.length?`<div class="list">${L.map(c=>CS?`<button class="row" type="button" data-act="csel-toggle" data-id="${esc(c.id)}" aria-pressed="${CS.has(c.id)}"><span class="selbox${CS.has(c.id)?' on':''}" aria-hidden="true">${CS.has(c.id)?'✓':''}</span><span class="who"><b>${esc(c.name)}</b><small><span>${esc(c.city||'—')}</span><span class="num" dir="ltr">${esc(c.phone||'')}</span></small></span><span class="amt"><b class="${typeOf(c.balance||0)==='debt'?'t-debt':''}">${money(Math.abs(c.balance||0))}</b></span></button>`:rowHTML(c,(c.dueAt&&!isDue(c)?`<span>تذكير ${new Date(c.dueAt).toLocaleDateString('ar-SY-u-nu-latn',{day:'numeric',month:'short'}).replace(MRX,m=>m+' ('+MNUM[m]+')')}</span>`:'')+sentChip(c))).join('')}</div>`:'<div class="empty">لا يوجد زبون يطابق البحث</div>');
   {const db=dupBanner();if(db)$('#clist').insertAdjacentHTML('afterbegin',db)}
   if(S.lastCid){const r=document.querySelector('#clist [data-open="'+CSS.escape(S.lastCid)+'"]');if(r){r.style.outline='2px solid var(--brand,#7aa2ff)';r.style.borderRadius='10px';r.style.background='var(--sunk,#7aa2ff22)'}}
   listScrollFix();
@@ -2511,6 +2511,8 @@ const ordSave=async L=>{const prev=S.orders||[],remote=await ordFresh();
   await S.db.doc('meta/orders').set({list:L});S.orders=L};
 async function ordPatch(id,patch){const remote=await ordFresh(),base=remote||S.orders||[];if(!base.some(x=>x.id===id))return false;const L=base.map(x=>x.id===id?{...x,...patch}:x);await S.db.doc('meta/orders').set({list:L});S.orders=L;return true}
 const hm=iso=>{const d=new Date(iso);return isNaN(d)?'':String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+/* month names always carry their number: كانون الأول (12) */
+const MNUM={'كانون الثاني':1,'شباط':2,'آذار':3,'نيسان':4,'أيار':5,'حزيران':6,'تموز':7,'آب':8,'أيلول':9,'تشرين الأول':10,'تشرين الثاني':11,'كانون الأول':12},MRX=/(كانون الثاني|كانون الأول|تشرين الأول|تشرين الثاني|شباط|آذار|نيسان|أيار|حزيران|تموز|آب|أيلول)(?! \()/g,mNum=t=>String(t).replace(MRX,m=>m+' ('+MNUM[m]+')');
 /* shown times: 12-hour with ص / م */
 const hm12=iso=>{const d=iso instanceof Date?iso:new Date(iso);if(isNaN(d))return'';const h=d.getHours();return(h%12||12)+':'+String(d.getMinutes()).padStart(2,'0')+' '+(h<12?'ص':'م')};
 const ddiff=(a,b)=>Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/864e5);
@@ -3232,7 +3234,7 @@ const toUsd=(cur,a,rate)=>cur==='usd'?nv(a):(nv(rate)>0?nv(a)/nv(rate):0);
 const monthEnd=m=>{const d=new Date(m+'-01T12:00:00');d.setMonth(d.getMonth()+1);d.setDate(0);return isoD(d)};
 const addMonths=(m,n)=>{const d=new Date(m+'-01T12:00:00');d.setMonth(d.getMonth()+n);return isoD(d).slice(0,7)};
 const MONTHS=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
-const mName=m=>MONTHS[+m.slice(5,7)-1]+' '+m.slice(0,4);
+const mName=m=>MONTHS[+m.slice(5,7)-1]+' ('+(+m.slice(5,7))+') '+m.slice(0,4);
 
 /* ---------- shared config doc fin/main: every save merges on top of the latest copy ---------- */
 async function finLoadMain(){try{const s=await S.db.doc('fin/main').get();S.F.main=s.exists?(s.data()||{}):{};S.F.loaded=true}catch(e){}}
@@ -4027,7 +4029,7 @@ function anHTML(){if(!S.rep.inv)return'<div class="empty">جارٍ تحميل ا
   const seg=(k,arr)=>`<div class="seg">${arr.map(([v,l])=>`<button type="button" data-act="f-an" data-k="${k}" data-v="${v}" aria-pressed="${A[k]===v}">${l}</button>`).join('')}</div>`;
   return`${seg('per',[['month','هذا الشهر'],['last','الشهر الماضي'],['3m','3 أشهر'],['year','السنة'],['all','الكل']])}
    <div class="trio"><div style="background:var(--surface);border:1px solid var(--line)"><span style="color:var(--muted)">المبيعات</span><b class="num" style="color:var(--ink)">${money(c.sales)}</b></div><div style="background:var(--credit-bg)"><span style="color:var(--credit)">الربح</span><b class="num pv" style="color:var(--credit)">${pc(money(c.profit))}</b></div><div style="background:var(--surface);border:1px solid var(--line)"><span style="color:var(--muted)">${c.n} فاتورة · المتوسط</span><b class="num" style="color:var(--ink)">${money(c.n?r2(c.sales/c.n):0)}</b></div></div>
-   <div class="card"><b>📈 آخر 6 أشهر</b><div style="display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:6px">${T.map(x=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><small class="num" style="font-size:10.5px;color:var(--muted)">${x.s>=1000?r2(x.s/1000)+'k':Math.round(x.s)}</small><div style="width:100%;display:flex;gap:2px;align-items:flex-end;height:100%"><i style="flex:1;background:var(--brand);border-radius:4px 4px 0 0;height:${Math.max(2,x.s/mx*100)}%"></i><i style="flex:1;background:var(--credit);border-radius:4px 4px 0 0;height:${Math.max(x.p>0?2:0,Math.max(0,x.p)/mx*100)}%"></i></div><small style="font-size:10.5px">${['ك2','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','ت1','ت2','ك1'][+x.m.slice(5,7)-1]}</small></div>`).join('')}</div><span class="small muted"><span style="color:var(--brand)">■</span> المبيعات · <span style="color:var(--credit)">■</span> الربح</span></div>
+   <div class="card"><b>📈 آخر 6 أشهر</b><div style="display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:6px">${T.map(x=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><small class="num" style="font-size:10.5px;color:var(--muted)">${x.s>=1000?r2(x.s/1000)+'k':Math.round(x.s)}</small><div style="width:100%;display:flex;gap:2px;align-items:flex-end;height:100%"><i style="flex:1;background:var(--brand);border-radius:4px 4px 0 0;height:${Math.max(2,x.s/mx*100)}%"></i><i style="flex:1;background:var(--credit);border-radius:4px 4px 0 0;height:${Math.max(x.p>0?2:0,Math.max(0,x.p)/mx*100)}%"></i></div><small style="font-size:10.5px">${['ك2','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','ت1','ت2','ك1'][+x.m.slice(5,7)-1]} (${+x.m.slice(5,7)})</small></div>`).join('')}</div><span class="small muted"><span style="color:var(--brand)">■</span> المبيعات · <span style="color:var(--credit)">■</span> الربح</span></div>
    <div class="sec"><div class="sechead"><h2>🏆 أكثر المواد</h2></div>${seg('by',[['rev','مبيعاً بالقيمة'],['q','بالكمية'],['pf','ربحاً']])}
     ${top.length?`<div class="list">${top.map((p,i)=>`<button class="row" type="button" ${S.products[p.k]?`data-act="item-file" data-code="${esc(p.k)}"`:''}><span class="chip c-zero num" style="flex:none;min-width:28px;text-align:center">${i+1}</span>${S.img[p.k]?`<img src="${S.img[p.k]}" alt="" width="40" height="40" style="border-radius:8px;object-fit:cover;flex:none">`:''}<span class="who"><b>${esc(p.name)}</b><small><span>${f1(p.q)} ${esc(p.unit)}</span>${p.pf?`<span class="pv">ربح ${pc(money(r2(p.pf)))}</span>`:''}</small></span><span class="amt"><b>${money(r2(p.rev))}</b></span></button>`).join('')}</div>`:'<div class="empty">ما في مبيعات بهالفترة.</div>'}</div>
    ${srcHTML(lo,hi)}
@@ -4308,7 +4310,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261201-1602';
+const BUILD='20261201-1633';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
