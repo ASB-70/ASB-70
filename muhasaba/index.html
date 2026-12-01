@@ -2382,7 +2382,18 @@ async function bulkPhotoApply(){const f=S.bulkFile,codes=[...(S.sel||[])].filter
   try{catImgPush(M).catch(()=>{})}catch(e){}
   let hd=false;try{if(EXT&&S.db.storage){const blob=await readPhotoFull(f),path='shared/'+newId()+'.jpg';await S.db.storage.put('prodimg',path,blob,'image/jpeg');const P={...S.products},ts=Date.now();for(const k of codes){P[k]={...P[k],hi:ts,hip:path};delete P[k].hio}await saveProducts(P);hd=true;try{catImgPush(M).catch(()=>{})}catch(e){}}}catch(e){}
   S.bulkFile=null;S.sel=null;renderStock();toast('انحطّت الصورة لـ'+codes.length+' مادة'+(EXT?(hd?' مع النسخة الواضحة':' · النسخة الواضحة ما انرفعت، جرّب لما يقوى النت'):''))}
-async function hdUpload(code,file){if(!EXT||!S.db||!S.db.storage)return false;const blob=await readPhotoFull(file);await S.db.storage.put('prodimg',sk(code)+'.jpg',blob,'image/jpeg');const P={...S.products};if(!P[code])return false;const np={...P[code],hi:Date.now()};delete np.hip;delete np.hio;P[code]=np;await saveProducts(P);return true}
+async function hdUpload(code,file){if(!EXT||!S.db||!S.db.storage)return false;const blob=await readPhotoFull(file);await S.db.storage.put('prodimg',sk(code)+'.jpg',blob,'image/jpeg');const P={...S.products};if(!P[code])return false;const np={...P[code],hi:Date.now()};delete np.hip;delete np.hio;P[code]=np;await saveProducts(P);try{const t=await thumbSync(code,blob);catImgPush({[code]:t}).catch(()=>{})}catch(e){}return true}
+/* the small copy is always made from the clear photo, whole, never cut */
+async function thumbSync(k,blob){const t=await readPhoto(blob,320);await S.db.doc('pimg/'+imgDocId(k)).set({list:[{c:k,d:t}]});S.img[k]=t;S.imgSrc=S.imgSrc||{};S.imgSrc[k]=3;return t}
+/* one-time repair: every item with a clear photo whose small copy was cut (old square copies) gets a new whole small copy everywhere: app, trip, store, prints, Excel */
+async function thumbFixAll(){if(!EXT||!S.db||!S.db.storage||!isOwner()||S.tfx||(S.settings||{}).thumbFix>=1)return;S.tfx=1;
+  try{await loadImgs();const ar=u=>new Promise(r=>{if(!u){r(0);return}const im=new Image();im.onload=()=>r(im.naturalWidth/Math.max(1,im.naturalHeight));im.onerror=()=>r(0);setTimeout(()=>r(0),15000);im.src=u});
+    const ks=Object.keys(S.products).filter(k=>S.products[k]&&S.products[k].hi),fx={};let bad=0;
+    const run=async()=>{while(ks.length){const k=ks.shift();try{const r=await fetch(hdUrl(k)+'&c=1');if(!r.ok){bad++;continue}const b=await r.blob(),bm=await createImageBitmap(b),ah=bm.width/Math.max(1,bm.height),at=await ar(S.img[k]);
+      if(!at||Math.abs(ah/at-1)>0.04)fx[k]=await thumbSync(k,b)}catch(e){bad++}}};
+    await Promise.all([run(),run(),run()]);const n=Object.keys(fx).length;if(n){try{await catImgPush(fx)}catch(e){}try{refresh()}catch(e){}}
+    if(!bad){S.settings={...S.settings,thumbFix:1};try{await S.db.doc('settings/main').set(S.settings)}catch(e){}}
+    if(n)toast('✅ صلّحت الصورة الصغيرة لـ '+n+' مادة: صارت كاملة بكل مكان')}catch(e){}finally{S.tfx=0}}
 function readPhoto(file,sz){sz=sz||260;return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{/* the small copy keeps the WHOLE photo (no square cut), longest side = sz */const r=Math.min(1,sz/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*r));c.height=Math.max(1,Math.round(im.naturalHeight*r));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.82))};im.src=r.result};r.readAsDataURL(file)})}
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return isoD(d)};
@@ -2894,8 +2905,8 @@ async function proBook(sheets){await loadExcelJS();const E=window.ExcelJS,wb=new
   return new Blob([buf],{type:XMIME})}
 function loadJSZip(){if(window.JSZip)return Promise.resolve();if(!S.jzp)S.jzp=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=()=>res();sc.onerror=()=>{S.jzp=null;rej(new Error('lib'))};document.head.appendChild(sc)});return S.jzp}
 /* product photos as real in-cell pictures (stored inside the file: no internet, never blocked) */
-async function xPics(codes,msg){const out={},q=codes.filter(k=>thumbImg(k)||hdUrl(k));let n=0;
-  const run=async()=>{while(q.length){const k=q.shift();try{const im=await loadPic(k,8000,1);if(im&&im.naturalWidth){const s=Math.min(1,240/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));if(b)out[k]=new Uint8Array(await b.arrayBuffer())}}catch(e){}n++;if(msg&&n%10===0)msg('جارٍ تجهيز الصور… '+n)}};
+async function xPics(codes,msg){const out={},q=codes.filter(k=>prodImg(k)||S.img[k]);let n=0;
+  const run=async()=>{while(q.length){const k=q.shift();try{let im=await loadPic(k,15000);if(!im||!im.naturalWidth)im=await loadPic(k,15000);if(im&&im.naturalWidth){const s=Math.min(1,320/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));if(b)out[k]=new Uint8Array(await b.arrayBuffer())}}catch(e){}n++;if(msg&&n%10===0)msg('جارٍ تجهيز الصور… '+n)}};
   await Promise.all([run(),run(),run(),run()]);return out}
 async function xEmbedPics(buf,wb){await loadJSZip();const z=await JSZip.loadAsync(buf),P=wb._pics,N=P.length,X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',RD='http://schemas.microsoft.com/office/spreadsheetml/2017/richdata';
   const bySheet=new Map();P.forEach((x,i)=>{z.file('xl/media/xcell'+(i+1)+'.jpeg',x.p);const id=wb.worksheets.indexOf(x.ws)+1;if(!bySheet.has(id))bySheet.set(id,[]);bySheet.get(id).push([x.a,i+1])});
@@ -4492,7 +4503,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261201-2333';
+const BUILD='20261201-2341';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -4519,6 +4530,7 @@ let _catBusy=false;
 async function catAuto(){try{if(_catBusy||!EXT||!S.db||!S.db.table||!S.products||!Object.keys(S.products).length||!isOwner()||!catSync().on)return;
  let last=0;try{last=+localStorage.getItem('thiqa-catauto')||0}catch(e){}if(Date.now()-last<3600000)return;_catBusy=true;
  const r=await catPush();let ni=0;try{ni=await catImgPush()}catch(e){}try{localStorage.setItem('thiqa-catauto',String(Date.now()))}catch(e){}toast('تمت مزامنة الموقع: '+r.n+' سعر و'+ni+' صورة')}catch(e){}finally{_catBusy=false}}
+if(EXT){setTimeout(()=>{try{thumbFixAll()}catch(e){}},12000)}
 if(EXT){setTimeout(()=>{tripHD().then(()=>{try{if(S.view==='stock')renderStock()}catch(e){}})},6000);setTimeout(catAuto,20000);setInterval(catAuto,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(catAuto,3000)})}
 $('#locklogo').src=LOGO;if(EXT&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(LK.pin)lockShow();
