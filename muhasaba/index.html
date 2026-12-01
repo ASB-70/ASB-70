@@ -566,11 +566,13 @@ async function drawCollect(list,opt){const NA=!!(opt&&opt.noAmt),NP=!!(opt&&opt.
 async function collectSheet(){const ids=S.csel||new Set(),list=(S.clist||[]).filter(c=>ids.has(c.id));for(const c of S.customers)if(ids.has(c.id)&&!list.includes(c))list.push(c);
   S.colList=list;S.colPh=false;openSheet('<h2>📋 قائمة المطالبة</h2><div id="stmtbox" class="empty">جارٍ تجهيز القائمة…</div>');
   try{const cv=await drawCollect(list);outBox(cv,'قائمة مطالبة '+today(),`<button class="btn" type="button" data-act="col-ph" id="col-ph">📵 إخفاء أرقام الهواتف</button><button class="btn" type="button" data-act="col-xlsx">📊 تنزيل القائمة إكسل</button>`,np=>drawCollect(list,{noAmt:np,noPh:S.colPh}));S.npL=['🙈 إخفاء المبالغ','👁 إظهار المبالغ','صارت القائمة بدون مبالغ','رجعت المبالغ للقائمة'];const nb=$('#np-btn');if(nb)nb.textContent=S.npL[0]}catch(e){console.error(e);const b=$('#stmtbox');if(b)b.textContent='تعذّر تجهيز القائمة.'}}
-async function collectXlsx(){const L=S.colList||[];try{await loadXLSX()}catch(e){toast('تعذّر تحميل مكتبة الإكسل. تحقق من الإنترنت.');return}
-  const X=window.XLSX,NA=!!S.outNP,NPh=!!S.colPh,tot=r2(L.reduce((a,c)=>a+Math.max(0,c.balance||0),0)),rows=NA?[['#','الزبون','المحافظة','الهاتف','المقبوض $','ملاحظة'],...L.map((c,i)=>[i+1,c.name||'',c.city||'',c.phone||'','',''])]:[['#','الزبون','المحافظة','الهاتف','المطلوب $','المقبوض $','ملاحظة'],...L.map((c,i)=>[i+1,c.name||'',c.city||'',c.phone||'',r2(Math.max(0,c.balance||0)),'','']),['','المجموع','','',tot,'','']];
-  if(NPh)for(const r of rows)r.splice(3,1);const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=(NPh?[{wch:5},{wch:28},{wch:12},{wch:12},{wch:12},{wch:24}]:[{wch:5},{wch:28},{wch:12},{wch:16},{wch:12},{wch:12},{wch:24}]);const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'قائمة المطالبة');wb.Workbook={Views:[{RTL:true}]};
-  const u8=X.write(wb,{bookType:'xlsx',type:'array'}),blob=new Blob([u8],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),nm=fileName('Collection List '+today(),'xlsx');
-  const file=new File([blob],nm,{type:blob.type});
+async function collectXlsx(){const L=S.colList||[];try{await loadExcelJS()}catch(e){toast('تعذّر تحميل مكتبة الإكسل. تحقق من الإنترنت.');return}
+    const NA=!!S.outNP,NPh=!!S.colPh,tot=r2(L.reduce((a,c)=>a+Math.max(0,c.balance||0),0));
+    const cols=[{h:'#',k:'int',w:5},{h:'الزبون',w:28},{h:'المحافظة',w:12},...(NPh?[]:[{h:'الهاتف',w:15}]),...(NA?[]:[{h:'المطلوب $',k:'usd',w:13,tot:'sum',bar:1}]),{h:'المقبوض $',k:'usd',w:13,tot:'sum'},...(NA?[]:[{h:'الباقي $',k:'usd',w:13,tot:'sum',neg:1}]),{h:'ملاحظة',w:24}];
+    const eI=NPh?3:4,E=xCol(eI),F=xCol(eI+1);
+    const rows=L.map((c,i)=>{const r=6+i,b=r2(Math.max(0,c.balance||0));return[i+1,c.name||'',c.city||'',...(NPh?[]:[c.phone||'']),...(NA?[]:[b]),'',...(NA?[]:[{formula:E+r+'-N('+F+r+')',result:b}]),'']});
+    const blob=await proBook([{name:'قائمة المطالبة',title:'قائمة المطالبة',sub:L.length+' زبون'+(NA?'':' · المطلوب '+money(tot))+' · '+arDay(today())+' '+dmy(today()),cols,rows,fx:2}]),nm=fileName('Collection List '+today(),'xlsx');
+    const file=new File([blob],nm,{type:blob.type});
   if(navigator.canShare&&navigator.canShare({files:[file]})&&/Android|iPhone|iPad/i.test(navigator.userAgent)){try{await navigator.share({files:[file]});return}catch(er){if(er&&er.name==='AbortError')return}}
   if(S.dl){try{await S.dl.save({filename:nm,data:blob});toast('نُزّل ملف الإكسل، ابعته للصانع')}catch(er){if(er&&er.code!=='declined')toast('تعذّر تنزيل الملف')}}}
 function emptyState(){return S.db?`<div class="empty"><b>الدفتر فارغ</b><span>أضف أول زبون، ثم سجّل فواتيره ودفعاته وحدّد موعد تذكيره.</span><button class="btn primary" type="button" data-act="new-customer">＋ زبون جديد</button><button class="btn" type="button" data-act="cimp-open">استيراد زبائن من إكسل</button></div>`:''}
@@ -1432,11 +1434,11 @@ function itemRender(){const F=S.itf,box=$('#itbox');if(!F||!box||!F.L)return;con
    ${logs.length?`<div class="sechead"><h2>حركات المخزون اليدوية</h2><small>${logs.length}</small></div><div class="list">${logs.map(l=>`<div class="row"><span class="who"><b>${KL[l.kind]||''}</b><small><span class="num">${dmy((l.t||'').slice(0,10))}</span>${l.w?`<span>${esc(whName(l.w))}${l.w2?' ← '+esc(whName(l.w2)):''}</span>`:''}</small></span><span class="amt"><b>${l.d>0?'+':''}${f1(nv(l.d))}</b><small>صار <span class="num">${f1(nv(l.q))}</span></small></span></div>`).join('')}</div>`:''}
    <div class="grid2"><button class="btn" type="button" data-act="itf-xlsx">📊 تنزيل الملف إكسل</button><button class="btn" type="button" data-act="close">إغلاق</button></div>`;
   const qi=$('#itq');if(qi&&F.focusQ){qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length);F.focusQ=false}}
-async function itemXlsx(){const F=S.itf;if(!F||!F.L)return;try{await loadXLSX()}catch(e){toast('تعذّر تحميل مكتبة الإكسل');return}const X=window.XLSX,p=S.products[F.code]||{};
-  const rows=[['التاريخ','رقم الفاتورة','الزبون','الكمية','الوحدة','السعر $','الإجمالي $','الربح $','طريقة الدفع'],...F.L.map(r=>[r.date,r.no||'',r.cname,r.qty,r.unit,r.price,r.tot,r.profit==null?'':r.profit,r.pay])];
-  const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:12},{wch:10},{wch:28},{wch:8},{wch:8},{wch:10},{wch:12},{wch:10},{wch:10}];const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'حركة المادة');wb.Workbook={Views:[{RTL:true}]};
-  const blob=new Blob([X.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  try{await S.dl.save({filename:fileName('Item '+F.code+' '+today(),'xlsx'),data:blob});toast('نُزّل ملف حركة المادة')}catch(er){if(er&&er.code!=='declined')toast('تعذّر التنزيل')}}
+async function itemXlsx(){const F=S.itf;if(!F||!F.L)return;try{await loadExcelJS()}catch(e){toast('تعذّر تحميل مكتبة الإكسل');return}const p=S.products[F.code]||{};
+  const cols=[{h:'التاريخ',k:'date',w:12},{h:'رقم الفاتورة',k:'int',w:10},{h:'الزبون',w:28},{h:'الكمية',k:'dec',w:9,tot:'sum',bar:1},{h:'الوحدة',w:8},{h:'السعر $',k:'usd',w:10},{h:'الإجمالي $',k:'usd',w:12,tot:'sum',bar:1},{h:'الربح $',k:'usd',w:11,tot:'sum',neg:1},{h:'طريقة الدفع',w:11}];
+  const rows=F.L.map(r=>[r.date,Number(r.no)||r.no||'',r.cname,r.qty,r.unit,r.price,r.tot,r.profit==null?'':r.profit,r.pay]),zs=F.L.map(r=>r.date).filter(Boolean).sort();
+  const blob=await proBook([{name:'حركة المادة',title:'حركة المادة '+F.code+' · '+(p.name||''),sub:F.L.length+' حركة'+(zs.length?' · من '+dmy(zs[0])+' لحد '+dmy(zs[zs.length-1]):''),cols,rows}]);
+  await xOut(blob,fileName('Item '+F.code+' '+today(),'xlsx'),'حركة '+F.code,'نُزّل ملف حركة المادة')}
 /* ===== price bulletins (PDF): customers (half-wholesale price) and sales staff (all prices, stock, minimum price) ===== */
 /* PDF Standard Security (RC4-128, R3): opens without a password, blocks print/edit/copy; random owner password nobody knows */
 function md5u8(u){const K=[],S=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296)>>>0;
@@ -1972,15 +1974,15 @@ async function invRows(){const w=($('#inv-w')||{}).value||'all',t=($('#inv-t')||
   const L=Object.entries(S.products).filter(([k,p])=>!p.off).map(([k,p])=>{const q=wq(k,w),pk=nv(p.pack),e=S.stock[k]||{},c=nv(e.cost),cny=nv(e.cny);return{k,p,q,pk,ctn:pk>0?r2(q/pk):'',c,cny,cnyT:q>0?r2(q*cny):0,cap:q>0?r2(q*c):0,sale:effP(p,'price')||nv(p.price),sold:r2(SD.m[k]||0),ws:S.wh.map(x=>wq(k,x.id))}}).filter(r=>!z||Math.abs(r.q)>1e-9).sort((a,b)=>String(a.k).localeCompare(String(b.k),'en',{numeric:true}));
   return{w,t,L,from,soldVal:SD.val,wn:w==='all'?'كل المستودعات':whName(w),cap:r2(L.reduce((a,r)=>a+r.cap,0)),cnyT:r2(L.reduce((a,r)=>a+r.cnyT,0)),ctn:r2(L.reduce((a,r)=>a+(r.q>0&&r.pk>0?r.q/r.pk:0),0)),inS:L.filter(r=>r.q>0).length,neg:L.filter(r=>r.q<0).length}}
 const invPeriod=D=>{const T=today();return D.from?'بداية الجرد: '+arDay(D.from)+' '+dmy(D.from)+' ← لحد اليوم '+arDay(T)+' '+dmy(T)+' ('+Math.max(0,ddiff(T,D.from))+' يوم)':'ما في تاريخ بداية جرد مسجّل لهالمستودع · تاريخ التقرير '+arDay(T)+' '+dmy(T)};
-async function invXlsx(){const D=await invRows();try{await loadXLSX()}catch(e){toast('تعذّر تحميل مكتبة الإكسل');return}const X=window.XLSX,all=D.w==='all'&&S.wh.length>1,full=D.t==='full';
-  const head=['الكود','المادة','الوحدة','التعبئة',...(all?S.wh.map(x=>x.name):[]),all?'المجموع':'الكمية','الطرود',...(full?['¥ رأسمال الصين للقطعة','¥ رأسمال الصين الإجمالي','التكلفة $','رأس المال $','سعر البيع $','مبيع من بداية الجرد']:['العدد الفعلي','ملاحظة'])];
-  const rows=[['جرد '+D.wn],[invPeriod(D)],[printedAt()],[],head,...D.L.map(r=>[r.k,r.p.name||'',r.p.unit||'',r.pk||'',...(all?r.ws:[]),r.q,r.ctn,...(full?[r.cny||'',r.cnyT||'',r.c||'',r.cap||'',r.sale||'',r.sold||'']:['',''])])];
-  rows.push([],['','إجمالي الطرود',D.ctn]);if(full)rows.push(['','عدد المواد',D.L.length],['','الموجود منها',D.inS],['','¥ رأسمال الصين',D.cnyT],['','رأس المال $',D.cap],['','قيمة المبيعات من بداية الجرد $',D.soldVal]);
-  const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=head.map((h,i)=>({wch:i===1?34:13}));const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'الجرد');wb.Workbook={Views:[{RTL:true}]};
-  const blob=new Blob([X.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  const nm=fileName('Inventory '+(D.w==='all'?'all':D.w)+' '+today(),'xlsx');
-  try{if(window.Android&&typeof window.Android.share==='function'){const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(blob)});window.Android.share('جرد '+D.wn,'',nm,blob.type,b64);return}
-    await (S.dl||browserDl).save({filename:nm,data:blob});toast('نُزّل ملف الجرد')}catch(e){toast('ما زبط، جرّب مرة تانية')}}
+async function invXlsx(){const D=await invRows(),all=D.w==='all'&&S.wh.length>1,full=D.t==='full';toast('جارٍ تجهيز ملف الإكسل مع الصور…');
+  let U={};try{await loadExcelJS();U=await xImgUrls(D.L.map(r=>r.k),toast)}catch(e){toast('تعذّر تحميل مكتبة الإكسل، تأكد من النت');return}
+  const nW=all?S.wh.length:0,qI=6+nW,cI=qI+1;
+  const cols=[{h:'الكود',w:11},{h:'المادة',w:34,wrap:1},{h:'الصورة',k:'img',w:12},{h:'القسم',w:16},{h:'الوحدة',w:8},{h:'التعبئة',k:'qty',w:9},...(all?S.wh.map(x=>({h:x.name,k:'dec',w:11,tot:'sum'})):[]),{h:all?'المجموع':'الكمية',k:'dec',w:11,tot:'sum'},{h:'الطرود',k:'dec',w:10,tot:'sum'},
+    ...(full?[{h:'¥ رأسمال الصين للقطعة',k:'cny',w:13},{h:'¥ رأسمال الصين الإجمالي',k:'cny',w:15,tot:'sum',bar:1},{h:'التكلفة $',k:'usd',w:11},{h:'رأس المال $',k:'usd',w:14,tot:'sum',bar:1},{h:'سعر البيع $',k:'usd',w:11},{h:'مبيع من بداية الجرد',k:'dec',w:13,tot:'sum'}]:[{h:'العدد الفعلي',k:'dec',w:13},{h:'الفرق',k:'dec',w:10,tot:'sum'},{h:'ملاحظة',w:22}])];
+  const rows=D.L.map((r,i)=>{const R=6+i,n=r.p.name||'';return[r.k,n,U[r.k]||'',xDep(n),r.p.unit||'',r.pk||'',...(all?r.ws:[]),r.q,r.ctn,...(full?[r.cny||'',r.cnyT||'',r.c||'',r.cap||'',r.sale||'',r.sold||'']:['',{formula:'IF('+xCol(cI+1)+R+'="","",'+xCol(cI+1)+R+'-'+xCol(qI)+R+')'},''])]});
+  const nm0='الجرد',sm=xSummary(rows,3,[{h:'الطرود',k:'dec',i:cI},...(full?[{h:'¥ رأسمال الصين',k:'cny',i:cI+2},{h:'رأس المال $',k:'usd',i:cI+4,bar:1,share:1}]:[])],nm0,'القسم',depOrder);
+  const blob=await proBook([{name:nm0,title:'جرد '+D.wn+(full?' · كامل مع رأس المال':' · ورقة العدّ'),sub:invPeriod(D),cols,rows,fx:2},{name:'ملخص حسب القسم',title:'ملخص الجرد حسب القسم · '+D.wn,sub:invPeriod(D)+' · '+D.L.length+' مادة، الموجود منها '+D.inS,cols:sm.cols,rows:sm.rows,tab:'FF1C3FA0'}]);
+  await xOut(blob,fileName('Inventory '+(D.w==='all'?'all':D.w)+' '+today(),'xlsx'),'جرد '+D.wn,'نُزّل ملف الجرد',1)}
 async function invPdf(){const bx=$('#stmtbox');if(bx){bx.className='empty';bx.textContent='جارٍ تجهيز الجرد مع الصور…'}
   try{const D=await invRows(),full=D.t==='full',T=today();const pics=await Promise.all(D.L.map(r=>prodImg(r.k)?loadPic(r.k,8000):null));
     const cols=full?[{t:'',w:80,img:1},{t:'الكود',w:100,n:1},{t:'المادة',w:390,wrap:1},{t:'التعبئة',w:85,n:1},{t:'الكمية',w:100,n:1,b:1},{t:'الطرود',w:85,n:1},{t:'¥ صين',w:105,n:1},{t:'التكلفة',w:110,n:1},{t:'رأس المال',w:155,n:1,b:1},{t:'البيع',w:110,n:1},{t:'مبيع',w:100,n:1}]
@@ -2730,11 +2732,11 @@ async function dupScan(){const box=$('#dupbox');if(!box)return;box.innerHTML='<d
     `<div class="note">لقيت ${groups.length?groups.length+' مجموعة فواتير متطابقة تماماً (نفس الزبون والتاريخ والمواد والمبلغ)':''}${groups.length&&sameNo.length?' و ':''}${sameNo.length?sameNo.length+' رقم فاتورة مستخدم أكتر من مرة':''}. افتح النسخة الزايدة وألغِها بزر «إلغاء الفاتورة» (بترجع البضاعة للمخزون وبينشال أثرها من الكشف والصندوق). <b>خلّي وحدة بس من كل مجموعة.</b></div>`+
     groups.map(g=>`<div class="card"><b class="small">نسخ متطابقة (${g.length})</b><div class="list">${g.sort((a,b)=>(a.createdAt||'').localeCompare(b.createdAt||'')).map(row).join('')}</div></div>`).join('')+
     sameNo.map(g=>`<div class="card"><b class="small">نفس رقم الفاتورة لنفس الزبون (${g.length})</b><div class="list">${g.map(row).join('')}</div></div>`).join('')}
-async function doBackupXlsx(){bmsg('جارٍ تحميل مكتبة الإكسل…');try{await loadXLSX()}catch(e){bmsg('');toast('تعذّر تحميل مكتبة الإكسل. تحقق من الإنترنت.');return}
+async function doBackupXlsx(){bmsg('جارٍ تحميل مكتبة الإكسل…');try{await loadExcelJS()}catch(e){bmsg('');toast('تعذّر تحميل مكتبة الإكسل. تحقق من الإنترنت.');return}
   const D={},big=[];for(const c of BCOLS){bmsg('جارٍ جلب البيانات… '+c);const sn=await S.db.collection(c).limit(5000).get();D[c]=sn.docs.map(d=>({id:d.id,d:d.data()}));if(sn.docs.length>=5000)big.push(c)}
   bmsg('جارٍ تجهيز ملف الإكسل…');
-  const X=window.XLSX,wb=X.utils.book_new(),N=v=>{const n=Number(v);return v===''||v==null||isNaN(n)?(v??''):n},cn={};
-  const add=(name,head,rows,wd)=>{const ws=X.utils.aoa_to_sheet([head,...rows]);ws['!cols']=head.map((h,i)=>({wch:(wd&&wd[i])||Math.max(10,String(h).length+4)}));if(rows.length)ws['!autofilter']={ref:X.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:head.length-1}})};X.utils.book_append_sheet(wb,ws,name)};
+  const SH=[],N=v=>{const n=Number(v);return v===''||v==null||isNaN(n)?(v??''):n},cn={},bsub='نسخة احتياطية · '+arDay(today())+' '+dmy(today());
+    const add=(name,head,rows,wd)=>{SH.push({name,title:name,sub:bsub+' · '+rows.length+' سطر',cols:head.map((h,i)=>{const k=xKind(h,rows.map(r=>r[i]));return{h,k,w:(wd&&wd[i])||Math.max(10,String(h).length+4),tot:/^(usd|cny|syp|qty|dec)$/.test(k)&&!xNoSum(h)?'sum':undefined}}),rows})};
   const cus=D.customers.map(x=>({id:x.id,...x.d}));for(const c of cus)cn[c.id]=c.name;
   add('الزبائن',['الاسم','المحافظة','الهاتف','الرصيد $','الحالة','ملاحظة','موعد التذكير','تاريخ الإضافة','المعرّف'],cus.sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar')).map(c=>{const b=r2(c.balance||0);return[c.name||'',c.city||'',c.phone||'',b,b>0.005?'مدين (عليه)':b<-0.005?'دائن (له)':'مسدد',c.note||'',c.dueAt||'',(c.createdAt||'').slice(0,10),c.id]}),[28,12,14,12,12,24,12,12,22]);
   const led=[];for(const L of D.ledgers){let run=0;for(const t of (L.d.tx||[])){run=r2(run+eff(t));led.push([cn[L.id]||L.id,t.d||'',KIND[t.k]||t.k||'',t.ref||'',t.n||'',t.k==='inv'?N(t.a):'',t.k==='inv'?'':N(t.a),run,t.cash?'نعم':''])}}
@@ -2760,10 +2762,9 @@ async function doBackupXlsx(){bmsg('جارٍ تحميل مكتبة الإكسل�
    add('الموردين',['المورد','البلد','الهاتف','الرصيد علينا $'],(D.suppliers||[]).map(x=>[x.d.name||'',x.d.country||'',x.d.phone||'',N(x.d.balance)]),[26,12,16,14]);
    add('حركات الموردين',['المورد','التاريخ','النوع','رقم','البيان','علينا $','دفعنا $','ملغاة'],(D.sledgers||[]).flatMap(L=>(L.d.tx||[]).map(t=>[SN[L.id]||L.id,t.d||'',SK[t.k]||t.k,t.ref||'',t.n||'',t.k==='pur'?N(t.a):'',t.k==='pur'?'':N(t.a),t.void?'نعم':''])),[24,12,12,10,30,12,12,8]);}
   {const raw={app:'thiqa-accounting',v:1,at:new Date().toISOString(),data:D},js=JSON.stringify(raw),ch=[];for(let i=0;i<js.length;i+=30000)ch.push([js.slice(i,i+30000)]);
-   const ws=X.utils.aoa_to_sheet([['بيانات خام للاسترجاع الكامل — لا تعدّل هذه الورقة'],...ch]);X.utils.book_append_sheet(wb,ws,'بيانات خام');}
-  wb.Workbook={Views:[{RTL:true}],Sheets:wb.SheetNames.map((n,i)=>({Hidden:n==='بيانات خام'?1:0}))};
-  const u8=X.write(wb,{bookType:'xlsx',type:'array',compression:true});bmsg('');
-  try{await S.dl.save({filename:fileName('Backup Al-Thiqa '+today(),'xlsx'),data:new Blob([u8],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})})}catch(er){if(er&&er.code!=='declined')toast('تعذّر تنزيل الملف هنا');return}
+   SH.push({name:'بيانات خام',raw:1,hidden:1,rows:[['بيانات خام للاسترجاع الكامل — لا تعدّل هذه الورقة'],...ch]});}
+  const u8=await proBook(SH);bmsg('');
+  try{await S.dl.save({filename:fileName('Backup Al-Thiqa '+today(),'xlsx'),data:u8})}catch(er){if(er&&er.code!=='declined')toast('تعذّر تنزيل الملف هنا');return}
   S.settings={...S.settings,lastBackup:today()};try{await S.db.doc('settings/main').set(S.settings)}catch(e){}
   renderSettings();toast('نُزّلت نسخة الإكسل: '+cus.length+' زبون · '+invs.length+' فاتورة · '+codes.length+' مادة'+(big.length?' (تنبيه: بعض الأقسام كبيرة جداً)':''))}
 async function doBackup(){const out={app:'thiqa-accounting',v:1,at:new Date().toISOString(),data:{},truncated:[]};
@@ -2843,6 +2844,60 @@ function thumbOf(bytes,mime){return new Promise(res=>{const u=URL.createObjectUR
   im.onload=()=>{const sc=Math.min(1,128/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*sc));c.height=Math.max(1,Math.round(im.naturalHeight*sc));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.72))};
   im.onerror=()=>{URL.revokeObjectURL(u);res(null)};im.src=u})}
 function loadXLSX(){if(window.XLSX)return Promise.resolve();if(!S.xp)S.xp=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>res();sc.onerror=()=>{S.xp=null;rej(new Error('lib'))};document.head.appendChild(sc)});return S.xp}
+/* ===== professional Excel (ExcelJS): navy banner + logo, real Tables with filters, frozen header, number formats, totals (SUBTOTAL), data bars, RTL, photos in cells via IMAGE() ===== */
+function loadExcelJS(){if(window.ExcelJS)return Promise.resolve();if(!S.ejp)S.ejp=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';sc.onload=()=>res();sc.onerror=()=>{S.ejp=null;rej(new Error('lib'))};document.head.appendChild(sc)});return S.ejp}
+const XNAVY='FF13265C',XMIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',XFMT={usd:'"$"#,##0.00;[Red]-"$"#,##0.00;"–"',cny:'"¥"#,##0.00;[Red]-"¥"#,##0.00;"–"',qty:'#,##0;[Red]-#,##0;"–"',dec:'#,##0.##;[Red]-#,##0.##;"–"',syp:'#,##0" ل.س";[Red]-#,##0" ل.س";"–"',int:'0',pct:'0"%"',p100:'0.0%',date:'dd/mm/yyyy'};
+const xCol=n=>{let s='';n++;while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-m-1)/26)}return s};
+const xDate=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v==null?'':v).slice(0,10));return m&&String(v).length<=10?new Date(Date.UTC(+m[1],+m[2]-1,+m[3])):v};
+const xDep=name=>TAXD[taxOf(name).d].replace(/^\S+\s/,'');
+/* guess a column's kind from its header and values (used by the full backup) */
+function xKind(h,vals){const t=String(h),v=vals.filter(x=>x!==''&&x!=null);if(!v.length)return'';
+  if(v.every(x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)))return'date';if(!v.every(x=>typeof x==='number'))return'';
+  if(/¥/.test(t))return'cny';if(/\$/.test(t))return'usd';if(/ل\.س|ليرة/.test(t))return'syp';if(/%/.test(t))return'pct';if(/رقم/.test(t))return'int';return v.every(x=>Number.isInteger(x))?'qty':'dec'}
+const xNoSum=h=>/سعر|التكلفة \$|رأسمال الصين ¥$|التعبئة|الرصيد بعد|سعر الصرف|%|رقم|رصيد أول|المعدود/.test(String(h));
+/* the photo URL Excel can load: the clear photo, else a small copy put online once (find/) */
+async function xImgUrls(codes,msg){const out={},todo=[];for(const k of codes){const h=hdUrl(k);if(h){out[k]=h;continue}const f=S.findUrl&&S.findUrl[k];if(f){out[k]=f;continue}const d=S.img[k];if(d&&/^https?:/.test(d))out[k]=d;else if(d&&EXT&&S.db&&S.db.storage)todo.push(k)}
+  let n=0;const run=async()=>{while(todo.length){const k=todo.shift();try{const b=await imgBlob(k);if(b){const path='find/'+sk(k)+'.jpg';await S.db.storage.put('prodimg',path,b,'image/jpeg');S.findUrl=S.findUrl||{};out[k]=S.findUrl[k]=SB.url+'/storage/v1/object/public/prodimg/'+path.split('/').map(encodeURIComponent).join('/')+'?v='+Date.now()}}catch(e){}n++;if(msg&&n%5===0)msg('جارٍ تجهيز الصور للإكسل… '+n)}};
+  await Promise.all([run(),run(),run(),run()]);return out}
+async function xLogo(){if(S.xlogo!==undefined)return S.xlogo;S.xlogo=null;try{const im=new Image();im.crossOrigin='anonymous';await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src='icon-512.png';setTimeout(j,4000)});const c=document.createElement('canvas');c.width=c.height=128;c.getContext('2d').drawImage(im,0,0,128,128);S.xlogo=c.toDataURL('image/png').split(',')[1]}catch(e){S.xlogo=null}return S.xlogo}
+/* one sheet. sp={name,title,sub,cols:[{h,k,w,tot:'sum'|'count',bar,wrap}],rows,fx,raw,hidden,tab} */
+function proSheet(wb,sp,ti,logo){
+  if(sp.raw){const ws=wb.addWorksheet(sp.name,{state:sp.hidden?'hidden':'visible'});ws.addRows(sp.rows);return ws}
+  const C=sp.cols,n=C.length,ban=sp.title?3:0,hr=ban?ban+2:1,R=sp.rows||[],hasImg=C.some(c=>c.k==='img');
+  const ws=wb.addWorksheet(String(sp.name).replace(/[\\/?*[\]:]/g,' ').slice(0,31),{views:[{rightToLeft:true,state:'frozen',xSplit:sp.fx||0,ySplit:hr,showGridLines:false,zoomScale:sp.zoom||100}],properties:{tabColor:{argb:sp.tab||XNAVY},defaultRowHeight:18},
+    pageSetup:{paperSize:9,orientation:n>7?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:hr+':'+hr,horizontalCentered:true,margins:{left:.35,right:.35,top:.45,bottom:.5,header:.25,footer:.25}}});
+  ws.headerFooter={oddFooter:'&R&8شركة الثقة&L&8صفحة &P من &N'};
+  C.forEach((c,i)=>{const col=ws.getColumn(i+1);col.width=c.w||(c.k==='img'?12:Math.max(10,String(c.h).length+3));if(XFMT[c.k])col.numFmt=XFMT[c.k];col.alignment={vertical:'middle',horizontal:!c.k||c.k==='txt'?'right':'center',wrapText:!!c.wrap,readingOrder:'rtl'}});
+  if(ban){const L=xCol(Math.max(1,n-1));[[sp.title,17],[sp.sub||'',11],['شركة الثقة لاستيراد الأدوات المنزلية · '+printedAt(),9.5]].forEach(([t,sz],r)=>{ws.mergeCells('A'+(r+1)+':'+L+(r+1));const c=ws.getCell('A'+(r+1));c.value=t;c.numFmt='General';c.font={name:'Calibri',size:sz,bold:r===0,color:{argb:r===0?'FFFFFFFF':'FFD3DCF2'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:XNAVY}};c.alignment={horizontal:'center',vertical:'middle',readingOrder:'rtl'}});
+    ws.getRow(1).height=32;ws.getRow(2).height=20;ws.getRow(3).height=17;ws.getRow(4).height=6;if(logo!=null)ws.addImage(logo,{tl:{col:0.1,row:0.12},ext:{width:62,height:62},editAs:'oneCell'})}
+  const seen={},names=C.map((c,i)=>{let h=String(c.h||'').trim()||('عمود '+(i+1)),b=h,j=2;while(seen[h.toLowerCase()])h=b+' ('+(j++)+')';seen[h.toLowerCase()]=1;return h});
+  const vals=R.map(r=>C.map((c,i)=>{const v=r[i];if(c.k==='img')return v?{formula:'_xlfn.IMAGE("'+String(v).replace(/"/g,'""')+'","",0)'}:null;if(v&&typeof v==='object'&&v.formula)return v;if(v===''||v==null)return null;if(c.k==='date')return xDate(v);return v}));
+  const hasTot=R.length>0&&C.some(c=>c.tot);
+  if(R.length){const lab=C.findIndex(c=>!c.tot&&c.k!=='img');
+    ws.addTable({name:'T'+(ti+1),ref:'A'+hr,headerRow:true,totalsRow:hasTot,style:{theme:sp.theme||'TableStyleMedium2',showRowStripes:true},
+      columns:C.map((c,i)=>{const L=xCol(i),rg=L+(hr+1)+':'+L+(hr+R.length),sm=vals.reduce((t,r)=>{const v=r[i];const x=v&&typeof v==='object'?v.result:v;return t+(c.tot==='count'?(x==null||x===''?0:1):(typeof x==='number'?x:0))},0);return{name:names[i],filterButton:c.k!=='img',...(c.tot?{totalsRowFunction:'custom',totalsRowFormula:'SUBTOTAL('+(c.tot==='count'?103:109)+','+rg+')',totalsRowResult:Math.round(sm*100)/100}:{totalsRowFunction:'none'}),...(hasTot&&i===lab?{totalsRowLabel:'الإجمالي'}:{})}}),rows:vals});}
+  else{C.forEach((c,i)=>{const x=ws.getCell(hr,i+1);x.value=names[i];x.font={bold:true,color:{argb:'FFFFFFFF'}};x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1C3FA0'}}});ws.getCell(hr+1,1).value='ما في بيانات'}
+  const hd=ws.getRow(hr);hd.height=30;for(let i=1;i<=n;i++){const c=hd.getCell(i);c.alignment={vertical:'middle',horizontal:'center',wrapText:true,readingOrder:'rtl'};c.font={bold:true,size:11,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1C3FA0'}};c.border={bottom:{style:'medium',color:{argb:XNAVY}}}}
+  const r1=hr+1,r2=hr+R.length;for(let r=r1;r<=r2;r++)ws.getRow(r).height=hasImg?(sp.imgH||48):20;
+  if(hasTot){const tr=ws.getRow(r2+1);tr.height=24;for(let i=1;i<=n;i++){const c=tr.getCell(i);c.font={bold:true,size:11,color:{argb:XNAVY}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE3EAF8'}};c.border={top:{style:'double',color:{argb:XNAVY}}}}}
+  if(R.length)C.forEach((c,i)=>{const L=xCol(i),ref=L+r1+':'+L+r2;
+    if(c.bar)ws.addConditionalFormatting({ref,rules:[{type:'dataBar',priority:1,minLength:0,maxLength:100,cfvo:[{type:'num',value:0},{type:'max'}],color:{argb:'FF5B8BD9'},gradient:true}]});
+    if(c.k==='qty'||c.k==='dec'||c.neg)ws.addConditionalFormatting({ref,rules:[{type:'cellIs',priority:2,operator:'lessThan',formulae:['0'],style:{fill:{type:'pattern',pattern:'solid',bgColor:{argb:'FFFCE4E4'}},font:{color:{argb:'FFC00000'},bold:true}}}]})});
+  return ws}
+/* builds the workbook → Blob */
+async function proBook(sheets){await loadExcelJS();const E=window.ExcelJS,wb=new E.Workbook();wb.creator='شركة الثقة';wb.company='شركة الثقة';wb.created=new Date();wb.calcProperties.fullCalcOnLoad=true;
+  const b64=sheets.some(s=>s.title)?await xLogo():null,logo=b64?wb.addImage({base64:b64,extension:'png'}):null;sheets.forEach((s,i)=>proSheet(wb,s,i,logo));
+  return new Blob([await wb.xlsx.writeBuffer()],{type:XMIME})}
+/* share on the phone app, else download */
+async function xOut(blob,nm,title,done,share){try{if(share&&window.Android&&typeof window.Android.share==='function'){const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(blob)});window.Android.share(title||nm,'',nm,XMIME,b64);return true}
+    await (S.dl||browserDl).save({filename:nm,data:blob});if(done)toast(done);return true}catch(er){if(!(er&&er.code==='declined'))toast('تعذّر التنزيل، جرّب مرة تانية');return false}}
+/* «ملخص» sheet: COUNTIFS/SUMIFS per group over the main sheet (live formulas, cached results for viewers) */
+function xSummary(rows,depI,valCols,mainName,lab,order){const n=rows.length,q="'"+mainName.replace(/'/g,"''")+"'!",rng=i=>q+'$'+xCol(i)+'$6:$'+xCol(i)+'$'+(5+n),D=rows.map(r=>r[depI]),deps=[...new Set(D)].sort(order||((a,b)=>String(a).localeCompare(String(b),'ar')));
+  const cols=[{h:lab||'القسم',w:24},{h:'عدد المواد',k:'qty',w:12,tot:'sum'},...valCols.map(v=>({h:v.h,k:v.k,w:16,tot:'sum',bar:v.bar}))],si=valCols.findIndex(v=>v.share);if(si>=0)cols.push({h:'الحصة',k:'p100',w:12,bar:1});
+  const sums=deps.map(d=>valCols.map(v=>r2(rows.reduce((a,r)=>a+(r[depI]===d?nv(r[v.i]):0),0)))),tot=si>=0?sums.reduce((a,x)=>a+x[si],0):0;
+  return{cols,rows:deps.map((d,j)=>{const r=6+j,row=[d,{formula:'COUNTIFS('+rng(depI)+',A'+r+')',result:D.filter(x=>x===d).length},...valCols.map((v,k)=>({formula:'SUMIFS('+rng(v.i)+','+rng(depI)+',A'+r+')',result:sums[j][k]}))];
+    if(si>=0){const L=xCol(2+si);row.push({formula:'IFERROR('+L+r+'/SUM('+L+'$6:'+L+'$'+(5+deps.length)+'),0)',result:tot?sums[j][si]/tot:0})}return row})}}
+const depOrder=(a,b)=>TAXD.findIndex(x=>x.endsWith(a))-TAXD.findIndex(x=>x.endsWith(b));
 const imgDocId=code=>{const h=[...code].map(ch=>ch.charCodeAt(0).toString(16).padStart(4,'0')).join('');return h.length<=190?'m'+h:'m'+newId()};
 const CL={code:'الكود',name:'الاسم',price:'نصف جملة',p2:'جملة الجملة (مُلغى، يُتجاهل)',pt:'مفرق',pack:'التعبئة',unit:'الوحدة',min:'أقل كمية',qty:'الكمية',cost:'التكلفة',cny:'رأسمال الصين ¥',ctn:'عدد الطرود',total:'إجمالي المبلغ',wh:'المستودع'};
 function impSheet(){openSheet(`<h2>استيراد المواد والمخزون من إكسل</h2>
@@ -3286,9 +3341,12 @@ document.addEventListener('click',e=>{
     await S.db.doc('customers/'+c.id).update({dueAt:next,lastSent:now.toISOString()});S.askSent=null;toast(next?'سُجّل الإرسال، والتذكير القادم مجدول':'سُجّل الإرسال');refresh()});
   else if(a==='del-customer'){const cc=cust(S.cid);if(!custDelOK(cc)){toast('ما بينحذف زبون عليه أو إله رصيد ('+money(Math.abs(nv(cc&&cc.balance)))+'). سدّد الحساب أو ألغِ حركاته أولاً.');return}if(S.armed!=='cust'){S.armed='cust';renderDetail();return}
     guard(async()=>{const id=S.cid;audit('cust-del','حذف زبون',{name:(cc||{}).name,c:(cc||{}).city});await S.db.doc('customers/'+id).delete();await S.db.doc('ledgers/'+id).delete();toast('حُذف الزبون');show('customers')})}
-  else if(a==='export'){if(!S.dl)return;const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-    const csv='﻿'+['الاسم,المحافظة,الهاتف,طبيعة الحساب,الرصيد,موعد التذكير',...S.customers.map(c=>[q(c.name),q(c.city),q(c.phone),typeOf(c.balance||0)==='credit'?'دائن':typeOf(c.balance||0)==='debt'?'مدين':'مسدد',(c.balance||0).toFixed(2),q(c.dueAt||'')].join(','))].join('\n');
-    S.dl.save({filename:'ذمم-الزبائن-'+today()+'.csv',data:csv}).then(()=>toast('حُفظ الملف')).catch(er=>{if(er&&er.code!=='declined')toast('تعذّر تنزيل الملف هنا')})}
+  else if(a==='export'){(async()=>{try{await loadExcelJS()}catch(e){toast('تعذّر تحميل مكتبة الإكسل');return}
+    const C=S.customers.slice().sort((x,y)=>(x.name||'').localeCompare(y.name||'','ar')),cols=[{h:'الاسم',w:28},{h:'المحافظة',w:13},{h:'الهاتف',w:15},{h:'طبيعة الحساب',w:13},{h:'الرصيد $',k:'usd',w:14,tot:'sum',bar:1},{h:'موعد التذكير',k:'date',w:13}];
+    const rows=C.map(c=>{const b=r2(c.balance||0),t=typeOf(b);return[c.name||'',c.city||'—',c.phone||'',t==='credit'?'دائن (له)':t==='debt'?'مدين (عليه)':'مسدد',b,c.dueAt||'']});
+    const sm=xSummary(rows,1,[{h:'الرصيد $',k:'usd',i:4,bar:1,share:1}],'الزبائن','المحافظة');sm.cols[1].h='عدد الزبائن';
+    const blob=await proBook([{name:'الزبائن',title:'ذمم الزبائن',sub:C.length+' زبون · '+arDay(today())+' '+dmy(today()),cols,rows,fx:1},{name:'حسب المحافظة',title:'الذمم حسب المحافظة',sub:C.length+' زبون',cols:sm.cols,rows:sm.rows,tab:'FF1C3FA0'}]);
+    await xOut(blob,fileName('Customers '+today(),'xlsx'),'ذمم الزبائن','حُفظ ملف الزبائن')})()}
 });
 $('#cqa').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const l=S.qlast||{dir:'in',cur:'syp'};quickCash(l.dir,l.cur)}});
 $('#sq').addEventListener('input',e=>{S.stockF.q=e.target.value;renderStock()});
@@ -3476,11 +3534,12 @@ function fixedSheet(edit){const L=fixedList();S.F.fx2=edit?{...edit}:null;const 
     ${f?`<label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fx-off" ${f.off?'checked':''}> إيقاف مؤقت</label>`:''}
     <div class="grid2"><button class="btn primary" type="submit">${f?'حفظ التعديل':'إضافة'}</button>${f?`<button class="btn danger" type="button" data-act="f-fixed-del" data-id="${esc(f.id)}">حذف</button>`:'<button class="btn" type="button" data-act="close">إغلاق</button>'}</div></form>`)}
 async function fixedPay(id){const x=fixedList().find(f=>f.id===id);if(!x)return;expNew({cur:x.cur,a:String(x.a),cat:x.cat,n:x.name,src:x.src||'cash',fixedId:x.id})}
-async function expXlsx(){try{await loadXLSX()}catch(e){toast('تعذّر تحميل مكتبة الإكسل');return}const X=window.XLSX,R=expPerRange(S.F.expPer),L=expRows(R.lo,R.hi);
-  const rows=[['التاريخ','البند','البيان','العملة','المبلغ','بالدولار $','من وين'],...L.map(x=>[x.day,catOf(x.cat).n,x.n,x.cur==='syp'?'ليرة':'دولار',x.a,r2(x.usd),x.src==='cash'?'الصندوق':x.acc==='pocket'?'من الجيب':accOf(x.acc).name])];
-  const sum=[['البند','المجموع $','النسبة %'],...byCat(L).map(x=>[catOf(x.cat).n,x.usd,sumUsd(L)>0?Math.round(x.usd/sumUsd(L)*100):0]),['المجموع',sumUsd(L),100]];
-  const wb=X.utils.book_new(),a=X.utils.aoa_to_sheet(sum),b=X.utils.aoa_to_sheet(rows);a['!cols']=[{wch:22},{wch:12},{wch:10}];b['!cols']=[{wch:12},{wch:20},{wch:34},{wch:8},{wch:14},{wch:12},{wch:14}];X.utils.book_append_sheet(wb,a,'حسب البند');X.utils.book_append_sheet(wb,b,'كل المصاريف');wb.Workbook={Views:[{RTL:true}]};
-  try{await S.dl.save({filename:fileName('Expenses '+R.lo+' '+R.hi,'xlsx'),data:new Blob([X.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});toast('نُزّل ملف المصاريف')}catch(er){if(er&&er.code!=='declined')toast('تعذّر التنزيل')}}
+async function expXlsx(){try{await loadExcelJS()}catch(e){toast('تعذّر تحميل مكتبة الإكسل');return}const R=expPerRange(S.F.expPer),L=expRows(R.lo,R.hi),per='من '+arDay(R.lo)+' '+dmy(R.lo)+' لحد '+arDay(R.hi)+' '+dmy(R.hi);
+  const rows=L.map(x=>[x.day,catOf(x.cat).n,x.n,x.cur==='syp'?'ليرة':'دولار',x.a,r2(x.usd),x.src==='cash'?'الصندوق':x.acc==='pocket'?'من الجيب':accOf(x.acc).name]);
+  const cols=[{h:'التاريخ',k:'date',w:12},{h:'البند',w:20},{h:'البيان',w:34,wrap:1},{h:'العملة',w:8},{h:'المبلغ',k:'dec',w:14},{h:'بالدولار $',k:'usd',w:13,tot:'sum',bar:1},{h:'من وين',w:14}];
+  const sm=xSummary(rows,1,[{h:'المجموع $',k:'usd',i:5,bar:1,share:1}],'كل المصاريف','البند');sm.cols[1].h='عدد المصاريف';
+  const blob=await proBook([{name:'حسب البند',title:'المصاريف حسب البند',sub:per,cols:sm.cols,rows:sm.rows},{name:'كل المصاريف',title:'كل المصاريف',sub:per+' · '+L.length+' مصروف',cols,rows,tab:'FF1C3FA0'}]);
+  await xOut(blob,fileName('Expenses '+R.lo+' '+R.hi,'xlsx'),'المصاريف','نُزّل ملف المصاريف')}
 
 /* =====================================================================
    4) الإلغاء بدل الحذف
@@ -4332,10 +4391,11 @@ function roSheet(){if(!S.rep.inv){loadReports(true);openSheet('<h2>🛒 اقتر
    <div class="list">${L.map(x=>`<button class="row" type="button" data-act="prod" data-code="${esc(x.k)}"><span class="who"><b>${esc(x.p.name)}</b><small><span class="num">${esc(x.k)}</span><span>بيعة ${f1(x.rate*30)} بالشهر</span><span>باقي ${f1(Math.max(0,x.have))}</span><span class="chip ${x.days<=nv(C.lead)?'c-debt':'c-due'}">${x.days>=999?'—':x.days<=0?'خلصت':'بتخلص بعد '+x.days+' يوم'}</span></small></span><span class="amt"><b>${x.ctn?x.ctn+' طرد':f1(x.qty)}</b><small>${f1(x.qty)} ${esc(x.p.unit||'')}</small></span></button>`).join('')}</div>
    <div class="grid2"><button class="btn primary" type="button" data-act="f-ro-xlsx">📊 تنزيل الطلبية إكسل</button><button class="btn" type="button" data-act="f-ro-copy">📋 نسخ كنص للمورد</button></div>`:'<div class="empty">✓ المخزون بيكفي حسب سرعة البيع الحالية.</div>'}
    <button class="btn" type="button" data-act="close">إغلاق</button>`)}
-async function roXlsx(){const L=S.F.ro||[];try{await loadXLSX()}catch(e){toast('تعذّر تحميل مكتبة الإكسل');return}const X=window.XLSX;
-  const rows=[['الكود','المادة','الكمية','الوحدة','الطرود','التعبئة','آخر سعر ¥','الإجمالي ¥','آخر تكلفة $','الإجمالي $'],...L.map(x=>[x.k,x.p.name,x.qty,x.p.unit||'',x.ctn||'',nv(x.p.pack)||'',x.cny||'',x.cny?r2(x.qty*x.cny):'',x.cost||'',x.cost?r2(x.qty*x.cost):''])];
-  const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:10},{wch:30},{wch:8},{wch:8},{wch:8},{wch:8},{wch:10},{wch:12},{wch:10},{wch:12}];const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'طلبية');wb.Workbook={Views:[{RTL:true}]};
-  try{await S.dl.save({filename:fileName('China Order '+today(),'xlsx'),data:new Blob([X.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});toast('نُزّلت الطلبية')}catch(er){if(er&&er.code!=='declined')toast('تعذّر التنزيل')}}
+async function roXlsx(){const L=S.F.ro||[];toast('جارٍ تجهيز الطلبية مع الصور…');let U={};try{await loadExcelJS();U=await xImgUrls(L.map(x=>x.k),toast)}catch(e){toast('تعذّر تحميل مكتبة الإكسل');return}
+  const cols=[{h:'الكود',w:11},{h:'المادة',w:30,wrap:1},{h:'الصورة',k:'img',w:12},{h:'الكمية',k:'dec',w:10,tot:'sum'},{h:'الوحدة',w:8},{h:'الطرود',k:'dec',w:9,tot:'sum'},{h:'التعبئة',k:'qty',w:9},{h:'آخر سعر ¥',k:'cny',w:11},{h:'الإجمالي ¥',k:'cny',w:13,tot:'sum',bar:1},{h:'آخر تكلفة $',k:'usd',w:11},{h:'الإجمالي $',k:'usd',w:13,tot:'sum',bar:1}];
+  const rows=L.map((x,i)=>{const r=6+i;return[x.k,x.p.name,U[x.k]||'',x.qty,x.p.unit||'',x.ctn||'',nv(x.p.pack)||'',x.cny||'',x.cny?{formula:'IF(H'+r+'="","",D'+r+'*H'+r+')',result:r2(x.qty*x.cny)}:'',x.cost||'',x.cost?{formula:'IF(J'+r+'="","",D'+r+'*J'+r+')',result:r2(x.qty*x.cost)}:'']});
+  const blob=await proBook([{name:'طلبية',title:'طلبية الصين',sub:L.length+' مادة · '+arDay(today())+' '+dmy(today()),cols,rows,fx:2}]);
+  await xOut(blob,fileName('China Order '+today(),'xlsx'),'طلبية الصين','نُزّلت الطلبية')}
 
 /* ---------- 4) daily attendance book -> lateness / overtime hours on the payroll ---------- */
 const hm2=t=>{if(!t)return null;const [h,m]=t.split(':').map(Number);return h+m/60};
@@ -4407,7 +4467,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261201-2303';
+const BUILD='20261201-2318';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
