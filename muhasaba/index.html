@@ -106,7 +106,7 @@ nav button{border:0;background:none;padding:7px 0;border-radius:10px;color:var(-
 nav button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button[aria-current=page]{color:var(--brand);font-weight:600;background:var(--sunk)}
 nav .badge{position:absolute;top:2px;inset-inline-start:calc(50% + 6px);background:var(--debt);color:var(--surface);border-radius:99px;font-size:10.5px;min-width:17px;padding:0 4px;font-weight:700}
-.role-sales nav button:not([data-view=sales]):not([data-view=cash]):not([data-view=customers]):not([data-view=stock]){display:none}.role-sales [data-view=settings],.role-sales #stseg,.role-sales [data-act=cash-rate],.role-sales [data-act=cash-fx],.role-sales [data-act=sham-list],.role-sales [data-act=f-wd-log],.role-sales [data-act=fx-oldnew]{display:none!important}.role-sales nav .in{grid-template-columns:repeat(4,1fr)}.role-sales #peye,.role-sales [data-act=pshow],.role-sales [data-act=pk-open],.role-sales #cquick .qb.out,.role-sales [data-act=cash-new][data-dir=wd]{display:none!important}
+.role-sales nav button:not([data-view=sales]):not([data-view=cash]):not([data-view=customers]):not([data-view=stock]){display:none}.role-sales [data-view=settings],.role-sales #stseg,.role-sales [data-act=cash-rate],.role-sales [data-act=cash-fx],.role-sales [data-act=sham-list],.role-sales [data-act=f-wd-log],.role-sales [data-act=fx-oldnew]{display:none!important}.role-sales nav .in{grid-template-columns:repeat(4,1fr)}.role-sales [data-act=pshow],.role-sales [data-act=pk-open],.role-sales #cquick .qb.out,.role-sales [data-act=cash-new][data-dir=wd]{display:none!important}
 .selbar{position:sticky;top:6px;z-index:4;display:grid;grid-template-columns:auto 1fr auto auto;gap:6px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px}.selbox{width:22px;height:22px;border:2px solid var(--line);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:14px;font-weight:700}.selbox.on{background:var(--brand);border-color:var(--brand);color:var(--surface)}
 .fab{position:fixed;bottom:calc(74px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));z-index:6;border-radius:99px;box-shadow:0 6px 18px rgba(0,0,0,.25);padding:12px 18px}
 .scrim{position:fixed;inset:0;background:rgba(5,10,25,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
@@ -339,8 +339,12 @@ async function bioEnroll(){const k=bioKind();if(k==='native')return bioAuth();if
   try{if(!(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()))return false;
     const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'محاسبة شركة الثقة'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'owner',displayName:'صاحب الحساب'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
     if(!c)return false;LS.set('thiqa-bio-id',btoa(String.fromCharCode(...new Uint8Array(c.rawId))));return true}catch(e){return false}}
-async function tryBio(){if(BIO.busy||!BIO.on||!bioKind()||$('#lock').hidden||S.loginRes)return;BIO.busy=true;let ok=false;try{ok=await bioAuth()}finally{BIO.busy=false}if(ok&&!$('#lock').hidden&&!S.loginRes){LK.tries=0;lockHide()}}
-function lockSync(pin){if(LS.get('thiqa-view')||(S.F&&S.F.role==='view'))pin='';LK.pin=pin||'';LS.set('thiqa-pin',LK.pin||null);if(!LK.pin)lockHide();else if(!LK.open)lockShow()}
+/* seller: opens with his own fingerprint (Android app), on start and after a minute away; no PIN at all */
+function sellBio(){if(!bioKind())return;if(bioKind()==='native'&&!BIO.on){BIO.on=true;LS.set('thiqa-bio','1')}if(!BIO.on||S.bioOk)return;bioLock()}
+function bioLock(){if(!BIO.on||!bioKind()||S.loginRes)return;LK.open=false;$('#lock').hidden=false;$('#loginform').hidden=true;$('#lockform').hidden=true;$('#lockhelp').hidden=true;$('#lockerr').textContent='';$('#lockmsg').textContent='افتح بالبصمة';$('#lockbio').hidden=false;setTimeout(async()=>{await tryBio();if($('#lock').hidden)S.bioOk=true},350)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.F&&S.F.role==='sales'&&BIO.on&&LK.hid&&Date.now()-LK.hid>60000&&$('#lock').hidden){S.bioOk=false;bioLock()}});
+async function tryBio(){if(BIO.busy||!BIO.on||!bioKind()||$('#lock').hidden||S.loginRes)return;BIO.busy=true;let ok=false;try{ok=await bioAuth()}finally{BIO.busy=false}if(ok&&!$('#lock').hidden&&!S.loginRes){LK.tries=0;S.bioOk=true;lockHide()}}
+function lockSync(pin){if(LS.get('thiqa-view')||(S.F&&(S.F.role==='view'||S.F.role==='sales')))pin='';LK.pin=pin||'';LS.set('thiqa-pin',LK.pin||null);if(!LK.pin)lockHide();else if(!LK.open)lockShow()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)LK.hid=Date.now();else if(LK.pin&&LK.open&&LK.hid&&Date.now()-LK.hid>60000){LK.open=false;lockShow()}});
 /* ---------- Supabase backend: used when the page runs outside Claude (GitHub Pages) ---------- */
 const KV=(()=>{let p=null;const open=()=>p||(p=new Promise(res=>{try{const r=indexedDB.open('thiqa-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}}));
@@ -444,7 +448,7 @@ function netStat(ev,n){const N=S.net,was=N.on;if(ev==='ok'){N.on=true;N.last=Dat
 async function reconnected(){const N=S.net;if(N.sync)return;N.sync=true;paintSync();toast('عاد الاتصال، جارٍ المزامنة مع الموقع…');try{await S.db.flush()}catch(e){}try{await S.db.resync()}catch(e){}N.sync=false;paintSync();setTimeout(()=>{offRenum();autoLocalBackup()},3000);
   if(N.on){toast('تمت المزامنة مع الموقع');if(S.view==='cash')loadCash();else if($('#scrim').hidden)refresh()}}
 const typeOf=b=>b>0.005?'debt':b<-0.005?'credit':'zero';
-const typeChip=b=>{const t=typeOf(b);return `<span class="chip c-${t}">${t==='debt'?'مدين':t==='credit'?'له عندنا':'مسدَّد'}</span>`};
+const typeChip=b=>{if(S.F&&S.F.role==='sales')return'';const t=typeOf(b);return `<span class="chip c-${t}">${t==='debt'?'مدين':t==='credit'?'له عندنا':'مسدَّد'}</span>`};
 const eff=t=>t.void?0:t.k==='inv'?t.a:-t.a;
 const dmy=d=>d?d.split('-').reverse().join('/'):'بدون تاريخ';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -502,7 +506,7 @@ const PV={tries:0,until:0};
 function doReveal(){S.priv=false;S.pshow=true;applyPriv();renderCover();if(!$('#scrim').hidden)closeSheet();if(S.view&&typeof refresh==='function')refresh()}
 async function privReveal(){const bio=BIO.on&&bioKind();
   /* view-only account never uses the owner's PIN: own fingerprint if set, else one tap */
-  if(S.F&&S.F.role==='view'){if(bio){let ok=false;try{ok=await bioAuth()}catch(e){}if(!ok){toast('تعذّر التحقق بالبصمة');return}}doReveal();return}
+  if(S.F&&(S.F.role==='view'||S.F.role==='sales')){if(bio){let ok=false;try{ok=await bioAuth()}catch(e){}if(!ok){toast('تعذّر التحقق بالبصمة');return}}doReveal();return}
   if(!LK.pin&&!bio){doReveal();toast('لم تضبط رمز دخول. فعّله من الإعدادات لحماية الأرقام.');return}
   if(bio){let ok=false;try{ok=await bioAuth()}catch(e){}if(ok){doReveal();return}}
   if(!LK.pin){toast('تعذّر التحقق بالبصمة');return}
@@ -4017,7 +4021,10 @@ function sellLock(){const d=S.db;if(!d||d._sl)return;d._sl=1;let last=0;const ok
   const rej=()=>{if(Date.now()-last>3000){last=Date.now();toast('🔒 ما عندك صلاحية لهالشي')}return Promise.reject(Object.assign(new Error('no-perm'),{code:'perm'}))};
   const od=d.doc,oc=d.collection,ot=d.table,wrap=(p,r)=>okP(p)?r:Object.assign({},r,{set:rej,update:rej,delete:rej});
   d.doc=p=>wrap(p,od(p));d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:okP(c+'/x')?r.add:rej,doc:p=>{const id=p||newId();return wrap(c+'/'+id,r.doc?r.doc(id):od(c+'/'+id))}})};
-  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej})}
+  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
+  /* the seller reads clean copies made by the database: customer names only (no balances), quantities only (no cost) */
+  try{od('sx/customers').onSnapshot(s=>{const L=(s.exists&&s.data().list)||[];S.customers=L.map(c=>({...c,balance:0}));S.loaded=true;refresh()},()=>{})}catch(e){}
+  try{od('sx/stock').onSnapshot(s=>{const v=s.exists?s.data():{};S.stock=v.items||{};if(v.wh&&v.wh.length)S.wh=v.wh;S.stockLoaded=true;if(S.view==='stock')refresh()},()=>{})}catch(e){}}
 /* payments the seller records wait here until the owner confirms them */
 const isSeller=()=>S.F&&S.F.role==='sales';
 async function pendAdd(p){const id=newId(),rec={id,...p,by:LS.get('thiqa-email')||'',byName:S.F.rname||'',at:new Date().toISOString()};await S.db.doc('pend/'+id).set(rec);return rec}
@@ -4034,7 +4041,8 @@ async function pendApply(p){const day=p.day||today(),lt={id:newId(),k:'pay',a:r2
   if(p.via==='cash')await cashAdd(today(),{id:newId(),t:new Date().toISOString(),dir:'in',cur:p.cur,a:p.raw,n:'دفعة من '+p.cname+(p.byName?' (قبضها '+p.byName+')':''),cid:p.cid,cname:p.cname,ltx:lt.id,usd:r2(p.usd)});
   if(p.via==='sham')try{await maccAdd({acc:'sham',date:day,dir:'in',cur:p.cur,a:p.raw,n:'دفعة '+p.cname,link:'led:'+lt.id})}catch(e){}
   audit('led-add','تأكيد دفعة سجّلها '+(p.byName||'موظف')+' · '+p.cname,{a:r2(p.usd),cur:p.cur});await S.db.doc('pend/'+p.id).delete();S.pend=(S.pend||[]).filter(x=>x.id!==p.id)}
-function roleApply(){setTimeout(pendLoad,1500);document.body.classList.toggle('role-view',isView());if(isView()){if(S.view==='settings')show('home');LS.set('thiqa-view',1);LK.pin='';LS.set('thiqa-pin',null);try{lockHide()}catch(e){}viewLock()}else LS.set('thiqa-view',null);const sales=!isOwner();document.body.classList.toggle('role-sales',sales);if(sales){S.settings={...S.settings,pmode:S.settings.pmode==='num'?'star':S.settings.pmode};S.pshow=false;if(sellLock(),!['sales','cash','customers','detail','stock'].includes(S.view))show('sales')}}
+function roleApply(){setTimeout(pendLoad,1500);document.body.classList.toggle('role-view',isView());if(isSeller()){LS.set('thiqa-view',1);LK.pin='';LS.set('thiqa-pin',null);sellBio()}
+  if(isView()){if(S.view==='settings')show('home');LS.set('thiqa-view',1);LK.pin='';LS.set('thiqa-pin',null);try{lockHide()}catch(e){}viewLock()}else if(!isSeller())LS.set('thiqa-view',null);const sales=!isOwner();document.body.classList.toggle('role-sales',sales);if(sales){S.settings={...S.settings,pmode:S.settings.pmode==='num'?'star':S.settings.pmode};S.pshow=false;if(sellLock(),!['sales','cash','customers','detail','stock'].includes(S.view))show('sales')}}
 async function usersSheet(){openSheet('<h2>👥 المستخدمين والصلاحيات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('roles').get();L=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){}
   openSheet(`<h2>👥 المستخدمين والصلاحيات</h2><div class="note small" style="line-height:1.9"><b>طريقة إضافة موظف:</b><br>١. من Supabase ← Authentication ← Add user: اكتب إيميله وكلمة سر وفعّل Auto Confirm. لاسم مستخدم بدل إيميل (مثلاً ASB70) اكتب بـ Supabase: <span dir="ltr">asb70@thiqa.local</span>.<br>٢. اكتب هون الإيميل أو اسم المستخدم (ASB70) واكبس «إضافة».<br>٣. بيفتح البرنامج وبيدخل بإيميله. «بيّاع» بيكتب فواتير (ما بتنزل إلا بعد تأكيدك)، بيسجّل مقبوضات ومصاريف، وبيسجّل دفعات زبائن (ما بتنحسب إلا بعد تأكيدك)، وبيشوف الكميات بس، وما بيشوف أرصدة ولا أرباح ولا الإعدادات، و«👁 مشاهدة فقط» بيشوف كل شي متلك وما بيقدر يغيّر ولا شي (محمي من السيرفر كمان).<br><b>مرة وحدة بس:</b> شغّل ملف <span dir="ltr">roles.sql</span> بـ Supabase ← SQL Editor حتى تنحمى البيانات من السيرفر كمان.</div>
    ${L.length?`<div class="list">${L.map(u=>`<div class="row"><span class="who"><b dir="ltr" style="text-align:right">${esc(String(u.id).replace(/@thiqa\.local$/,''))}</b><small><span class="chip c-zero">${u.role==='sales'?'بيّاع':u.role==='view'?'👁 مشاهدة فقط':esc(u.role)}</span>${u.name?`<span>${esc(u.name)}</span>`:''}</small></span><button class="btn sm danger" type="button" data-act="f-user-del" data-id="${esc(u.id)}">${S.armed==='ud'+u.id?'تأكيد':'إزالة'}</button></div>`).join('')}</div>`:'<span class="small muted">ما في موظفين بحسابات بعد.</span>'}
@@ -4551,7 +4559,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261202-0118';
+const BUILD='20261202-0131';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -4599,12 +4607,12 @@ if(!navRestore())show('cash');document.addEventListener('visibilitychange',()=>{
   if(S.view==='cash'){if(!S.cday)S.cday=today();loadCash()}
   const timer=setTimeout(()=>{notice.textContent=S.loaded?'قد لا تكون البيانات محدّثة. تحقق من الاتصال.':'لم نصل إلى الدفتر بعد. تحقق من الاتصال.';notice.hidden=false},10000);
   db.collection('customers').limit(1000).onSnapshot(s=>{
-    S.customers=s.docs.map(d=>({id:d.id,...d.data()}));S.loaded=true;
+    if(!(S.F&&S.F.role==='sales'))S.customers=s.docs.map(d=>({id:d.id,...d.data()}));S.loaded=true;
     if(!s.metadata.fromCache){clearTimeout(timer);notice.hidden=true}
     refresh()},()=>{clearTimeout(timer);S.loaded=true;notice.textContent='انقطع الاتصال بالدفتر. أعد فتح الصفحة لاحقاً.';notice.hidden=false;refresh()});
   if(EXT)loadAbk();
   db.doc('meta/products').onSnapshot(s=>{if(s.exists)S.products=s.data().items||{};if(S.view==='stock'&&$('#scrim').hidden)refresh()},()=>{});
-  db.doc('meta/stock').onSnapshot(s=>{const v=s.exists?s.data():{};S.stock=v.items||{};S.wh=(v.wh&&v.wh.length)?v.wh:[MAINWH];S.stockMeta=v.lastCount?{lastCount:v.lastCount}:{};S.stockLoaded=true;if(S.view==='stock'&&$('#scrim').hidden)refresh()},()=>{S.stockLoaded=true});
+  db.doc('meta/stock').onSnapshot(s=>{if(S.F&&S.F.role==='sales')return;const v=s.exists?s.data():{};S.stock=v.items||{};S.wh=(v.wh&&v.wh.length)?v.wh:[MAINWH];S.stockMeta=v.lastCount?{lastCount:v.lastCount}:{};S.stockLoaded=true;if(S.view==='stock'&&$('#scrim').hidden)refresh()},()=>{S.stockLoaded=true});
   staffSub();
   db.doc('meta/orders').onSnapshot(s=>{S.orders=s.exists?(s.data().list||[]):[];if(S.view==='sales'&&$('#scrim').hidden)renderSales();if(S.view==='stock'&&$('#scrim').hidden)refresh()},()=>{});
   db.doc('meta/stocklog').get().then(s=>{if(s.exists)S.slog=s.data().list||[]}).catch(()=>{});

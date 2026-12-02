@@ -66,3 +66,12 @@ drop policy if exists acc_seller_update on public.acc_docs;
 create policy acc_seller_update on public.acc_docs for update to authenticated
   using (public.acc_is_seller() and (col in ('cash','pend') or path = 'meta/orders'))
   with check (public.acc_is_seller() and (col in ('cash','pend') or path = 'meta/orders'));
+
+-- نسخ نظيفة للبيّاع (2026-12-02): sx/customers (أسماء بلا أرصدة) و sx/stock (كميات بلا تكلفة)، بتتحدث لحالها بـ trigger.
+-- البيّاع ما بيقرأ customers ولا meta/stock الأصليين أبداً.
+-- (التعريف الكامل مطبّق على السيرفر: acc_sx_rebuild, acc_sx_sync, trigger acc_sx_sync)
+drop policy if exists acc_seller_select on public.acc_docs;
+create policy acc_seller_select on public.acc_docs for select to authenticated
+  using (public.acc_is_seller() and (col in ('cash','settings','pimg','pend','sx')
+         or path in ('meta/products','meta/orders')
+         or path = 'roles/' || lower(coalesce(auth.jwt()->>'email',''))));
