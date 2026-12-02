@@ -75,3 +75,12 @@ create policy acc_seller_select on public.acc_docs for select to authenticated
   using (public.acc_is_seller() and (col in ('cash','settings','pimg','pend','sx')
          or path in ('meta/products','meta/orders')
          or path = 'roles/' || lower(coalesce(auth.jwt()->>'email',''))));
+
+-- 2026-12-02: البيّاع ما بيكتب عالصندوق أبداً؛ كل حركاته (مقبوض، مصروف، دفعة) بتروح pend لحتى يأكدها المالك.
+drop policy if exists acc_seller_insert on public.acc_docs;
+create policy acc_seller_insert on public.acc_docs for insert to authenticated
+  with check (public.acc_is_seller() and (col in ('pend','audit') or path = 'meta/orders'));
+drop policy if exists acc_seller_update on public.acc_docs;
+create policy acc_seller_update on public.acc_docs for update to authenticated
+  using (public.acc_is_seller() and (col = 'pend' or path = 'meta/orders'))
+  with check (public.acc_is_seller() and (col = 'pend' or path = 'meta/orders'));
