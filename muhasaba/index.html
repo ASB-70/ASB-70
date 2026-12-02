@@ -181,6 +181,8 @@ nav .badge{position:absolute;top:2px;inset-inline-start:calc(50% + 6px);backgrou
 pre.msg{white-space:pre-wrap;font-family:var(--body);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0;font-size:13.5px;user-select:all}
 @media (max-width:380px){.bar{grid-template-columns:60px 1fr auto}}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+
+body.role-view [data-view="settings"]{display:none!important}
 </style>
 
 <div dir="rtl" lang="ar" id="app">
@@ -462,6 +464,7 @@ function fail(e){if(!(e&&(e.code==='quota_exceeded'||e.code==='unavailable')))ER
 
 /* ---------- views ---------- */
 function show(v,cid){
+  if(v==='settings'&&S.F&&S.F.role==='view')v='home';
   /* remember where you came from, so the back button returns to the same place */
   if(v==='home')S.vh=[];else if(!BK.pop&&!S.noPush&&S.view&&(S.view!==v||(v==='detail'&&cid&&cid!==S.cid))){S.vh=(S.vh||[]).slice(-29);S.vh.push({v:S.view,cid:S.cid,eid:S.eid,y:window.scrollY})}
   if(S.view==='customers')S.listY=window.scrollY;if(v==='detail'&&cid)S.lastCid=cid;
@@ -4003,7 +4006,7 @@ function viewLock(){const d=S.db;if(!d||d._vw)return;d._vw=1;let last=0,tap=0;do
   const od=d.doc,oc=d.collection,ot=d.table;d.doc=p=>Object.assign({},od(p),{set:rej,update:rej,delete:rej});d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:rej,doc:p=>Object.assign({},r.doc?r.doc(p):od(c+'/'+p),{set:rej,update:rej,delete:rej})})};
   d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
   try{paintSync()}catch(e){}}
-function roleApply(){if(isView()){LS.set('thiqa-view',1);LK.pin='';LS.set('thiqa-pin',null);try{lockHide()}catch(e){}viewLock()}else LS.set('thiqa-view',null);const sales=!isOwner();document.body.classList.toggle('role-sales',sales);if(sales){S.settings={...S.settings,pmode:S.settings.pmode==='num'?'star':S.settings.pmode};S.pshow=false;if(!['sales','cash','customers','detail','settings'].includes(S.view))show('sales')}}
+function roleApply(){document.body.classList.toggle('role-view',isView());if(isView()){if(S.view==='settings')show('home');LS.set('thiqa-view',1);LK.pin='';LS.set('thiqa-pin',null);try{lockHide()}catch(e){}viewLock()}else LS.set('thiqa-view',null);const sales=!isOwner();document.body.classList.toggle('role-sales',sales);if(sales){S.settings={...S.settings,pmode:S.settings.pmode==='num'?'star':S.settings.pmode};S.pshow=false;if(!['sales','cash','customers','detail','settings'].includes(S.view))show('sales')}}
 async function usersSheet(){openSheet('<h2>👥 المستخدمين والصلاحيات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('roles').get();L=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){}
   openSheet(`<h2>👥 المستخدمين والصلاحيات</h2><div class="note small" style="line-height:1.9"><b>طريقة إضافة موظف:</b><br>١. من Supabase ← Authentication ← Add user: اكتب إيميله وكلمة سر وفعّل Auto Confirm. لاسم مستخدم بدل إيميل (مثلاً ASB70) اكتب بـ Supabase: <span dir="ltr">asb70@thiqa.local</span>.<br>٢. اكتب هون الإيميل أو اسم المستخدم (ASB70) واكبس «إضافة».<br>٣. بيفتح البرنامج وبيدخل بإيميله. «بيّاع» بيشوف المبيعات والصندوق والزبائن بس، و«👁 مشاهدة فقط» بيشوف كل شي متلك وما بيقدر يغيّر ولا شي (محمي من السيرفر كمان).<br><b>مرة وحدة بس:</b> شغّل ملف <span dir="ltr">roles.sql</span> بـ Supabase ← SQL Editor حتى تنحمى البيانات من السيرفر كمان.</div>
    ${L.length?`<div class="list">${L.map(u=>`<div class="row"><span class="who"><b dir="ltr" style="text-align:right">${esc(String(u.id).replace(/@thiqa\.local$/,''))}</b><small><span class="chip c-zero">${u.role==='sales'?'بيّاع':u.role==='view'?'👁 مشاهدة فقط':esc(u.role)}</span>${u.name?`<span>${esc(u.name)}</span>`:''}</small></span><button class="btn sm danger" type="button" data-act="f-user-del" data-id="${esc(u.id)}">${S.armed==='ud'+u.id?'تأكيد':'إزالة'}</button></div>`).join('')}</div>`:'<span class="small muted">ما في موظفين بحسابات بعد.</span>'}
@@ -4516,7 +4519,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261202-0100';
+const BUILD='20261202-0102';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
