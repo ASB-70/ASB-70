@@ -4559,7 +4559,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261202-0131';
+const BUILD='20261202-0615';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -4617,6 +4617,8 @@ if(!navRestore())show('cash');document.addEventListener('visibilitychange',()=>{
   db.doc('meta/orders').onSnapshot(s=>{S.orders=s.exists?(s.data().list||[]):[];if(S.view==='sales'&&$('#scrim').hidden)renderSales();if(S.view==='stock'&&$('#scrim').hidden)refresh()},()=>{});
   db.doc('meta/stocklog').get().then(s=>{if(s.exists)S.slog=s.data().list||[]}).catch(()=>{});
   finLoad();roleLoad();
+  /* owner: payments waiting for confirmation (works even when the device has no saved login e-mail) */
+  setTimeout(pendLoad,2500);setInterval(()=>{if(!document.hidden)pendLoad()},60000);
   /* debt ages get older every day: refresh the cached age on each customer once a day */
   setTimeout(()=>{if(isOwner()&&LS.get('thiqa-age')!==today()&&S.loaded){LS.set('thiqa-age',today());agingLoad()}},6000);
   db.doc('settings/main').get().then(s=>{if(s.exists){S.settings={...DEF,...s.data()};renderCover();if(S.view==='settings')renderSettings();if(S.view==='home')refresh()}lockSync(S.settings.pin)}).catch(()=>{if(LK.pin)lockShow();else lockHide()});
