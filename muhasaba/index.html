@@ -4036,7 +4036,9 @@ function sellLock(){const d=S.db;if(!d||d._sl)return;d._sl=1;let last=0;const ok
 /* payments the seller records wait here until the owner confirms them */
 const isSeller=()=>S.F&&S.F.role==='sales';
 async function pendAdd(p){const id=newId(),rec={id,...p,by:LS.get('thiqa-email')||'',byName:S.F.rname||'',at:new Date().toISOString()};await S.db.doc('pend/'+id).set(rec);return rec}
-async function pendLoad(){if(!S.db||!isOwner()||isView()||isSeller())return;try{const sn=await S.db.collection('pend').get();S.apq=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||'').localeCompare(b.at||''))}catch(e){S.apq=S.apq||[]}try{pendPaint()}catch(e){}}
+async function pendLoad(){if(!S.db||!isOwner()||isView()||isSeller())return;try{const o=await ordFresh();if(o)S.orders=o}catch(e){}try{const sn=await S.db.collection('pend').get();S.apq=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||'').localeCompare(b.at||''))}catch(e){S.apq=S.apq||[]}try{pendPaint()}catch(e){}
+  /* something new from the staff → tell the owner straight away */
+  const N=(S.apq||[]).length+pendDrafts().length;if(S.apqN!=null&&N>S.apqN){toast('📥 وصلك شي جديد من الموظف، بانتظار تأكيدك');try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}}S.apqN=N}
 const pendDrafts=()=>(S.orders||[]).filter(o=>o.by&&o.st!=='d'&&!o.invNo);
 function pendPaint(){if(!isOwner()||isView()||isSeller())return;document.querySelectorAll('.pendcard').forEach(x=>x.remove());document.querySelectorAll('nav .nbadge').forEach(x=>x.remove());const P=S.apq||[],D=pendDrafts(),N=P.length+D.length;if(!N)return;
   document.querySelectorAll('nav [data-view=home],nav [data-view=cash]').forEach(bt=>{const g=document.createElement('span');g.className='nbadge';g.textContent=N;bt.appendChild(g)});
@@ -4572,7 +4574,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261202-0946';
+const BUILD='20261202-0955';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -4627,7 +4629,7 @@ if(!navRestore())show('cash');document.addEventListener('visibilitychange',()=>{
   db.doc('meta/products').onSnapshot(s=>{if(s.exists)S.products=s.data().items||{};if(S.view==='stock'&&$('#scrim').hidden)refresh()},()=>{});
   db.doc('meta/stock').onSnapshot(s=>{if(S.F&&S.F.role==='sales')return;const v=s.exists?s.data():{};S.stock=v.items||{};S.wh=(v.wh&&v.wh.length)?v.wh:[MAINWH];S.stockMeta=v.lastCount?{lastCount:v.lastCount}:{};S.stockLoaded=true;if(S.view==='stock'&&$('#scrim').hidden)refresh()},()=>{S.stockLoaded=true});
   staffSub();
-  db.doc('meta/orders').onSnapshot(s=>{S.orders=s.exists?(s.data().list||[]):[];if(S.view==='sales'&&$('#scrim').hidden)renderSales();if(S.view==='stock'&&$('#scrim').hidden)refresh()},()=>{});
+  db.doc('meta/orders').onSnapshot(s=>{S.orders=s.exists?(s.data().list||[]):[];try{pendPaint()}catch(e){}if(S.view==='sales'&&$('#scrim').hidden)renderSales();if(S.view==='stock'&&$('#scrim').hidden)refresh()},()=>{});
   db.doc('meta/stocklog').get().then(s=>{if(s.exists)S.slog=s.data().list||[]}).catch(()=>{});
   finLoad();roleLoad();
   /* owner: payments waiting for confirmation (works even when the device has no saved login e-mail) */
