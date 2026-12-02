@@ -4000,7 +4000,7 @@ function viewLock(){const d=S.db;if(!d||d._vw)return;d._vw=1;let last=0,tap=0;do
   const rej=()=>{if(Date.now()-tap<4000&&Date.now()-last>3000){last=Date.now();toast('👁 هالحساب للمشاهدة فقط، ما بيقدر يعدّل شي')}return Promise.reject(Object.assign(new Error('view-only'),{code:'view'}))};
   const od=d.doc,oc=d.collection,ot=d.table;d.doc=p=>Object.assign({},od(p),{set:rej,update:rej,delete:rej});d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:rej,doc:p=>Object.assign({},r.doc?r.doc(p):od(c+'/'+p),{set:rej,update:rej,delete:rej})})};
   d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
-  if(!document.getElementById('viewbar')){const b=document.createElement('div');b.id='viewbar';b.textContent='👁 وضع المشاهدة';b.style.cssText='position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:9999;background:#13265C;color:#fff;font:700 12px/1 inherit;padding:7px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none;opacity:.92';document.body.appendChild(b)}}
+  if(!document.getElementById('viewbar')){const b=document.createElement('div');b.id='viewbar';b.textContent='👁 وضع المشاهدة';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(6px + env(safe-area-inset-top,0px));z-index:9999;background:#13265C;color:#fff;font:700 12px/1 inherit;padding:7px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none;opacity:.92';document.body.appendChild(b)}}
 function roleApply(){if(isView())viewLock();const sales=!isOwner();document.body.classList.toggle('role-sales',sales);if(sales){S.settings={...S.settings,pmode:S.settings.pmode==='num'?'star':S.settings.pmode};S.pshow=false;if(!['sales','cash','customers','detail','settings'].includes(S.view))show('sales')}}
 async function usersSheet(){openSheet('<h2>👥 المستخدمين والصلاحيات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('roles').get();L=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){}
   openSheet(`<h2>👥 المستخدمين والصلاحيات</h2><div class="note small" style="line-height:1.9"><b>طريقة إضافة موظف:</b><br>١. من Supabase ← Authentication ← Add user: اكتب إيميله وكلمة سر وفعّل Auto Confirm. لاسم مستخدم بدل إيميل (مثلاً ASB70) اكتب بـ Supabase: <span dir="ltr">asb70@thiqa.local</span>.<br>٢. اكتب هون الإيميل أو اسم المستخدم (ASB70) واكبس «إضافة».<br>٣. بيفتح البرنامج وبيدخل بإيميله. «بيّاع» بيشوف المبيعات والصندوق والزبائن بس، و«👁 مشاهدة فقط» بيشوف كل شي متلك وما بيقدر يغيّر ولا شي (محمي من السيرفر كمان).<br><b>مرة وحدة بس:</b> شغّل ملف <span dir="ltr">roles.sql</span> بـ Supabase ← SQL Editor حتى تنحمى البيانات من السيرفر كمان.</div>
@@ -4514,7 +4514,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261202-0040';
+const BUILD='20261202-0054';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
