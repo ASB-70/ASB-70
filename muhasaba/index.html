@@ -322,7 +322,7 @@ async function pinCheck(p,stored){stored=stored||LK.pin;if(!stored)return false;
   const ok=(await pinHash(p))===stored;
   if(ok&&S.db&&stored===LK.pin){try{const h=await pinHash2(p),st={...S.settings,pin:h};await S.db.doc('settings/main').set(st);S.settings=st;LK.pin=h;LS.set('thiqa-pin',h)}catch(e){}}
   return ok}
-const LK={pin:LS.get('thiqa-pin')||'',open:false,tries:0,until:0,hid:0};
+const LK={pin:LS.get('thiqa-view')?'':(LS.get('thiqa-pin')||''),open:false,tries:0,until:0,hid:0};
 function lockShow(){$('#lock').hidden=false;$('#loginform').hidden=true;$('#lockmsg').textContent='أدخل رمز الدخول';$('#lockform').hidden=false;$('#lockhelp').hidden=false;$('#lockerr').textContent='';$('#lockbio').hidden=!(BIO.on&&bioKind());if(BIO.on)setTimeout(tryBio,350);const i=$('#lockpin');i.value='';setTimeout(()=>i.focus(),50)}
 function lockHide(){if(S.loginRes)return;$('#lock').hidden=true;LK.open=true}
 /* fingerprint / face unlock: native prompt inside the Android app, Windows Hello or the phone's screen lock in a browser */
@@ -338,7 +338,7 @@ async function bioEnroll(){const k=bioKind();if(k==='native')return bioAuth();if
     const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'محاسبة شركة الثقة'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'owner',displayName:'صاحب الحساب'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
     if(!c)return false;LS.set('thiqa-bio-id',btoa(String.fromCharCode(...new Uint8Array(c.rawId))));return true}catch(e){return false}}
 async function tryBio(){if(BIO.busy||!BIO.on||!bioKind()||$('#lock').hidden||S.loginRes)return;BIO.busy=true;let ok=false;try{ok=await bioAuth()}finally{BIO.busy=false}if(ok&&!$('#lock').hidden&&!S.loginRes){LK.tries=0;lockHide()}}
-function lockSync(pin){LK.pin=pin||'';LS.set('thiqa-pin',LK.pin||null);if(!LK.pin)lockHide();else if(!LK.open)lockShow()}
+function lockSync(pin){if(LS.get('thiqa-view')||(S.F&&S.F.role==='view'))pin='';LK.pin=pin||'';LS.set('thiqa-pin',LK.pin||null);if(!LK.pin)lockHide();else if(!LK.open)lockShow()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)LK.hid=Date.now();else if(LK.pin&&LK.open&&LK.hid&&Date.now()-LK.hid>60000){LK.open=false;lockShow()}});
 /* ---------- Supabase backend: used when the page runs outside Claude (GitHub Pages) ---------- */
 const KV=(()=>{let p=null;const open=()=>p||(p=new Promise(res=>{try{const r=indexedDB.open('thiqa-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}}));
@@ -498,6 +498,8 @@ const eyeBtn=()=>`<button class="eyebtn" type="button" data-act="priv-toggle" ar
 const PV={tries:0,until:0};
 function doReveal(){S.priv=false;S.pshow=true;applyPriv();renderCover();if(!$('#scrim').hidden)closeSheet();if(S.view&&typeof refresh==='function')refresh()}
 async function privReveal(){const bio=BIO.on&&bioKind();
+  /* view-only account never uses the owner's PIN: own fingerprint if set, else one tap */
+  if(S.F&&S.F.role==='view'){if(bio){let ok=false;try{ok=await bioAuth()}catch(e){}if(!ok){toast('تعذّر التحقق بالبصمة');return}}doReveal();return}
   if(!LK.pin&&!bio){doReveal();toast('لم تضبط رمز دخول. فعّله من الإعدادات لحماية الأرقام.');return}
   if(bio){let ok=false;try{ok=await bioAuth()}catch(e){}if(ok){doReveal();return}}
   if(!LK.pin){toast('تعذّر التحقق بالبصمة');return}
@@ -4001,7 +4003,7 @@ function viewLock(){const d=S.db;if(!d||d._vw)return;d._vw=1;let last=0,tap=0;do
   const od=d.doc,oc=d.collection,ot=d.table;d.doc=p=>Object.assign({},od(p),{set:rej,update:rej,delete:rej});d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:rej,doc:p=>Object.assign({},r.doc?r.doc(p):od(c+'/'+p),{set:rej,update:rej,delete:rej})})};
   d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
   try{paintSync()}catch(e){}}
-function roleApply(){if(isView())viewLock();const sales=!isOwner();document.body.classList.toggle('role-sales',sales);if(sales){S.settings={...S.settings,pmode:S.settings.pmode==='num'?'star':S.settings.pmode};S.pshow=false;if(!['sales','cash','customers','detail','settings'].includes(S.view))show('sales')}}
+function roleApply(){if(isView()){LS.set('thiqa-view',1);LK.pin='';LS.set('thiqa-pin',null);try{lockHide()}catch(e){}viewLock()}else LS.set('thiqa-view',null);const sales=!isOwner();document.body.classList.toggle('role-sales',sales);if(sales){S.settings={...S.settings,pmode:S.settings.pmode==='num'?'star':S.settings.pmode};S.pshow=false;if(!['sales','cash','customers','detail','settings'].includes(S.view))show('sales')}}
 async function usersSheet(){openSheet('<h2>👥 المستخدمين والصلاحيات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('roles').get();L=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){}
   openSheet(`<h2>👥 المستخدمين والصلاحيات</h2><div class="note small" style="line-height:1.9"><b>طريقة إضافة موظف:</b><br>١. من Supabase ← Authentication ← Add user: اكتب إيميله وكلمة سر وفعّل Auto Confirm. لاسم مستخدم بدل إيميل (مثلاً ASB70) اكتب بـ Supabase: <span dir="ltr">asb70@thiqa.local</span>.<br>٢. اكتب هون الإيميل أو اسم المستخدم (ASB70) واكبس «إضافة».<br>٣. بيفتح البرنامج وبيدخل بإيميله. «بيّاع» بيشوف المبيعات والصندوق والزبائن بس، و«👁 مشاهدة فقط» بيشوف كل شي متلك وما بيقدر يغيّر ولا شي (محمي من السيرفر كمان).<br><b>مرة وحدة بس:</b> شغّل ملف <span dir="ltr">roles.sql</span> بـ Supabase ← SQL Editor حتى تنحمى البيانات من السيرفر كمان.</div>
    ${L.length?`<div class="list">${L.map(u=>`<div class="row"><span class="who"><b dir="ltr" style="text-align:right">${esc(String(u.id).replace(/@thiqa\.local$/,''))}</b><small><span class="chip c-zero">${u.role==='sales'?'بيّاع':u.role==='view'?'👁 مشاهدة فقط':esc(u.role)}</span>${u.name?`<span>${esc(u.name)}</span>`:''}</small></span><button class="btn sm danger" type="button" data-act="f-user-del" data-id="${esc(u.id)}">${S.armed==='ud'+u.id?'تأكيد':'إزالة'}</button></div>`).join('')}</div>`:'<span class="small muted">ما في موظفين بحسابات بعد.</span>'}
@@ -4514,7 +4516,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261202-0057';
+const BUILD='20261202-0100';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
