@@ -25,7 +25,11 @@ h2{font-size:20px;margin:0 0 10px}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--mut);display:inline-block;flex:none}.dot.on{background:var(--ok)}
 .scene{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
 .scene svg{display:block;width:100%;height:auto}
-.desk{cursor:pointer;outline:none}.desk:focus-visible .tag,.desk.sel .tag{stroke:#2bff88;stroke-width:3}
+.desk{cursor:pointer;outline:none}
+.walk .l1{animation:st .36s ease-in-out infinite alternate}.walk .l2{animation:st .36s ease-in-out infinite alternate-reverse}.walk .bd{animation:bob .36s ease-in-out infinite alternate}
+@keyframes st{from{transform:translateY(-3px)}to{transform:translateY(1px)}}@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-1.5px)}}
+.toast{animation:pop 5s ease forwards}@keyframes pop{0%{opacity:0;transform:translateY(8px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.walk .l1,.walk .l2,.walk .bd,.toast{animation:none}}.desk:focus-visible .tag,.desk.sel .tag{stroke:#2bff88;stroke-width:3}
 .scene{background:#0b0f14;border-color:#3a2f12}
 @media (prefers-reduced-motion:no-preference){.tick{animation:tk 28s linear infinite}@keyframes tk{from{transform:translateX(-100%)}to{transform:translateX(900px)}}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}
@@ -63,7 +67,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset
  <div class="top">
   <div>
    <h1>مكتب شركة الثقة</h1>
-   <div class="chips"><span class="chip">٨ موظفين + المؤسس</span><span class="chip"><span class="dot" id="dot"></span><span id="state">عم يفتح…</span></span></div>
+   <div class="chips"><span class="chip">٩ موظفين + المؤسس</span><span class="chip"><span class="dot" id="dot"></span><span id="state">عم يفتح…</span></span></div>
   </div>
   <div class="row"><button id="run" hidden>ابدأ اجتماع الصبح هلق</button></div>
  </div>
@@ -80,7 +84,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset
 
  <div id="app" hidden>
  <div class="scene">
-  <svg viewBox="0 0 900 940" role="group" aria-label="المكتب: اكبس على أي موظف">
+  <svg viewBox="0 0 900 980" role="group" aria-label="المكتب: اكبس على أي موظف">
    <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07111f"/><stop offset="1" stop-color="#1c3557"/></linearGradient>
     <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc8f"/><stop offset=".5" stop-color="#c99a2e"/><stop offset="1" stop-color="#8a6416"/></linearGradient>
@@ -91,9 +95,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset
      <rect x="-56" y="-30" width="54" height="38" rx="3" fill="#0b0f14"/><rect x="-52" y="-26" width="46" height="30" fill="#06210f"/><polyline points="-50,-6 -42,-12 -34,-9 -26,-18 -18,-14 -9,-22" fill="none" stroke="#2bff88" stroke-width="2"/>
      <rect x="2" y="-30" width="54" height="38" rx="3" fill="#0b0f14"/><rect x="6" y="-26" width="46" height="30" fill="#06210f"/><g fill="#2bff88"><rect x="10" y="-10" width="5" height="10"/><rect x="18" y="-16" width="5" height="16"/><rect x="26" y="-8" width="5" height="8"/><rect x="34" y="-20" width="5" height="20"/><rect x="42" y="-13" width="5" height="13"/></g>
      <g transform="translate(76 4)"><rect x="-3" y="0" width="6" height="12" fill="url(#gold)"/><rect x="-10" y="10" width="20" height="4" rx="2" fill="url(#gold)"/><path d="M-16 0h32l-6-12h-20z" fill="#1e7a46" stroke="#0f4a29"/></g></g>
+    <pattern id="plank" width="60" height="18" patternUnits="userSpaceOnUse"><rect width="60" height="18" fill="#6b4226"/><rect width="60" height="17" fill="#7d4f2d"/><path d="M38 0v17" stroke="#5c381f"/></pattern>
     <g id="chair"><rect x="-14" y="-14" width="28" height="28" rx="8" fill="#141214" stroke="#2c282c" stroke-width="2"/></g>
    </defs>
-   <rect width="900" height="940" fill="url(#carpet)"/>
+   <rect width="900" height="980" fill="url(#carpet)"/>
    <rect width="900" height="112" fill="url(#sky)"/>
    <g fill="#0d1a2c"><rect x="10" y="40" width="60" height="72"/><rect x="80" y="20" width="44" height="92"/><rect x="134" y="55" width="70" height="57"/><rect x="214" y="10" width="38" height="102"/><rect x="262" y="48" width="80" height="64"/><rect x="560" y="30" width="56" height="82"/><rect x="626" y="58" width="74" height="54"/><rect x="710" y="14" width="40" height="98"/><rect x="760" y="44" width="62" height="68"/><rect x="832" y="26" width="58" height="86"/></g>
    <g fill="url(#win)"><rect x="10" y="40" width="60" height="72"/><rect x="80" y="20" width="44" height="92"/><rect x="134" y="55" width="70" height="57"/><rect x="214" y="10" width="38" height="102"/><rect x="262" y="48" width="80" height="64"/><rect x="560" y="30" width="56" height="82"/><rect x="626" y="58" width="74" height="54"/><rect x="710" y="14" width="40" height="98"/><rect x="760" y="44" width="62" height="68"/><rect x="832" y="26" width="58" height="86"/></g>
@@ -103,21 +108,21 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset
    <rect y="112" width="900" height="30" fill="#050607"/>
    <clipPath id="tkc"><rect y="112" width="900" height="30"/></clipPath>
    <g clip-path="url(#tkc)"><text id="ticker" class="tick" x="0" y="133" font-family="Cairo,sans-serif" font-size="17" font-weight="700" fill="#2bff88">شركة الثقة · جملة فقط</text></g>
-   <g transform="translate(450 182)"><rect x="-180" y="-34" width="360" height="98" rx="10" fill="#9ccbff" fill-opacity=".07" stroke="url(#gold)" stroke-width="2"/><rect x="-60" y="-30" width="120" height="16" rx="3" fill="url(#gold)"/><text y="-18" text-anchor="middle" font-family="Cairo,sans-serif" font-size="11" font-weight="800" fill="#2a1b00">مكتب المؤسس</text></g>
-   <g transform="translate(450 700)">
-    <rect x="-200" y="-112" width="400" height="214" rx="12" fill="#9ccbff" fill-opacity=".05" stroke="url(#gold)" stroke-width="3"/>
-    <rect x="-90" y="-108" width="180" height="34" rx="4" fill="#050607" stroke="#8a6416" stroke-width="2"/>
-    <polyline points="-80,-80 -60,-86 -40,-83 -20,-94 0,-89 20,-98 40,-92 60,-102 80,-97" fill="none" stroke="#2bff88" stroke-width="3"/>
-    <text x="-84" y="-96" font-family="Cairo,sans-serif" font-size="11" font-weight="700" fill="#2bff88">▲ مبيعات</text>
-    <ellipse cx="0" cy="10" rx="170" ry="66" fill="#000" opacity=".4"/>
-    <use href="#chair" x="-130" y="-58"/><use href="#chair" x="-65" y="-66"/><use href="#chair" x="0" y="-68"/><use href="#chair" x="65" y="-66"/><use href="#chair" x="130" y="-58"/>
-    <use href="#chair" x="-130" y="58"/><use href="#chair" x="-65" y="66"/><use href="#chair" x="0" y="68"/><use href="#chair" x="65" y="66"/><use href="#chair" x="130" y="58"/>
-    <use href="#chair" x="-182" y="0"/><use href="#chair" x="182" y="0"/>
-    <rect x="-165" y="-44" width="330" height="88" rx="44" fill="url(#wood)" stroke="url(#gold)" stroke-width="4"/>
-    <rect x="-135" y="-28" width="270" height="56" rx="28" fill="none" stroke="#c99a2e" stroke-opacity=".35"/>
-    <text y="8" text-anchor="middle" font-family="Cairo,sans-serif" font-size="22" font-weight="800" fill="url(#gold)">قاعة الاجتماع</text>
+   <rect y="142" width="900" height="838" fill="#15120c"/>
+   <g stroke="#8a6416" stroke-width="2" stroke-dasharray="10 10" opacity=".6"><path d="M299 142V980M601 142V980M0 353H900M0 559H312M588 559H900M0 765H312M588 765H900"/></g>
+   <g id="rooms"></g>
+   <g transform="translate(0 0)">
+    <rect x="312" y="572" width="276" height="386" rx="10" fill="url(#plank)" stroke="url(#gold)" stroke-width="4"/>
+    <rect x="308" y="608" width="8" height="34" fill="#15120c"/>
+    <rect x="370" y="584" width="160" height="26" rx="6" fill="#0b0f14" stroke="#c99a2e"/><text x="450" y="603" text-anchor="middle" font-family="Cairo,sans-serif" font-size="15" font-weight="800" fill="#f6dc8f">قاعة الاجتماع</text>
+    <g fill="#141214" stroke="#2c282c" stroke-width="2"><rect x="365" y="676" width="24" height="24" rx="7"/><rect x="365" y="726" width="24" height="24" rx="7"/><rect x="365" y="776" width="24" height="24" rx="7"/><rect x="365" y="826" width="24" height="24" rx="7"/><rect x="365" y="876" width="24" height="24" rx="7"/><rect x="511" y="676" width="24" height="24" rx="7"/><rect x="511" y="726" width="24" height="24" rx="7"/><rect x="511" y="776" width="24" height="24" rx="7"/><rect x="511" y="826" width="24" height="24" rx="7"/><rect x="511" y="876" width="24" height="24" rx="7"/></g>
+    <rect x="405" y="650" width="90" height="270" rx="40" fill="url(#wood)" stroke="url(#gold)" stroke-width="4"/>
+    <text x="450" y="790" text-anchor="middle" font-family="Cairo,sans-serif" font-size="18" font-weight="800" fill="url(#gold)">الثقة</text>
+    <g transform="translate(560 935)"><circle r="12" fill="#1e7a46"/><circle cx="-6" cy="-6" r="7" fill="#2a9a5a"/></g>
    </g>
-   <g id="desks"></g>
+   <g id="seated"></g>
+   <g id="walkers"></g>
+   <g id="toasts"></g>
   </svg>
  </div>
 
@@ -156,21 +161,81 @@ const TEAM=[
  {k:'warehouse',n:'عمر',r:'أمين المستودع',c:'#8a6a3b',x:150,y:610},
  {k:'marketing',n:'لينا',r:'التسويق والترويج',c:'#f08a24',x:750,y:610},
  {k:'driver',n:'أبو علي',r:'السائق',c:'#3c7d8f',x:150,y:810},
- {k:'pr',n:'ريم',r:'العلاقات العامة',c:'#1aa36f',x:750,y:810}];
+ {k:'pr',n:'ريم',r:'العلاقات العامة',c:'#1aa36f',x:750,y:810},
+ {k:'research',n:'الباحث',r:'المنافسين والترند',c:'#5b6cff',x:775,y:182}];
+/* المستويات: كل موظف بيبلّش من 1، موافقتك +1 ورفضك −1، بنعدّ من يوم البداية */
+const LV_START='2026-12-03',LV_STEPS=[0,10,25,50,100];let LVP={};
+const lvOf=p=>{let l=1;LV_STEPS.forEach((v,i)=>{if(p>=v)l=i+1});return l};
+const lvTxt=k=>{const p=Math.max(0,LVP[k]||0),l=lvOf(p),nx=LV_STEPS[l];return {l,p,t:'مستوى '+l+(nx!=null?' · '+p+'/'+nx:' · أعلى مستوى')}};
+function setLv(rows){LVP={};arr(rows).forEach(a=>{if(String(a.created_at||'')<LV_START)return;LVP[a.agent]=(LVP[a.agent]||0)+(a.decision==='approved'?1:a.decision==='rejected'?-1:0)});let prev=null;try{prev=JSON.parse(LS.get('thiqa-lv')||'null')}catch(e){}const now={};TEAM.forEach(m=>{if(m.f||m.s)return;const l=lvTxt(m.k).l;now[m.k]=l;const e=$('lv-'+m.k);if(e)e.textContent='م'+l+' · '+m.n;if(prev&&prev[m.k]&&l>prev[m.k])toast(m.k,l)});LS.set('thiqa-lv',JSON.stringify(now))}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:1});
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 let REP=null,SEL='gm',mcp=null,ACTS=[];const EXEC='trig_01S7krAy6W87bgMt9yDMTTgS';
 
-$('desks').innerHTML=TEAM.map(t=>`<g class="desk" data-k="${t.k}" tabindex="0" role="button" aria-label="${esc(t.n+' – '+t.r)}" transform="translate(${t.x} ${t.y})">
- <circle cx="0" cy="-58" r="17" fill="#f2c7a2"/><path d="M-17 -62a17 17 0 0 1 34 0q-5-12-17-12t-17 12z" fill="#3b2a20"/>
- <rect x="-24" y="-40" width="48" height="44" rx="18" fill="#1a1d24"/><path d="M-6 -40l6 14 6-14z" fill="#fff"/><rect x="-2.5" y="-34" width="5" height="14" fill="${t.c}"/>
- <use href="#dk" transform="${t.f?'scale(1.2)':''}"/>
- <circle id="lamp-${t.k}" cx="40" cy="-70" r="7" fill="#93a4bb"/>
- <rect class="tag" x="-125" y="78" width="250" height="44" rx="22" fill="#0b0f14" stroke="${t.f?'#f6dc8f':'#8a6416'}" stroke-width="${t.f?3:2}"/>
- <text y="108" text-anchor="middle" font-family="Cairo,sans-serif" font-size="22" fill="#f3e2b0"><tspan font-weight="800" fill="${t.f?'#f6dc8f':'#ffffff'}">${esc(t.n)}</tspan> · ${esc(t.r)}</text></g>`).join('');
+const NS='http://www.w3.org/2000/svg',RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COLX=[16,312,614],COLW=[270,276,270],ROWY=[160,366,572,778],VC=[299,299,601],HC=353;
+const ROOM={founder:[1,0,'مكتب المؤسس'],sila:[0,0,'السكرتارية'],research:[2,0,'غرفة البحث'],accountant:[0,1,'غرفة المحاسبة'],gm:[1,1,'مكتب المدير العام'],sales:[2,1,'غرفة المبيعات'],warehouse:[0,2,'المستودع'],marketing:[2,2,'غرفة التسويق'],driver:[0,3,'الكراج'],pr:[2,3,'العلاقات العامة']};
+const FEM={sila:1,marketing:1,pr:1},HAIR=['#2b1d14','#3b2a20','#151515','#5a3a22','#1d1d1d','#4a2f1c'];
+const geo=k=>{const[c,r,n]=ROOM[k],x=COLX[c],y=ROWY[r],w=COLW[c];return{c,r,n,x,y,w,sx:x+w/2,sy:y+142,dx:c===0?x+w:x,dy:y+160,vc:VC[c],side:c===0?x+w-34:x+34}};
+function person(t,i,o){o=o||{};const fem=FEM[t.k],h=HAIR[i%HAIR.length];
+ return `<g class="pp${o.walk?' walk':''}"><ellipse cx="0" cy="2" rx="13" ry="4" fill="#000" opacity=".35"/>
+ <rect class="l1" x="-7" y="-13" width="5" height="14" rx="2" fill="#20242c"/><rect class="l2" x="2" y="-13" width="5" height="14" rx="2" fill="#20242c"/>
+ <g class="bd"><rect x="-15" y="-31" width="5" height="15" rx="2.5" fill="${t.c}"/><rect x="10" y="-31" width="5" height="15" rx="2.5" fill="${t.c}"/><rect x="-11" y="-33" width="22" height="22" rx="8" fill="${t.c}"/>
+ ${t.f?'<path d="M-2 -33h4l1 12-3 3-3-3z" fill="#f6dc8f"/>':'<path d="M-5 -33l5 6 5-6z" fill="#fff" opacity=".85"/>'}
+ ${fem?`<path d="M-12 -44q-1 20 3 26h18q4-6 3-26z" fill="${h}"/>`:''}
+ <circle cx="0" cy="-44" r="11" fill="#f2c7a2"/>
+ <path d="${fem?'M-12 -44q0-14 12-14t12 14q-5-8-12-8t-12 8z':'M-11 -46q1-12 11-12t11 12q-3-7-11-7t-11 7z'}" fill="${h}"/>
+ <circle cx="-4" cy="-44" r="1.7" fill="#1a1a1a"/><circle cx="4" cy="-44" r="1.7" fill="#1a1a1a"/><path d="M-3.5 -39q3.5 3 7 0" stroke="#8a3b2a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+ ${o.carry==='box'?'<rect x="-9" y="-30" width="18" height="14" rx="2" fill="#b07a3c" stroke="#7a5226"/>':o.carry?'<rect x="10" y="-30" width="11" height="14" rx="1.5" fill="#fff" stroke="#c99a2e"/><path d="M12 -26h7M12 -22h7" stroke="#8a93a0"/>':''}</g></g>`}
+$('rooms').innerHTML=TEAM.map((t,i)=>{const g=geo(t.k);const pw=Math.max(96,g.n.length*9+22);
+ return `<g class="desk" data-k="${t.k}" tabindex="0" role="button" aria-label="${esc(t.n+' – '+t.r)}">
+ <rect class="tag" x="${g.x}" y="${g.y}" width="${g.w}" height="180" rx="10" fill="url(#plank)" stroke="${t.f?'#f6dc8f':'#8a6416'}" stroke-width="${t.f?4:3}"/>
+ <rect x="${g.c===0?g.x+g.w-4:g.x-4}" y="${g.dy-17}" width="8" height="34" fill="#15120c"/>
+ <rect x="${g.x+g.w-10-pw}" y="${g.y+8}" width="${pw}" height="22" rx="5" fill="#0b0f14" stroke="#c99a2e"/><text x="${g.x+g.w-10-pw/2}" y="${g.y+24}" text-anchor="middle" font-family="Cairo,sans-serif" font-size="13" font-weight="800" fill="#f6dc8f">${esc(g.n)}</text>
+ <circle id="lamp-${t.k}" cx="${g.x+g.w-22-pw}" cy="${g.y+19}" r="6" fill="#93a4bb"/>
+ <g transform="translate(${g.x+22} ${g.y+160})"><circle r="11" fill="#1e7a46"/><circle cx="6" cy="-7" r="7" fill="#2a9a5a"/><rect x="-6" y="6" width="12" height="8" rx="2" fill="#7a3a1d"/></g>
+ <g id="seat-${t.k}" transform="translate(${g.sx} ${g.sy})">${person(t,i)}</g>
+ <g transform="translate(${g.sx} ${g.y+153})"><rect x="-64" y="-15" width="128" height="30" rx="6" fill="url(#wood)" stroke="${t.f?'#f6dc8f':'#c99a2e'}" stroke-width="1.5"/><rect x="-44" y="-23" width="36" height="12" rx="2" fill="#0b0f14"/><rect x="8" y="-23" width="36" height="12" rx="2" fill="#0b0f14"/><rect x="-60" y="-12" width="120" height="3" fill="url(#gold)" opacity=".7"/></g>
+ <g transform="translate(${g.sx} ${g.y+44})"><rect id="bb-${t.k}" x="-60" y="-12" width="120" height="24" rx="12" fill="#fffbe9" stroke="#c99a2e"/><path d="M-5 12l5 6 5-6z" fill="#fffbe9"/><text id="bt-${t.k}" y="5" text-anchor="middle" font-family="Cairo,sans-serif" font-size="13" font-weight="700" fill="#1b1b1b">…</text></g>
+ <g transform="translate(${g.sx} ${g.y+70})"><rect x="-66" y="-11" width="132" height="20" rx="10" fill="#0b0f14" stroke="${t.f?'#f6dc8f':'#5b6cff'}"/><text id="lv-${t.k}" y="4" text-anchor="middle" font-family="Cairo,sans-serif" font-size="12" font-weight="800" fill="#f3e2b0">${t.f||t.s?esc(t.n+' · '+t.r):'م1 · '+esc(t.n)}</text></g>
+ </g>`}).join('');
 document.querySelectorAll('.desk').forEach(g=>{const f=()=>{SEL=g.dataset.k;renderEmp();$('emp').scrollIntoView({behavior:'smooth',block:'start'})};g.addEventListener('click',f);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}})});
+function bubble(k,txt){const t=$('bt-'+k),r=$('bb-'+k);if(!t)return;let s=String(txt||'').replace(/\s+/g,' ').trim();if(s.length>24)s=s.slice(0,23)+'…';t.textContent=s||'…';let w=120;try{w=Math.min(220,Math.max(80,t.getComputedTextLength()+24))}catch(e){}r.setAttribute('x',-w/2);r.setAttribute('width',w)}
+/* المشي */
+const JOBS=new Map();let MEET=false,last=0;
+const seatShow=(k,v)=>{const e=$('seat-'+k);if(e)e.style.visibility=v?'':'hidden'};
+function route(a,b,off){const A=geo(a),B=geo(b),p=[[A.sx,A.sy],[A.side,A.sy],[A.side,A.dy],[A.dx,A.dy],[A.vc,A.dy]];if(A.vc!==B.vc)p.push([A.vc,HC],[B.vc,HC]);p.push([B.vc,B.dy],[B.dx,B.dy],[B.side,B.dy],[B.side,B.sy+(off||0)]);return p}
+const CH=[[377,700],[523,700],[377,750],[523,750],[377,800],[523,800],[377,850],[523,850],[377,900],[523,900]];
+function toChair(a,i){const A=geo(a),p=[[A.sx,A.sy],[A.side,A.sy],[A.side,A.dy],[A.dx,A.dy],[A.vc,A.dy]];if(A.vc!==299)p.push([A.vc,HC],[299,HC]);const c=CH[i%CH.length];p.push([299,625],[312,625],[c[0],625],c);return p}
+function job(k,steps,loop){stopJob(k);const i=TEAM.findIndex(m=>m.k===k),t=TEAM[i],g=document.createElementNS(NS,'g');g.style.visibility='hidden';$('walkers').appendChild(g);const j={k,t,i,g,steps,loop,si:-1,pts:null,seg:0,wait:0,carry:undefined};JOBS.set(k,j);nextStep(j)}
+function stopJob(k){const j=JOBS.get(k);if(j){j.g.remove();JOBS.delete(k);seatShow(k,true)}}
+function nextStep(j){j.si++;if(j.si>=j.steps.length){if(j.loop)j.si=0;else{const st=j.steps[j.steps.length-1];if(!st.stay){j.g.remove();JOBS.delete(j.k);seatShow(j.k,true)}j.done=1;return}}
+ const st=j.steps[j.si];
+ if(st.wait){j.wait=st.wait;j.pts=null;return}
+ if(st.seat){j.g.style.visibility='hidden';seatShow(j.k,true);return nextStep(j)}
+ if(st.path){seatShow(j.k,false);j.g.style.visibility='';j.pts=st.path.map(p=>p.slice());j.seg=0;j.x=j.pts[0][0];j.y=j.pts[0][1];if(j.carry!==st.carry||!j.g.firstChild){j.carry=st.carry;j.g.innerHTML=person(j.t,j.i,{walk:1,carry:st.carry})}j.g.firstChild.classList.add('walk');place(j);return}
+ if(st.stay){j.g.firstChild&&j.g.firstChild.classList.remove('walk');j.done=1;return}}
+function place(j){j.g.setAttribute('transform',`translate(${j.x.toFixed(1)} ${j.y.toFixed(1)})`)}
+function tick(ts){const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;
+ JOBS.forEach(j=>{if(j.done)return;if(j.wait>0){j.wait-=dt*1000;if(j.wait<=0)nextStep(j);return}if(!j.pts)return;
+  let d=95*dt;while(d>0&&j.pts){const t=j.pts[j.seg+1];if(!t){if(j.steps[j.si+1]&&j.steps[j.si+1].stay){j.si++;j.g.firstChild.classList.remove('walk');j.done=1;break}nextStep(j);break}const dx=t[0]-j.x,dy=t[1]-j.y,L=Math.hypot(dx,dy);if(L<=d){j.x=t[0];j.y=t[1];j.seg++;d-=L}else{j.x+=dx/L*d;j.y+=dy/L*d;d=0}}
+  place(j)});
+ requestAnimationFrame(tick)}
+if(!RM)requestAnimationFrame(tick);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function visitLoop(k,to,carry,off,pause){const go=route(k,to,off),back=go.slice().reverse();return[{wait:rnd(500,4000)},{path:go,carry},{wait:1600},{path:back,carry:carry==='box'?'box':undefined},{seat:1},{wait:pause||rnd(7000,12000)}]}
+function refreshWalkers(open){if(RM||MEET)return;const want=new Set();let n=0;
+ open.forEach(k=>{want.add(k);if(!JOBS.has(k))job(k,visitLoop(k,'founder',1,(n%3)*16-16),true);n++});
+ const pend=ACTS.filter(a=>a.status==='pending').map(a=>a.agent).filter(k=>ROOM[k]&&k!=='sila');
+ if(pend.length){want.add('sila');if(!JOBS.has('sila'))job('sila',visitLoop('sila',pend[0],1,0,4000),true)}
+ if(!want.has('driver')){want.add('driver');if(!JOBS.has('driver'))job('driver',[{wait:rnd(6000,15000)},{path:route('driver','warehouse',10)},{wait:1500},{path:route('driver','warehouse',10).reverse(),carry:'box'},{seat:1},{wait:rnd(15000,25000)}],true)}
+ JOBS.forEach((j,k)=>{if(!want.has(k))stopJob(k)})}
+function setMeeting(on){if(RM||on===MEET)return;MEET=on;[...JOBS.keys()].forEach(stopJob);
+ if(on)TEAM.filter(t=>!t.f).forEach((t,i)=>job(t.k,[{wait:i*400},{path:toChair(t.k,i)},{stay:1}],false));
+ else render()}
+function toast(k,l){const g=geo(k),e=document.createElementNS(NS,'g');e.setAttribute('transform',`translate(${g.sx} ${g.y+26})`);e.innerHTML=`<g class="toast"><rect x="-82" y="-14" width="164" height="28" rx="8" fill="#ffd84d" stroke="#8a6416"/><text y="5" text-anchor="middle" font-family="Cairo,sans-serif" font-size="14" font-weight="800" fill="#2a1b00">⬆ ترقّى لمستوى ${l}</text></g>`;$('toasts').appendChild(e);setTimeout(()=>e.remove(),5200)}
 
 const arr=v=>Array.isArray(v)?v:[];
 const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0'))d='963'+d.slice(1);else if(d.length===9&&d.startsWith('9'))d='963'+d;return d.length>=11?d:''};
@@ -183,7 +248,7 @@ async function decide(x,dec){if(!REP)return;const ty=kind(x.a),rec={report_id:RE
  catch(e){ACTS=ACTS.filter(y=>!(y.agent===rec.agent&&+y.idx===rec.idx));render();$('runMsg').textContent='ما انحفظ القرار، جرّب كمان مرة.'}}
 function render(){
  const r=REP&&REP.data||{};
- if(!REP){$('when').textContent='لسا ما صار ولا اجتماع. أول اجتماع بيصير الصبح الساعة 8:47.';$('sum').textContent='';$('stats').innerHTML='';$('cal').innerHTML='';$('aps').innerHTML='<p class="empty">ما في شي هلق.</p>';$('apn').textContent='';renderEmp();return}
+ if(!REP){$('when').textContent='لسا ما صار ولا اجتماع. أول اجتماع بيصير الصبح الساعة 8:47.';$('sum').textContent='';$('stats').innerHTML='';$('cal').innerHTML='';$('aps').innerHTML='<p class="empty">ما في شي هلق.</p>';$('apn').textContent='';paintBubbles({},[]);renderEmp();return}
  const t=new Date(REP.created_at);
  $('when').textContent='آخر اجتماع: '+t.toLocaleString('ar-SY',{weekday:'long',day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'});
  $('sum').textContent=r.summary||'';
@@ -204,12 +269,17 @@ function render(){
  $('aps').querySelectorAll('[data-no]').forEach(b=>b.addEventListener('click',()=>decide(list[+b.dataset.no],'rejected')));
  $('aps').querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>copy(list[+b.dataset.copy].a.msg,b)));
  const open=x=>!ACTS.find(y=>y.agent===x.m.k&&+y.idx===x.idx);TEAM.forEach(m=>{const l=$('lamp-'+m.k);if(l)l.setAttribute('fill',(m.s?ACTS.some(y=>y.status==='pending'):list.some(x=>open(x)&&(m.f||x.m.k===m.k)))?'#f08a24':'#1aa36f')});$('apn').textContent=list.filter(open).length?'('+list.filter(open).length+' ناطرين)':'';
+ paintBubbles(A,list.filter(open));
  renderEmp();
 }
+function paintBubbles(A,openL){const n=openL.length,pend=ACTS.some(a=>a.status==='pending');
+ TEAM.forEach(m=>{if(m.f)return bubble(m.k,n?n+' قرار ناطرك':'كل شي ماشي');if(m.s)return bubble(m.k,pend?'عم توزّع موافقاتك…':'ناطرة موافقاتك');
+  const a=A[m.k]||{},t=arr(a.today)[0]||a.say||'';bubble(m.k,t?t:(m.k==='research'?'بيدوّر عالترند…':'ناطر الاجتماع'))});
+ refreshWalkers([...new Set(openL.map(x=>x.m.k))])}
 function renderEmp(){
  document.querySelectorAll('.desk').forEach(g=>g.classList.toggle('sel',g.dataset.k===SEL));
  const m=TEAM.find(t=>t.k===SEL),A=(REP&&REP.data&&REP.data.agents)||{},a=A[SEL]||{};
- const head=`<div class="emp-head"><div class="av" style="background:${m.c}">${esc(m.n[0])}</div><div><h2 style="margin:0">${esc(m.n)}</h2><div class="meta" style="margin:0">${esc(m.r)}</div></div></div>`;
+ const head=`<div class="emp-head"><div class="av" style="background:${m.c}">${esc(m.n[0])}</div><div><h2 style="margin:0">${esc(m.n)}</h2><div class="meta" style="margin:0">${esc(m.r)}${m.f||m.s?'':' · <b style="color:#c99a2e">'+esc(lvTxt(m.k).t)+'</b>'}</div></div></div>`;
  if(m.s){const nm=k=>(TEAM.find(t=>t.k===k)||{}).n||k,st={pending:'عم ينفّذ…',done:'خلص ✓',failed:'ما زبط',manual:'عليك إنت'};
   $('emp').innerHTML=head+`<div class="say">«أنا سيلا. بستلم موافقاتك، بوزّعها عالموظفين، وبخبّرك شو انعمل.»</div>`+(ACTS.length?'<ul class="cal">'+ACTS.map(a=>`<li><b style="white-space:nowrap">${esc(st[a.status]||a.status)}</b><span>${esc(nm(a.agent))}: ${esc(a.title||(a.item&&a.item.title)||'')}${a.decision==='rejected'?' (رفضت)':''}${a.result?'<br><span class="res">'+linkify(a.result)+'</span>':''}</span></li>`).join('')+'</ul>':'<p class="empty">لسا ما وافقت على شي من آخر اجتماع.</p>');return}
  if(m.f){let n=0;TEAM.forEach(t=>n+=arr(A[t.k]&&A[t.k].approve).length);
@@ -228,13 +298,15 @@ function startClaude(){
  $('app').hidden=false;$('run').hidden=false;
  const q="select r.id, r.created_at, r.data, coalesce((select json_agg(json_build_object('agent',a.agent,'idx',a.idx,'decision',a.decision,'status',a.status,'result',a.result,'title',a.item->>'title')) from office_actions a where a.report_id=r.id),'[]'::json) acts from office_reports r order by r.created_at desc limit 1";
  const load=()=>mcp.callTool('Supabase','execute_sql',{project_id:PROJECT,query:q}).then(res=>{const rows=parseSql(res.payload);REP=rows[0]||null;ACTS=REP?arr(REP.acts):[];render();ok('متصل بالمكتب')}).catch(()=>bad('ما قدرت إقرا التقارير هلق'));
- load();$('ref').onclick=load;
+ const lvq="select agent, decision, created_at from office_actions where created_at >= '"+LV_START+"'";
+ const loadLv=()=>mcp.callTool('Supabase','execute_sql',{project_id:PROJECT,query:lvq}).then(res=>{setLv(parseSql(res.payload));renderEmp()}).catch(()=>{});
+ load();loadLv();$('ref').onclick=()=>{load();loadLv()};
  SAVE=async rec=>{const j=JSON.stringify(rec.item).split('$act$').join('');const sql=`insert into public.office_actions (report_id,agent,idx,item,decision,status) values (${+rec.report_id},'${rec.agent.replace(/[^a-z]/g,'')}',${+rec.idx},$act$${j}$act$::jsonb,'${rec.decision==='approved'?'approved':'rejected'}','${rec.status==='pending'?'pending':'manual'}') on conflict do nothing`;
   await mcp.callTool('Supabase','execute_sql',{project_id:PROJECT,query:sql});
   if(rec.status==='pending'){try{await mcp.callTool('Claude Code Remote','fire_trigger',{trigger_id:EXEC})}catch(e){}setTimeout(load,90000);setTimeout(load,180000)}};
  mcp.watchTool('Claude Code Remote','list_triggers',{limit:50},ev=>{
   if(ev.type!=='data')return;const t=arr(ev.result.payload&&ev.result.payload.data).find(x=>x.id===TRIG);if(!t)return;
-  const lr=t.last_run,run=lr&&/RUN|PEND|QUEUE/.test(lr.status||'');
+  const lr=t.last_run,run=lr&&/RUN|PEND|QUEUE/.test(lr.status||'');setMeeting(!!run);
   $('runMsg').textContent=run?'الفريق عم يجتمع هلق… بس يخلصوا بتتحدّث الصفحة.':(t.next_run_at?'الاجتماع الجاي: '+fmtT(t.next_run_at):'');
   if(!run&&$('run').dataset.wait==='1'){$('run').dataset.wait='';load()}
  },{refetchInterval:30000});
@@ -252,7 +324,7 @@ async function webLoad(){
  $('state').textContent='عم يجيب التقرير…';
  try{const t=await token();const r=await fetch(SB.url+'/rest/v1/office_reports?select=id,created_at,data&order=created_at.desc&limit=1',{headers:{apikey:SB.key,Authorization:'Bearer '+t}});
   if(r.status===401||r.status===403)throw Object.assign(new Error('auth'),{code:'auth'});if(!r.ok)throw Object.assign(new Error('net'),{code:'net'});
-  const rows=await r.json();REP=rows[0]||null;ACTS=[];if(REP){const r2=await fetch(SB.url+'/rest/v1/office_actions?select=agent,idx,decision,status,result,item&report_id=eq.'+REP.id,{headers:{apikey:SB.key,Authorization:'Bearer '+t}});if(r2.ok)ACTS=await r2.json()}$('login').hidden=true;$('app').hidden=false;render();ok('متصل · '+new Date().toLocaleTimeString('ar-SY',{hour:'numeric',minute:'2-digit'}))}
+  const rows=await r.json();REP=rows[0]||null;ACTS=[];if(REP){const r2=await fetch(SB.url+'/rest/v1/office_actions?select=agent,idx,decision,status,result,item&report_id=eq.'+REP.id,{headers:{apikey:SB.key,Authorization:'Bearer '+t}});if(r2.ok)ACTS=await r2.json()}try{const r3=await fetch(SB.url+'/rest/v1/office_actions?select=agent,decision,created_at&created_at=gte.'+LV_START,{headers:{apikey:SB.key,Authorization:'Bearer '+t}});if(r3.ok)setLv(await r3.json())}catch(_){}$('login').hidden=true;$('app').hidden=false;render();ok('متصل · '+new Date().toLocaleTimeString('ar-SY',{hour:'numeric',minute:'2-digit'}))}
  catch(e){if(e.code==='auth'){LS.set(RT,null);tok=null;showLogin()}else{bad('ما في إنترنت هلق');if(!LS.get(RT))showLogin()}}
 }
 function startWeb(){
