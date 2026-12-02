@@ -1031,7 +1031,7 @@ function pickItem(it,noOut){const d=S.draft,code=ck(it);if(!d)return;
   if(!noOut&&S.products[code]&&avail(code)<=0)toast('⚠️ '+((S.products[code]||{}).name||code)+' خالصة من المخزون (الرصيد '+f1(avail(code))+')، انضافت للفاتورة');
   const di=dupIdx(d,ik(it),-1);if(di>=0){S.dupAsk={t:'add',it,di,code};S.dupScroll=true;S.picking=false;renderInv();return}
   S.dupAsk=null;addPicked(it)}
-function stockBlock(d,items){if(d.ord||S.stockOK)return false;const bad=[],M=whMap(items,d.wh||'main');for(const w in M){const m=M[w];for(const k in m){if(!(S.products[k]||S.stock[k]))continue;const have=avail(k,w);if(m[k]>have+1e-9){const x=items.find(i=>ck(i)===k)||{};bad.push({code:k,name:(x.name||k)+(S.wh.length>1?' ('+whName(w)+')':''),have,need:m[k]})}}}
+function stockBlock(d,items){return false;if(d.ord||S.stockOK)return false;const bad=[],M=whMap(items,d.wh||'main');for(const w in M){const m=M[w];for(const k in m){if(!(S.products[k]||S.stock[k]))continue;const have=avail(k,w);if(m[k]>have+1e-9){const x=items.find(i=>ck(i)===k)||{};bad.push({code:k,name:(x.name||k)+(S.wh.length>1?' ('+whName(w)+')':''),have,need:m[k]})}}}
   if(bad.length){S.dupAsk={t:'stock',bad};S.dupScroll=true;renderInv();return true}return false}
 function dropLine(i){const d=S.draft,it=d.items[i];if(it&&!nv(it.qty)){d.items.splice(i,1);if(!d.items.length)d.items.push(blankItem())}else if(it){it.code='';it.name=''}}
 function addPicked(it){const d=S.draft,L=d.items,last=L[L.length-1];if(last&&!last.code&&!last.name&&!last.qty)L[L.length-1]=it;else L.push(it);S.picking=false;renderInv();const q=$(`#it-${L.length-1}-qty`);if(q){q.focus();q.scrollIntoView({block:'center'})}}
@@ -1300,7 +1300,7 @@ function autoWs(d,i,force){const it=d&&d.items[i];if(!it||it.wsm)return;if(!forc
   if(Object.keys(ws).length)it.ws=ws;else delete it.ws}
 function wsHTML(d,i){const it=d.items[i];if(!it||S.wh.length<2)return'';const k=ck(it);if(!k||!(S.products[k]||S.stock[k]))return'';const P=wparts(it,d.wh||'main'),b=iw(it,d);
   if(S.wsEdit===i)return`<div class="note" style="display:flex;flex-direction:column;gap:6px"><b>📦 من وين بتطلع الكمية؟</b>${S.wh.map(w=>{const q=nv(P[w.id]),can=Math.max(0,avail(k,w.id)-wsOthers(d,i,k,w.id));return`<label style="display:flex;align-items:center;gap:8px"><span style="flex:1">${esc(w.name)} <small class="muted">(فيه ${f1(can)})</small></span><input type="number" step="any" min="0" inputmode="decimal" style="width:96px" data-i="${i}" data-p="wsq" data-w="${esc(w.id)}" value="${q>0?q:''}"></label>`}).join('')}<div class="grid2"><button class="btn sm" type="button" data-act="ws-auto" data-i="${i}">وزّع لحالك</button><button class="btn sm primary" type="button" data-act="ws-done">تمام</button></div></div>`;
-  const L=Object.entries(P).filter(([w,q])=>q>0);if(L.length<2){const have=Math.max(0,avail(k,b)-wsOthers(d,i,k,b));if(!d.ord&&nv(it.qty)>have+1e-9)return`<span class="small" style="color:var(--debt)">⚠️ <b>${esc(whName(b))}</b> فيه <b class="num">${f1(have)}</b> بس من هالمادة · ما رح ينسحب شي من مستودع تاني إلا إذا بدك</span> <button class="btn sm" type="button" data-act="ws-edit" data-i="${i}">طلّع الباقي من مستودع تاني</button>`;return''}return`<span class="small">📦 بتطلع من: ${L.map(([w,q])=>`<b>${esc(whName(w))}</b> <b class="num">${f1(q)}</b>`).join(' + ')}</span> <button class="btn sm" type="button" data-act="ws-edit" data-i="${i}">تعديل التوزيع</button>`}
+  const L=Object.entries(P).filter(([w,q])=>q>0);if(L.length<2)return'';return`<span class="small">📦 بتطلع من: ${L.map(([w,q])=>`<b>${esc(whName(w))}</b> <b class="num">${f1(q)}</b>`).join(' + ')}</span> <button class="btn sm" type="button" data-act="ws-edit" data-i="${i}">تعديل التوزيع</button>`}
 function normOld(d){const o=d&&d.old;if(o&&Object.values(o).some(v=>typeof v!=='object'))d.old={[d.oldWh||d.wh||'main']:o}}
 const sameQ=(d,k,w)=>(d.items||[]).reduce((a,x)=>a+(ck(x)===k?partQ(x,d,w):0),0);
 function qtyMap(items){const m={};for(const it of items||[]){const k=(it.code||'').trim();if(k)m[k]=(m[k]||0)+nv(it.qty)}return m}
@@ -4574,7 +4574,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261202-1700';
+const BUILD='20261202-1705';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
