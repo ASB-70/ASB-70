@@ -34,3 +34,15 @@ create policy acc_staff_update on public.acc_docs for update to authenticated
   using (public.acc_staff_can_write(path, col)) with check (public.acc_staff_can_write(path, col));
 
 -- لا توجد قاعدة حذف للموظف: الحذف لصاحب الشركة فقط.
+
+-- «👁 مشاهدة فقط» (طُبّق على السيرفر 2026-12-02): يقرأ كل شي، ما بيكتب ولا بيحذف أبداً.
+create or replace function public.acc_is_viewer() returns boolean
+language sql stable security definer set search_path = ''
+as $$ select exists(select 1 from public.acc_docs d
+  where d.path = 'roles/' || lower(coalesce(auth.jwt()->>'email',''))
+    and d.data->>'role' = 'view'
+    and coalesce(auth.jwt()->>'email','') <> '') $$;
+drop policy if exists acc_viewer_select on public.acc_docs;
+create policy acc_viewer_select on public.acc_docs for select to authenticated using (public.acc_is_viewer());
+drop policy if exists orders_viewer_select on public.orders;
+create policy orders_viewer_select on public.orders for select to authenticated using (public.acc_is_viewer());

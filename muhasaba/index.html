@@ -2386,7 +2386,7 @@ async function hdUpload(code,file){if(!EXT||!S.db||!S.db.storage)return false;co
 /* the small copy is always made from the clear photo, whole, never cut */
 async function thumbSync(k,blob){const t=await readPhoto(blob,320);await S.db.doc('pimg/'+imgDocId(k)).set({list:[{c:k,d:t}]});S.img[k]=t;S.imgSrc=S.imgSrc||{};S.imgSrc[k]=3;return t}
 /* one-time repair: every item with a clear photo whose small copy was cut (old square copies) gets a new whole small copy everywhere: app, trip, store, prints, Excel */
-async function thumbFixAll(){if(!EXT||!S.db||!S.db.storage||!isOwner()||S.tfx||(S.settings||{}).thumbFix>=2)return;S.tfx=1;
+async function thumbFixAll(){if(!EXT||!S.db||!S.db.storage||!isOwner()||isView()||S.tfx||(S.settings||{}).thumbFix>=2)return;S.tfx=1;
   try{await loadImgs();const ar=u=>new Promise(r=>{if(!u){r(0);return}const im=new Image();im.onload=()=>r(im.naturalWidth/Math.max(1,im.naturalHeight));im.onerror=()=>r(0);setTimeout(()=>r(0),15000);im.src=u});
     const ks=Object.keys(S.products).filter(k=>S.products[k]&&S.products[k].hi),fx={};let bad=0;
     const run=async()=>{while(ks.length){const k=ks.shift();try{const r=await fetch(hdUrl(k)+'&c=1');if(!r.ok){bad++;continue}const b=await r.blob(),bm=await createImageBitmap(b),ah=bm.width/Math.max(1,bm.height),at=await ar(S.img[k]);
@@ -3991,13 +3991,20 @@ function auditRender(){const f=S.F.alf,L=(S.F.al2||[]).filter(x=>f==='all'||(f==
    ${L.length?`<div class="list">${L.slice(0,300).map(x=>`<div class="row" style="align-items:flex-start"><span class="who"><b>${esc(AL[x.act]||x.act)}${x.what&&x.what!==AL[x.act]?' · '+esc(x.what):''}</b><small><span class="num">${new Date(x.t).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit',hour12:true}).replace(/\s?am$/i,' ص').replace(/\s?pm$/i,' م')}</span><span>${esc(x.dev||'')}</span>${x.who?`<span dir="ltr">${esc(x.who)}</span>`:''}</small><small>${Object.entries(x.info||{}).filter(([k,v])=>v!==''&&v!=null).map(([k,v])=>`<span>${esc(IK[k]||k)}: <b>${fmt(v)}</b></span>`).join('')}</small></span></div>`).join('')}</div>`:'<div class="empty">ما في تعديلات مسجلة بعد.</div>'}
    <button class="btn" type="button" data-act="close">إغلاق</button>`)}
 /* roles: the owner adds a staff e-mail with role «sales»; the database rules (roles.sql) enforce it on the server */
-async function roleLoad(){if(!EXT||!S.db)return;const em=(LS.get('thiqa-email')||'').toLowerCase();if(!em)return;try{const s=await S.db.doc('roles/'+em).get();S.F.role=s.exists&&s.data().role==='sales'?'sales':'owner'}catch(e){}roleApply()}
-function roleApply(){const sales=!isOwner();document.body.classList.toggle('role-sales',sales);if(sales){S.settings={...S.settings,pmode:S.settings.pmode==='num'?'star':S.settings.pmode};S.pshow=false;if(!['sales','cash','customers','detail','settings'].includes(S.view))show('sales')}}
+async function roleLoad(){if(!EXT||!S.db)return;const em=(LS.get('thiqa-email')||'').toLowerCase();if(!em)return;try{const s=await S.db.doc('roles/'+em).get();const rl=s.exists?s.data().role:'';S.F.role=rl==='sales'?'sales':rl==='view'?'view':'owner'}catch(e){}roleApply()}
+/* «👁 مشاهدة فقط»: sees everything like the owner, can change nothing (blocked here and by the database rules) */
+const isView=()=>S.F.role==='view';
+function viewLock(){const d=S.db;if(!d||d._vw)return;d._vw=1;let last=0,tap=0;document.addEventListener('pointerdown',()=>{tap=Date.now()},true);
+  const rej=()=>{if(Date.now()-tap<4000&&Date.now()-last>3000){last=Date.now();toast('👁 هالحساب للمشاهدة فقط، ما بيقدر يعدّل شي')}return Promise.reject(Object.assign(new Error('view-only'),{code:'view'}))};
+  const od=d.doc,oc=d.collection,ot=d.table;d.doc=p=>Object.assign({},od(p),{set:rej,update:rej,delete:rej});d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:rej,doc:p=>Object.assign({},r.doc?r.doc(p):od(c+'/'+p),{set:rej,update:rej,delete:rej})})};
+  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
+  if(!document.getElementById('viewbar')){const b=document.createElement('div');b.id='viewbar';b.textContent='👁 وضع المشاهدة';b.style.cssText='position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:9999;background:#13265C;color:#fff;font:700 12px/1 inherit;padding:7px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none;opacity:.92';document.body.appendChild(b)}}
+function roleApply(){if(isView())viewLock();const sales=!isOwner();document.body.classList.toggle('role-sales',sales);if(sales){S.settings={...S.settings,pmode:S.settings.pmode==='num'?'star':S.settings.pmode};S.pshow=false;if(!['sales','cash','customers','detail','settings'].includes(S.view))show('sales')}}
 async function usersSheet(){openSheet('<h2>👥 المستخدمين والصلاحيات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('roles').get();L=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){}
-  openSheet(`<h2>👥 المستخدمين والصلاحيات</h2><div class="note small" style="line-height:1.9"><b>طريقة إضافة موظف:</b><br>١. من Supabase ← Authentication ← Add user: اكتب إيميل الموظف وكلمة سر.<br>٢. اكتب نفس الإيميل هون واكبس «إضافة».<br>٣. الموظف بيفتح البرنامج وبيدخل بإيميله: بيشوف المبيعات والصندوق والزبائن بس.<br><b>مرة وحدة بس:</b> شغّل ملف <span dir="ltr">roles.sql</span> بـ Supabase ← SQL Editor حتى تنحمى البيانات من السيرفر كمان.</div>
-   ${L.length?`<div class="list">${L.map(u=>`<div class="row"><span class="who"><b dir="ltr" style="text-align:right">${esc(u.id)}</b><small><span class="chip c-zero">${u.role==='sales'?'بيّاع':esc(u.role)}</span>${u.name?`<span>${esc(u.name)}</span>`:''}</small></span><button class="btn sm danger" type="button" data-act="f-user-del" data-id="${esc(u.id)}">${S.armed==='ud'+u.id?'تأكيد':'إزالة'}</button></div>`).join('')}</div>`:'<span class="small muted">ما في موظفين بحسابات بعد.</span>'}
-   <form id="userform" class="card"><b>إضافة موظف</b><div class="grid2"><div class="field"><label for="us-e">الإيميل</label><input id="us-e" type="email" dir="ltr" required></div><div class="field"><label for="us-n">الاسم</label><input id="us-n"></div></div>
-    <div class="field"><label>الصلاحية</label><div class="seg"><button type="button" aria-pressed="true">بيّاع: فواتير وقبض فقط</button></div></div><button class="btn primary" type="submit">إضافة</button></form>
+  openSheet(`<h2>👥 المستخدمين والصلاحيات</h2><div class="note small" style="line-height:1.9"><b>طريقة إضافة موظف:</b><br>١. من Supabase ← Authentication ← Add user: اكتب إيميل الموظف وكلمة سر.<br>٢. اكتب نفس الإيميل هون واكبس «إضافة».<br>٣. بيفتح البرنامج وبيدخل بإيميله. «بيّاع» بيشوف المبيعات والصندوق والزبائن بس، و«👁 مشاهدة فقط» بيشوف كل شي متلك وما بيقدر يغيّر ولا شي (محمي من السيرفر كمان).<br><b>مرة وحدة بس:</b> شغّل ملف <span dir="ltr">roles.sql</span> بـ Supabase ← SQL Editor حتى تنحمى البيانات من السيرفر كمان.</div>
+   ${L.length?`<div class="list">${L.map(u=>`<div class="row"><span class="who"><b dir="ltr" style="text-align:right">${esc(u.id)}</b><small><span class="chip c-zero">${u.role==='sales'?'بيّاع':u.role==='view'?'👁 مشاهدة فقط':esc(u.role)}</span>${u.name?`<span>${esc(u.name)}</span>`:''}</small></span><button class="btn sm danger" type="button" data-act="f-user-del" data-id="${esc(u.id)}">${S.armed==='ud'+u.id?'تأكيد':'إزالة'}</button></div>`).join('')}</div>`:'<span class="small muted">ما في موظفين بحسابات بعد.</span>'}
+   <form id="userform" class="card"><b>إضافة مستخدم</b><div class="grid2"><div class="field"><label for="us-e">الإيميل</label><input id="us-e" type="email" dir="ltr" required></div><div class="field"><label for="us-n">الاسم</label><input id="us-n"></div></div>
+    <div class="field"><label>الصلاحية</label><div class="seg"><button type="button" data-act="f-urole" data-v="sales" aria-pressed="${(S.F.urole||'sales')==='sales'}">بيّاع: فواتير وقبض فقط</button><button type="button" data-act="f-urole" data-v="view" aria-pressed="${S.F.urole==='view'}">👁 مشاهدة فقط: بيشوف كل شي وما بيعدّل</button></div></div><button class="btn primary" type="submit">إضافة</button></form>
    <button class="btn" type="button" data-act="close">إغلاق</button>`)}
 
 /* =====================================================================
@@ -4005,6 +4012,7 @@ async function usersSheet(){openSheet('<h2>👥 المستخدمين والصل�
    ===================================================================== */
 function fguard(fn){return guard(async()=>{try{await fn()}catch(e){console.error(e);throw e}})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]');if(!b)return;const a=b.dataset.act,D=b.dataset;
+  if(a==='f-urole'){S.F.urole=D.v==='view'?'view':'sales';b.parentNode.querySelectorAll('[data-act="f-urole"]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));return}
   if(a==='f-why-q'){const i=$('#why-t');if(i)i.value=D.v;return}
   if(a==='f-exp-new'){if(!lockGuard(today()))return;expNew();return}
   if(a==='f-ef'){const f=S.F.ef;if(!f)return;const st=$('#sheet').scrollTop;f[D.k]=D.v;expRender();$('#sheet').scrollTop=st;return}
@@ -4184,7 +4192,7 @@ document.addEventListener('submit',e=>{const f=e.target,id=f.id;if(!['whyform','
     fguard(async()=>{const L=FM().assets||[];await finSave({assets:aid?L.map(y=>y.id===aid?{...y,...x}:y):[...L,x]});if(pay)await cashAdd(today(),{id:newId(),t:new Date().toISOString(),dir:'out',cur:'usd',a:x.cost,n:'شراء أصل: '+x.name,asset:x.id});audit('asset',aid?'تعديل أصل':'أصل جديد',{name:x.name,a:x.cost});closeSheet();refresh();toast('انحفظ الأصل')})}
   if(id==='unlockform'){(async()=>{if(await pinCheck($('#ul-pin').value))doUnlock();else toast('الرمز غير صحيح')})()}
   if(id==='userform'){const em=$('#us-e').value.trim().toLowerCase(),nm=$('#us-n').value.trim();if(!/^[^@\s]+@[^@\s]+$/.test(em)){toast('اكتب إيميل صحيح');return}if(em===(LS.get('thiqa-email')||'').toLowerCase()){toast('هذا إيميلك أنت');return}
-    fguard(async()=>{await S.db.doc('roles/'+em).set({role:'sales',name:nm,at:new Date().toISOString()});audit('role','إضافة مستخدم بيّاع',{email:em,name:nm});usersSheet();toast('انضاف '+em+' كبيّاع')})}
+    const rl=S.F.urole==='view'?'view':'sales';fguard(async()=>{await S.db.doc('roles/'+em).set({role:rl,name:nm,at:new Date().toISOString()});audit('role',rl==='view'?'إضافة مستخدم مشاهدة فقط':'إضافة مستخدم بيّاع',{email:em,name:nm});usersSheet();toast('انضاف '+em+(rl==='view'?' بصلاحية مشاهدة فقط':' كبيّاع'))})}
 },true);
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset)return;
   if(t.dataset.ef&&S.F.ef){S.F.ef[t.dataset.ef]=t.value;expHint();return}
@@ -4504,7 +4512,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261201-2359';
+const BUILD='20261202-0037';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
