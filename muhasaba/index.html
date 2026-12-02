@@ -106,7 +106,7 @@ nav button{border:0;background:none;padding:7px 0;border-radius:10px;color:var(-
 nav button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button[aria-current=page]{color:var(--brand);font-weight:600;background:var(--sunk)}
 nav .badge{position:absolute;top:2px;inset-inline-start:calc(50% + 6px);background:var(--debt);color:var(--surface);border-radius:99px;font-size:10.5px;min-width:17px;padding:0 4px;font-weight:700}
-.role-sales nav button:not([data-view=sales]):not([data-view=cash]):not([data-view=customers]):not([data-view=stock]){display:none}.role-sales [data-view=settings],.role-sales #stseg,.role-sales [data-act=cash-rate],.role-sales [data-act=cash-fx],.role-sales [data-act=sham-list],.role-sales [data-act=f-wd-log],.role-sales [data-act=fx-oldnew]{display:none!important}.role-sales nav .in{grid-template-columns:repeat(4,1fr)}.role-sales [data-act=pshow],.role-sales [data-act=pk-open],.role-sales #cquick .qb.out,.role-sales [data-act=cash-new][data-dir=wd]{display:none!important}
+.role-sales nav button:not([data-view=sales]):not([data-view=cash]):not([data-view=customers]):not([data-view=stock]){display:none}.role-sales [data-view=settings],.role-sales #stseg,.role-sales [data-act=cash-rate],.role-sales [data-act=cash-fx],.role-sales [data-act=sham-list],.role-sales [data-act=f-wd-log],.role-sales [data-act=fx-oldnew]{display:none!important}.role-sales nav .in{grid-template-columns:repeat(4,1fr)}.role-sales [data-act=pshow],.role-sales label:has(.trip-px),.role-sales label:has(.trip-pdp),.role-sales label:has(.trip-dp),.role-sales label:has(#trip-od),.role-sales label:has(.tp-photo),.role-sales [data-act=f-crop],.role-sales [data-act=f-crop-back],.role-sales .imgfind,.role-sales [data-act=f-pimg-save],.role-sales [data-act=f-pimg-share],.role-sales [data-act=pk-open],.role-sales #cquick .qb.out,.role-sales [data-act=cash-new][data-dir=wd]{display:none!important}
 .selbar{position:sticky;top:6px;z-index:4;display:grid;grid-template-columns:auto 1fr auto auto;gap:6px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px}.selbox{width:22px;height:22px;border:2px solid var(--line);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:14px;font-weight:700}.selbox.on{background:var(--brand);border-color:var(--brand);color:var(--surface)}
 .fab{position:fixed;bottom:calc(74px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));z-index:6;border-radius:99px;box-shadow:0 6px 18px rgba(0,0,0,.25);padding:12px 18px}
 .scrim{position:fixed;inset:0;background:rgba(5,10,25,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
@@ -1870,7 +1870,9 @@ function tripCustPick(){S.tpq='';openSheet(`<h2>🧳 جولة بيع · مين �
   <button class="btn" type="button" data-act="close">إلغاء</button>`);tripCustList()}
 function tripCustList(){const box=$('#trip-cl');if(!box)return;const q=nrm2(S.tpq||'');const L=S.customers.filter(c=>!c.walkin&&(!q||nrm2((c.name||'')+' '+(c.city||'')+' '+(c.phone||'')).includes(q))).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar')).slice(0,40);
   box.innerHTML=L.map(c=>`<button class="row" type="button" data-act="f-trip-c" data-cid="${esc(c.id)}"><span class="who"><b>${esc(c.name)}</b><small>${esc(c.city||'')}</small></span></button>`).join('')||'<div class="empty">ما في زبون بهالاسم. أضفه من «زبون جديد».</div>'}
-const tripPx=p=>effP(p,'price')||effP(p,'pt')||effP(p,'p2')||0;
+const tripPx=p=>S.F&&S.F.role==='sales'?((S.trip&&S.trip.tier==='pt')?(effP(p,'pt')||effP(p,'price')):(effP(p,'price')||effP(p,'pt')))||0:effP(p,'price')||effP(p,'pt')||effP(p,'p2')||0;
+/* seller: switch the whole order between نصف جملة and مفرق; every price is re-set from the price list */
+function tripTier(t){const T=S.trip;if(!T)return;T.tier=t==='pt'?'pt':'';for(const k in T.items){const it=T.items[k],p=S.products[k]||{};delete it.dp;delete it.lp;it.price=tripPx(p)}T.od=0;tripSave();tripRender()}
 const tripUnits=(k,it)=>{const p=S.products[k]||{},pk=nv(p.pack),q=nv(it.qty);return pk>0?`${f1(q/pk)} طرد = ${f1(q)} ${p.unit||'قطعة'}`:`${f1(q)} ${p.unit||'قطعة'}`};
 /* secret stock hint: coloured dot only (no numbers), orange border + short vibration when the order is more than the stock */
 /* vibration through the Android app (works on silent); falls back to the browser */
@@ -1895,6 +1897,7 @@ function tripCustCard(){const T=S.trip,c=cust(T.cid);if(!c)return'';const H=S.th
    <button class="btn sm" type="button" data-act="f-trip-day" style="width:100%">📋 ملخّص جولة اليوم</button></div>`}
 async function tripPay(){const c=cust(S.trip.cid),a=nv($('#tp-a').value),cur=$('#tp-c').value,rate=nv($('#tp-r').value);if(!c||!(a>0)){toast('اكتب المبلغ');return}if(cur==='syp'&&!(rate>0)){toast('اكتب سعر الصرف');return}
   const usd=cur==='syp'?r2(a/rate):r2(a),n='قبض بجولة بيع'+(cur==='syp'?' · '+sy(a)+' على سعر '+rate:'');
+  if(isSeller()){await pendAdd({cid:c.id,cname:c.name,day:today(),cur,raw:a,usd,via:'cash',n});S.tpay=false;toast('✓ انبعتت الدفعة للمدير للتأكيد');tripRender();return}
   await addLedgerTx(c.id,{id:newId(),k:'pay',a:usd,d:today(),ref:'',n});audit('trip-pay','دفعة بجولة بيع من '+c.name,{c:c.name,a:usd});
   let D={};try{D=JSON.parse(LS.get('thiqa-tripday')||'{}')}catch(e){}if(D.d!==today())D={d:today(),pays:[]};D.pays.push({cname:c.name,a:usd,raw:cur==='syp'?sy(a):money(a)});LS.set('thiqa-tripday',JSON.stringify(D));
   S.tpay=false;toast('انسجلت دفعة '+money(usd)+' على حساب '+c.name);tripRender()}
@@ -1937,8 +1940,8 @@ function tripOpen(){const T=S.trip,c=cust(T.cid);if(!c){S.trip=null;tripSave();r
   tripRender();try{loadImgs().then(()=>{if(S.trip)tripRender()},()=>{})}catch(e){}tripHD();tripHist(T.cid);
   const sh=$('#sheet');if(sh){if(T.y)setTimeout(()=>{sh.scrollTop=T.y},60);let tm=0;sh.onscroll=()=>{if(!S.trip||S.trip.view!=='browse'||!$('#trip'))return;clearTimeout(tm);tm=setTimeout(()=>{if(S.trip){S.trip.y=sh.scrollTop;tripSave()}},300)}}}
 function tripRender(){const T=S.trip;if(!T||!$('#trip'))return;const tt=tripTotals();
-  $('#trip-bar').innerHTML=T.view==='browse'?`<div class="grid2"><button class="btn" type="button" data-act="f-trip-pause">⏸ إيقاف مؤقت</button><button class="btn primary" type="button" data-act="f-trip-review" style="background:#1E7A3F" ${tt.n?'':'disabled'}>🛒 ${tt.n} مادة · ${f1(tt.ctn)} طرد · <span class="num">${money(tt.tot)}</span></button></div>`:
-    `<div class="grid2"><button class="btn" type="button" data-act="f-trip-back">→ رجوع للبضاعة</button><button class="btn primary" type="button" data-act="f-trip-save" ${tt.n?'':'disabled'}>💾 حفظ كمسودة طلبية</button></div>`;
+  $('#trip-bar').innerHTML=T.view==='browse'?`${isSeller()?`<div class="seg" style="margin-bottom:8px"><button type="button" data-act="f-trip-tier" data-v="" aria-pressed="${T.tier!=='pt'}">نصف جملة</button><button type="button" data-act="f-trip-tier" data-v="pt" aria-pressed="${T.tier==='pt'}">مفرق</button></div>`:''}<div class="grid2"><button class="btn" type="button" data-act="f-trip-pause">⏸ إيقاف مؤقت</button><button class="btn primary" type="button" data-act="f-trip-review" style="background:#1E7A3F" ${tt.n?'':'disabled'}>🛒 ${tt.n} مادة · ${f1(tt.ctn)} طرد · <span class="num">${money(tt.tot)}</span></button></div>`:
+    `${isSeller()?`<div class="seg" style="margin-bottom:8px"><button type="button" data-act="f-trip-tier" data-v="" aria-pressed="${T.tier!=='pt'}">نصف جملة</button><button type="button" data-act="f-trip-tier" data-v="pt" aria-pressed="${T.tier==='pt'}">مفرق</button></div>`:''}<div class="grid2"><button class="btn" type="button" data-act="f-trip-back">→ رجوع للبضاعة</button><button class="btn primary" type="button" data-act="f-trip-save" ${tt.n?'':'disabled'}>💾 حفظ كمسودة طلبية</button></div>`;
   if(T.view==='review'){$('#trip-tabs').innerHTML='<b>مراجعة الطلبية</b>';
     const L=Object.entries(T.items).filter(([k,it])=>nv(it.qty)>0),Q=tripQuote();
     $('#trip-body').innerHTML=`<div class="list">${L.map(([k,it])=>{const p=S.products[k]||{};return `<div class="row" style="gap:8px;align-items:flex-start">${tripImg(k)?`<img src="${tripImg(k)}" alt="" width="56" height="56" style="border-radius:8px;object-fit:cover;flex:none">`:''}<span class="who"><b>${esc(p.name||k)}</b><small><span class="num">${esc(k)}</span><span>${tripUnits(k,it)}</span><span>× <span class="num">${pr(nv(it.price))}</span>${nv(it.dp)>0?` <span class="t-debt">(بدل ${pr(nv(it.lp))} حسم ${f1(nv(it.dp))}%)</span>`:''}</span></small>
@@ -2133,10 +2136,10 @@ function tripRefreshCard(k){const T=S.trip,it=T.items[k],p=S.products[k]||{},u=d
   document.querySelectorAll('.tdot').forEach(dot=>{if(dot.dataset.code===k){const lv=tripLevel(k,q);if(lv)dot.style.background=TDOT[lv]}});const tl=[...document.querySelectorAll('.ttile')].find(x=>x.dataset.code===k);if(tl&&S.products[k])tl.outerHTML=tripTile(k,S.products[k]);
   const av=tripAv(k),over=av!==null&&q>av;if(over&&!S.tover?.[k])buzz();S.tover=S.tover||{};S.tover[k]=over;
   const tt=tripTotals(),bb=$('#trip-bar [data-act=f-trip-review]');if(bb){bb.disabled=!tt.n;bb.innerHTML=`🛒 ${tt.n} مادة · ${f1(tt.ctn)} طرد · <span class="num">${money(tt.tot)}</span>`}}
-async function tripSaveOrder(){const T=S.trip,c=cust(T&&T.cid);if(!T||!c)return;const L=Object.entries(T.items).filter(([k,it])=>nv(it.qty)>0);if(!L.length){toast('ما في مواد بالطلبية');return}
+async function tripSaveOrder(){const T=S.trip,c=cust(T&&T.cid);if(!T||!c)return;if(isSeller()){T.od=0;for(const k in T.items){const it=T.items[k];delete it.dp;delete it.lp;it.price=tripPx(S.products[k]||{})}}const L=Object.entries(T.items).filter(([k,it])=>nv(it.qty)>0);if(!L.length){toast('ما في مواد بالطلبية');return}
   const items=L.map(([k,it])=>{const p=S.products[k]||{};return{code:k,name:p.name||k,pack:nv(p.pack),qty:nv(it.qty),unit:p.unit||'قطعة',price:nv(it.price),...(nv(it.dp)>0&&nv(it.lp)>0?{dp:nv(it.dp),lp:nv(it.lp)}:{})}});
-  const id=newId(),no=String(await gMax()+1),o={id,no,cid:c.id,cname:c.name,at:new Date().toISOString(),due:'',note:((T.note||'').trim()+' (جولة بيع)').trim(),st:'w',draft:{items,dest:c.city||'',phone:c.phone||'',shipper:'',shipFee:'',pay:'آجل',wh:(S.wh.length>1?'':'main'),disc:Math.min(100,Math.max(0,nv(T.od)))}};
-  await ordSave([...(S.orders||[]),o]);audit('trip-order','طلبية جولة بيع رقم '+no,{no,c:c.name,total:tripQuote().tot});S.trip=null;tripSave();closeSheet();toast('حُفظت الطلبية رقم '+no+' لـ'+c.name+' بدفتر الطلبات');S.stab='ord';S.ost='w';show('sales')}
+  const id=newId(),no=String(await gMax()+1),o={id,no,cid:c.id,cname:c.name,at:new Date().toISOString(),due:'',note:((T.note||'').trim()+' (جولة بيع'+(isSeller()?(T.tier==='pt'?' · مفرق':' · نصف جملة'):'')+')').trim(),st:'w',...(isSeller()?{by:LS.get('thiqa-email')||'',byName:S.F.rname||''}:{}),draft:{items,dest:c.city||'',phone:c.phone||'',shipper:'',shipFee:'',pay:'آجل',wh:(S.wh.length>1?'':'main'),disc:Math.min(100,Math.max(0,nv(T.od)))}};
+  await ordSave([...(S.orders||[]),o]);audit('trip-order','طلبية جولة بيع رقم '+no,{no,c:c.name,total:tripQuote().tot});S.trip=null;tripSave();closeSheet();toast(isSeller()?'✓ انبعتت الطلبية رقم '+no+' للمدير للتأكيد':'حُفظت الطلبية رقم '+no+' لـ'+c.name+' بدفتر الطلبات');S.stab='ord';S.ost='w';show('sales')}
 function tripZoom(k){const L=S.tripList&&S.tripList.includes(k)?S.tripList:[k];let ix=L.indexOf(k);let ov=document.getElementById('tripzoom');if(ov)ov.remove();
   ov=document.createElement('div');ov.id='tripzoom';ov.setAttribute('role','dialog');ov.style.cssText='position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column;touch-action:none;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)';
   let sc=1,tx=0,ty=0,img,cap;const apply=()=>{if(img)img.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`};
@@ -2154,6 +2157,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t||!S.trip&&t.id!=='t
   if(t.id==='trip-cq'){S.tpq=t.value;tripCustList();return}
   if(t.id==='trip-q'){S.trip.q=t.value;tripRender();return}
   if(t.id==='trip-note'){S.trip.note=t.value;tripSave();return}
+  if(isSeller()&&(t.id==='trip-od'||t.classList.contains('trip-dp')||t.classList.contains('trip-pdp')||t.classList.contains('trip-px'))){t.value='';return}
   if(t.id==='trip-od'||t.classList.contains('trip-dp')){if(t.id==='trip-od')S.trip.od=nv(t.value);else{const it=S.trip.items[t.dataset.code];if(it)dpApply(it,t.value)}tripSave();clearTimeout(S.tdpT);S.tdpT=setTimeout(()=>{const y=$('#sheet').scrollTop,f=t.id||('dp:'+t.dataset.code);tripRender();$('#sheet').scrollTop=y;const el=f.startsWith('dp:')?[...document.querySelectorAll('.trip-dp')].find(x=>x.dataset.code===f.slice(3)):$('#'+f);if(el){el.focus();try{const v=el.value;el.value='';el.value=v}catch(e){}}},700);return}
   if(t.classList.contains('trip-ctn')){const k=t.dataset.code,p=S.products[k]||{},pk=nv(p.pack),pc=!(pk>0)||(S.trip.mode||{})[k]==='pc',v=nv(t.value);tripSetQty(k,pc?v:v*pk);tripRefreshCard(k);return}
   if(t.classList.contains('trip-pdp')){const k=t.dataset.code,p=S.products[k]||{};let it=S.trip.items[k];if(!it)it=S.trip.items[k]={qty:0,price:tripPx(p)};dpApply(it,t.value);tripSave();tripRefreshCard(k);const a=document.getElementById('tpp-'+k),b=document.getElementById('tpd-'+k),c=document.getElementById('tu-'+k);if(a)a.textContent=pr(nv(it.price));if(b)b.innerHTML=tripDpTxt(k);if(c&&nv(it.qty)>0)c.innerHTML=tripUnits(k,it)+' · <b class="num">'+money(r2(nv(it.qty)*nv(it.price)))+'</b>';return}
@@ -2663,7 +2667,8 @@ async function ordReconcile(only){const P=(S.orders||[]).filter(o=>o.st!=='d'&&o
     if(hit){await ordPatch(o.id,{st:'d',doneAt:o.doneAt||hit.d||today()});moved++}
     else{await ordPatch(o.id,{invNo:null,invId:null});cleared++}}
   return{moved,cleared}}
-function renderSales(){if(S.orders&&S.db&&S.orders.some(o=>!numOf(o.no)))setTimeout(ordNoBackfill,0);if(!S.ordRec&&S.orders&&S.orders.some(o=>o.st!=='d'&&o.invNo)&&S.db){S.ordRec=true;ordReconcile().then(r=>{if(r.moved||r.cleared){toast((r.moved?r.moved+' مسودة فاتورتها موجودة بالذمة انتقلت لـ«المسلّمة»':'')+(r.moved&&r.cleared?' · ':'')+(r.cleared?r.cleared+' مسودة فاتورتها مش موجودة رجعت عادية':''));if(S.view==='sales'&&$('#scrim').hidden)renderSales()}}).catch(()=>{S.ordRec=false})}const el=$('#v-sales'),R=S.rep;if(!el)return;const L=R.inv?invFilt(R.sq):[];
+function renderSales(){renderSales0();if(isSeller()){const el=$('#v-sales');if(el&&!el.querySelector('.selltrip')){const b=document.createElement('button');b.className='btn primary selltrip';b.type='button';b.dataset.act='f-trip';b.style.cssText='width:100%;padding:16px;font-size:18px;margin-bottom:10px';b.textContent='🧳 جولة بيع (عرض البضاعة وتسجيل الطلب)';el.prepend(b)}}}
+function renderSales0(){if(S.orders&&S.db&&S.orders.some(o=>!numOf(o.no)))setTimeout(ordNoBackfill,0);if(!S.ordRec&&S.orders&&S.orders.some(o=>o.st!=='d'&&o.invNo)&&S.db){S.ordRec=true;ordReconcile().then(r=>{if(r.moved||r.cleared){toast((r.moved?r.moved+' مسودة فاتورتها موجودة بالذمة انتقلت لـ«المسلّمة»':'')+(r.moved&&r.cleared?' · ':'')+(r.cleared?r.cleared+' مسودة فاتورتها مش موجودة رجعت عادية':''));if(S.view==='sales'&&$('#scrim').hidden)renderSales()}}).catch(()=>{S.ordRec=false})}const el=$('#v-sales'),R=S.rep;if(!el)return;const L=R.inv?invFilt(R.sq):[];
   const seg=`<div class="seg"><button type="button" data-act="stab" data-v="ord" aria-pressed="${S.stab==='ord'}">دفتر الطلبات${(S.F.web||[]).length?' 🌐'+S.F.web.length:''}</button><button type="button" data-act="stab" data-v="reg" aria-pressed="${!['ord','ship','an'].includes(S.stab)}">الفواتير</button><button type="button" data-act="stab" data-v="ship" aria-pressed="${S.stab==='ship'}">🚚 الشحنات</button>${isOwner()?`<button type="button" data-act="stab" data-v="an" aria-pressed="${S.stab==='an'}">📊 التحليل</button>`:''}</div>`;
   if(S.stab==='ord'){if(Date.now()-(S.F.wt||0)>60000){S.F.wt=Date.now();webLoad()}el.innerHTML=seg+webBanner()+ordHTML();return}
   if(S.stab==='ship'){el.innerHTML=seg+shipHTML();return}
@@ -4025,7 +4030,7 @@ function viewLock(){const d=S.db;if(!d||d._vw)return;d._vw=1;let last=0,tap=0;do
   d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
   try{paintSync()}catch(e){}}
 /* «بيّاع» (e.g. محمد سيف الاسلام): writes only drafts, cash entries and payments waiting for the owner; everything else is refused here and by the database */
-function sellLock(){const d=S.db;if(!d||d._sl)return;d._sl=1;let last=0;const okP=p=>/^(pend|audit)\//.test(p)||p==='meta/orders';
+function sellLock(){const d=S.db;if(!d||d._sl)return;d._sl=1;let last=0;const okP=p=>/^(pend|audit|customers|ledgers)\//.test(p)||p==='meta/orders';
   const rej=()=>{if(Date.now()-last>3000){last=Date.now();toast('🔒 ما عندك صلاحية لهالشي')}return Promise.reject(Object.assign(new Error('no-perm'),{code:'perm'}))};
   const od=d.doc,oc=d.collection,ot=d.table,wrap=(p,r)=>okP(p)?r:Object.assign({},r,{set:rej,update:rej,delete:rej});
   d.doc=p=>wrap(p,od(p));d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:okP(c+'/x')?r.add:rej,doc:p=>{const id=p||newId();return wrap(c+'/'+id,r.doc?r.doc(id):od(c+'/'+id))}})};
@@ -4121,6 +4126,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]
   if(a==='f-lbl-mig'){fguard(lblMigrate);return}
   if(a==='f-buzz-test'){const hasB=window.Android&&typeof window.Android.vibrate==='function';const ok=buzz();toast(!window.Android?'هالتجربة بتشتغل بتطبيق الأندرويد':!hasB?'تطبيق الأندرويد عندك قديم. نزّل الجديد من الرابط وثبّته فوق القديم':ok?'إذا هزّ الموبايل هلق، يعني الهزّة شغّالة ✅':'الموبايل ما سمح بالهزّة. شوف إعدادات الاهتزاز بالموبايل');return}
   if(a==='f-trip'){tripStart(D.cid||'');return}
+  if(a==='f-trip-tier'){if(isSeller())tripTier(D.v);return}
   if(a==='f-trip-c'){S.trip={cid:D.cid,items:{},mode:{},dep:null,cat:'',q:'',safe:true,view:'browse',note:''};tripSave();tripOpen();return}
   if(a==='f-trip-new'){const nm=($('#trip-nn').value||'').trim();if(!nm){toast('اكتب اسم الزبون');return}fguard(async()=>{await custCreate({name:nm,phone:$('#trip-np').value,city:($('#trip-nc').value||'').trim()});const c=S.customers.find(x=>x.name===wkKey(nm))||S.customers.find(x=>x.name===nm);if(!c){toast('تعذّر إضافة الزبون');return}S.trip={cid:c.id,items:{},mode:{},dep:null,cat:'',q:'',safe:true,view:'browse',note:''};tripSave();tripOpen()});return}
   if(a==='f-trip-dep'){S.trip.dep=/^\d+$/.test(D.d)?+D.d:D.d;S.trip.cat='';tripRender();$('#sheet').scrollTop=0;return}
@@ -4574,7 +4580,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261202-1705';
+const BUILD='20261202-2044';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
