@@ -29,8 +29,8 @@ h2{font-size:20px;margin:0 0 10px}
 .walk .l1{animation:st .36s ease-in-out infinite alternate}.walk .l2{animation:st .36s ease-in-out infinite alternate-reverse}.walk .bd{animation:bob .36s ease-in-out infinite alternate}
 @keyframes st{from{transform:translateY(-3px)}to{transform:translateY(1px)}}@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-1.5px)}}
 .toast{animation:pop 5s ease forwards}@keyframes pop{0%{opacity:0;transform:translateY(8px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.walk .l1,.walk .l2,.walk .bd,.toast{animation:none}}.desk:focus-visible .tag,.desk.sel .tag{stroke:#2bff88;stroke-width:3}
-.scene{background:#0b0f14;border-color:#3a2f12}
+@media (prefers-reduced-motion:reduce){.walk .l1,.walk .l2,.walk .bd,.toast{animation:none}}.desk:focus-visible .tag,.desk.sel .tag{stroke:#1f5fbf;stroke-width:3}
+.scene{background:#f3f5f8}
 @media (prefers-reduced-motion:no-preference){.tick{animation:tk 28s linear infinite}@keyframes tk{from{transform:translateX(-100%)}to{transform:translateX(900px)}}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}
 .meta{font-size:14px;color:var(--mut);margin:0 0 8px}
@@ -98,44 +98,22 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset
 
  <div id="app" hidden>
  <div class="scene">
-  <svg viewBox="0 0 900 980" role="group" aria-label="المكتب: اكبس على أي موظف">
+  <svg viewBox="0 0 900 960" role="group" aria-label="المكتب: اكبس على أي موظف">
    <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07111f"/><stop offset="1" stop-color="#1c3557"/></linearGradient>
     <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc8f"/><stop offset=".5" stop-color="#c99a2e"/><stop offset="1" stop-color="#8a6416"/></linearGradient>
-    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a3a1d"/><stop offset="1" stop-color="#4a200e"/></linearGradient>
-    <pattern id="carpet" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#1c1a1f"/><path d="M20 4 36 20 20 36 4 20z" fill="none" stroke="#2a2630" stroke-width="2"/><circle cx="20" cy="20" r="1.6" fill="#3a3340"/></pattern>
-    <pattern id="win" width="10" height="12" patternUnits="userSpaceOnUse"><rect width="10" height="12" fill="none"/><rect x="2" y="2" width="3" height="4" fill="#f5d27a" opacity=".75"/><rect x="6" y="7" width="2.5" height="3" fill="#f5d27a" opacity=".35"/></pattern>
-    <g id="dk"><ellipse cx="0" cy="68" rx="104" ry="12" fill="#000" opacity=".45"/><rect x="-96" y="10" width="192" height="58" rx="8" fill="url(#wood)"/><rect x="-96" y="10" width="192" height="6" rx="3" fill="url(#gold)"/>
-     <rect x="-56" y="-30" width="54" height="38" rx="3" fill="#0b0f14"/><rect x="-52" y="-26" width="46" height="30" fill="#06210f"/><polyline points="-50,-6 -42,-12 -34,-9 -26,-18 -18,-14 -9,-22" fill="none" stroke="#2bff88" stroke-width="2"/>
-     <rect x="2" y="-30" width="54" height="38" rx="3" fill="#0b0f14"/><rect x="6" y="-26" width="46" height="30" fill="#06210f"/><g fill="#2bff88"><rect x="10" y="-10" width="5" height="10"/><rect x="18" y="-16" width="5" height="16"/><rect x="26" y="-8" width="5" height="8"/><rect x="34" y="-20" width="5" height="20"/><rect x="42" y="-13" width="5" height="13"/></g>
-     <g transform="translate(76 4)"><rect x="-3" y="0" width="6" height="12" fill="url(#gold)"/><rect x="-10" y="10" width="20" height="4" rx="2" fill="url(#gold)"/><path d="M-16 0h32l-6-12h-20z" fill="#1e7a46" stroke="#0f4a29"/></g></g>
-    <pattern id="plank" width="60" height="18" patternUnits="userSpaceOnUse"><rect width="60" height="18" fill="#6b4226"/><rect width="60" height="17" fill="#7d4f2d"/><path d="M38 0v17" stroke="#5c381f"/></pattern>
-    <g id="chair"><rect x="-14" y="-14" width="28" height="28" rx="8" fill="#141214" stroke="#2c282c" stroke-width="2"/></g>
+    <linearGradient id="wallg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f8fa"/><stop offset="1" stop-color="#e6e9ee"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef6fb"/><stop offset=".55" stop-color="#dfeef7"/><stop offset="1" stop-color="#f6fbfe"/></linearGradient>
+    <linearGradient id="floorg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ead8bd"/><stop offset="1" stop-color="#e2cba9"/></linearGradient>
+    <filter id="cardsh" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#3b4a63" flood-opacity=".22"/></filter>
    </defs>
-   <rect width="900" height="980" fill="url(#carpet)"/>
-   <rect width="900" height="112" fill="url(#sky)"/>
-   <g fill="#0d1a2c"><rect x="10" y="40" width="60" height="72"/><rect x="80" y="20" width="44" height="92"/><rect x="134" y="55" width="70" height="57"/><rect x="214" y="10" width="38" height="102"/><rect x="262" y="48" width="80" height="64"/><rect x="560" y="30" width="56" height="82"/><rect x="626" y="58" width="74" height="54"/><rect x="710" y="14" width="40" height="98"/><rect x="760" y="44" width="62" height="68"/><rect x="832" y="26" width="58" height="86"/></g>
-   <g fill="url(#win)"><rect x="10" y="40" width="60" height="72"/><rect x="80" y="20" width="44" height="92"/><rect x="134" y="55" width="70" height="57"/><rect x="214" y="10" width="38" height="102"/><rect x="262" y="48" width="80" height="64"/><rect x="560" y="30" width="56" height="82"/><rect x="626" y="58" width="74" height="54"/><rect x="710" y="14" width="40" height="98"/><rect x="760" y="44" width="62" height="68"/><rect x="832" y="26" width="58" height="86"/></g>
-   <g stroke="url(#gold)" stroke-width="4"><path d="M0 110H900"/><path d="M180 0v110M360 0v110M540 0v110M720 0v110"/></g>
-   <rect x="352" y="24" width="196" height="58" rx="6" fill="#0b0f14" stroke="url(#gold)" stroke-width="3"/>
-   <text x="450" y="62" text-anchor="middle" font-family="Cairo,sans-serif" font-weight="800" font-size="26" fill="url(#gold)">شركة الثقة</text>
-   <rect y="112" width="900" height="30" fill="#050607"/>
-   <clipPath id="tkc"><rect y="112" width="900" height="30"/></clipPath>
-   <g clip-path="url(#tkc)"><text id="ticker" class="tick" x="0" y="133" font-family="Cairo,sans-serif" font-size="17" font-weight="700" fill="#2bff88">شركة الثقة · جملة فقط</text></g>
-   <rect y="142" width="900" height="838" fill="#15120c"/>
-   <g stroke="#8a6416" stroke-width="2" stroke-dasharray="10 10" opacity=".6"><path d="M299 142V980M601 142V980M0 353H900M0 559H312M588 559H900M0 765H312M588 765H900"/></g>
+   <rect width="900" height="960" fill="#f3f5f8"/>
+   <g id="room"></g>
+   <rect x="40" y="40" width="702" height="24" fill="#10151c"/>
+   <clipPath id="tkc"><rect x="40" y="40" width="702" height="24"/></clipPath>
+   <g clip-path="url(#tkc)"><text id="ticker" class="tick" x="40" y="58" font-family="Cairo,sans-serif" font-size="15" font-weight="700" fill="#2bff88">شركة الثقة · جملة فقط</text></g>
    <g id="rooms"></g>
-   <g transform="translate(0 0)">
-    <rect x="312" y="572" width="276" height="386" rx="10" fill="url(#plank)" stroke="url(#gold)" stroke-width="4"/>
-    <rect x="308" y="608" width="8" height="34" fill="#15120c"/>
-    <rect x="370" y="584" width="160" height="26" rx="6" fill="#0b0f14" stroke="#c99a2e"/><text x="450" y="603" text-anchor="middle" font-family="Cairo,sans-serif" font-size="15" font-weight="800" fill="#f6dc8f">قاعة الاجتماع</text>
-    <g fill="#141214" stroke="#2c282c" stroke-width="2"><rect x="365" y="676" width="24" height="24" rx="7"/><rect x="365" y="726" width="24" height="24" rx="7"/><rect x="365" y="776" width="24" height="24" rx="7"/><rect x="365" y="826" width="24" height="24" rx="7"/><rect x="365" y="876" width="24" height="24" rx="7"/><rect x="511" y="676" width="24" height="24" rx="7"/><rect x="511" y="726" width="24" height="24" rx="7"/><rect x="511" y="776" width="24" height="24" rx="7"/><rect x="511" y="826" width="24" height="24" rx="7"/><rect x="511" y="876" width="24" height="24" rx="7"/></g>
-    <rect x="405" y="650" width="90" height="270" rx="40" fill="url(#wood)" stroke="url(#gold)" stroke-width="4"/>
-    <text x="450" y="790" text-anchor="middle" font-family="Cairo,sans-serif" font-size="18" font-weight="800" fill="url(#gold)">الثقة</text>
-    <g transform="translate(560 935)"><circle r="12" fill="#1e7a46"/><circle cx="-6" cy="-6" r="7" fill="#2a9a5a"/></g>
-   </g>
-   <g id="seated"></g>
    <g id="walkers"></g>
+   <g id="cards"></g>
    <g id="toasts"></g>
   </svg>
  </div>
@@ -192,7 +170,7 @@ const TEAM=[
 const LV_START='2026-12-03',LV_STEPS=[0,10,25,50,100];let LVP={};
 const lvOf=p=>{let l=1;LV_STEPS.forEach((v,i)=>{if(p>=v)l=i+1});return l};
 const lvTxt=k=>{const p=Math.max(0,LVP[k]||0),l=lvOf(p),nx=LV_STEPS[l];return {l,p,t:'مستوى '+l+(nx!=null?' · '+p+'/'+nx:' · أعلى مستوى')}};
-function setLv(rows){LVP={};arr(rows).forEach(a=>{if(String(a.created_at||'')<LV_START)return;LVP[a.agent]=(LVP[a.agent]||0)+(a.decision==='approved'?1:a.decision==='rejected'?-1:0)});let prev=null;try{prev=JSON.parse(LS.get('thiqa-lv')||'null')}catch(e){}const now={};TEAM.forEach(m=>{if(m.f||m.s)return;const l=lvTxt(m.k).l;now[m.k]=l;const e=$('lv-'+m.k);if(e)e.textContent='م'+l+' · '+m.n;if(prev&&prev[m.k]&&l>prev[m.k])toast(m.k,l)});LS.set('thiqa-lv',JSON.stringify(now))}
+function setLv(rows){LVP={};arr(rows).forEach(a=>{if(String(a.created_at||'')<LV_START)return;LVP[a.agent]=(LVP[a.agent]||0)+(a.decision==='approved'?1:a.decision==='rejected'?-1:0)});let prev=null;try{prev=JSON.parse(LS.get('thiqa-lv')||'null')}catch(e){}const now={};TEAM.forEach(m=>{if(m.f||m.s)return;const l=lvTxt(m.k).l;now[m.k]=l;const e=$('lv-'+m.k);if(e)e.textContent='م'+l;if(prev&&prev[m.k]&&l>prev[m.k])toast(m.k,l)});LS.set('thiqa-lv',JSON.stringify(now))}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:1});
@@ -200,12 +178,31 @@ const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 let REP=null,SEL='gm',mcp=null,ACTS=[];const EXEC='trig_01S7krAy6W87bgMt9yDMTTgS';
 
 const NS='http://www.w3.org/2000/svg',RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const COLX=[16,312,614],COLW=[270,276,270],ROWY=[160,366,572,778],VC=[299,299,601],HC=353;
-const ROOM={founder:[1,0,'مكتب المؤسس'],sila:[0,0,'السكرتارية'],research:[2,0,'غرفة البحث'],accountant:[0,1,'غرفة المحاسبة'],gm:[1,1,'مكتب المدير العام'],sales:[2,1,'غرفة المبيعات'],warehouse:[0,2,'المستودع'],marketing:[2,2,'غرفة التسويق'],driver:[0,3,'الكراج'],pr:[2,3,'العلاقات العامة']};
-const FEM={sila:1,marketing:1,pr:1},HAIR=['#2b1d14','#3b2a20','#151515','#5a3a22','#1d1d1d','#4a2f1c'];
-const geo=k=>{const[c,r,n]=ROOM[k],x=COLX[c],y=ROWY[r],w=COLW[c];return{c,r,n,x,y,w,sx:x+w/2,sy:y+142,dx:c===0?x+w:x,dy:y+160,vc:VC[c],side:c===0?x+w-34:x+34}};
+/* مكتب مفتوح من زاوية مايلة: u عرض الأرض، v عمقها (0 عند الحيط) */
+const P=(u,v,h)=>[40+u*0.78+v*0.16,240+v*0.80-(h||0)];
+const pt=(u,v,h)=>P(u,v,h).map(n=>n.toFixed(1)).join(',');
+const SEAT={founder:[450,100],sila:[140,100],research:[760,100],accountant:[140,310],gm:[450,310],sales:[760,310],warehouse:[140,520],marketing:[760,520],driver:[140,730],pr:[760,730]};
+const A1=295,A2=605,CROSS=[205,415],FEM={sila:1,marketing:1,pr:1},HAIR=['#2b1d14','#3b2a20','#151515','#5a3a22','#1d1d1d','#4a2f1c'];
+const shade=(c,f)=>{const n=parseInt(c.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,m=x=>Math.max(0,Math.min(255,Math.round(f<0?x*(1+f):x+(255-x)*f)));return'#'+((m(r)<<16)|(m(g)<<8)|m(b)).toString(16).padStart(6,'0')};
+function box(u,v,w,d,h,top,front,side,z){z=z||0;
+ return `<polygon points="${pt(u,v,z+h)} ${pt(u+w,v,z+h)} ${pt(u+w,v+d,z+h)} ${pt(u,v+d,z+h)}" fill="${top}"/>`+
+ `<polygon points="${pt(u,v+d,z+h)} ${pt(u+w,v+d,z+h)} ${pt(u+w,v+d,z)} ${pt(u,v+d,z)}" fill="${front}"/>`+
+ `<polygon points="${pt(u,v,z+h)} ${pt(u,v+d,z+h)} ${pt(u,v+d,z)} ${pt(u,v,z)}" fill="${side}"/>`}
+const flat=(u,v,w,d,fill,op)=>`<polygon points="${pt(u,v)} ${pt(u+w,v)} ${pt(u+w,v+d)} ${pt(u,v+d)}" fill="${fill}"${op?` opacity="${op}"`:''}/>`;
+function plant(u,v,s){s=s||1;const[x,y]=P(u,v);return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})"><ellipse cx="0" cy="2" rx="16" ry="5" fill="#000" opacity=".12"/><path d="M-11 -22h22l-3 22h-16z" fill="#f4f1ea" stroke="#d9d3c6"/><g fill="#3f9a52"><path d="M0 -22q-24-18-20-46q14 16 20 46z"/><path d="M0 -22q22-20 18-48q-14 18-18 48z"/><path d="M0 -22q-4-30 2-56q8 28-2 56z" fill="#2f8443"/><path d="M0 -22q-26-6-30-28q20 4 30 28z" fill="#4fae60"/><path d="M0 -22q26-8 30-30q-20 6-30 30z" fill="#4fae60"/></g></g>`}
+function room(){let s='';
+ /* الحيط ورا */
+ s+=`<polygon points="${pt(0,0,0)} ${pt(900,0,0)} ${pt(900,0,200)} ${pt(0,0,200)}" fill="url(#wallg)"/>`;
+ for(let i=0;i<5;i++){const u=70+i*160,[x,y]=P(u,0,170);s+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="112" height="150" fill="url(#glass)" stroke="#1d232c" stroke-width="4"/><path d="M${(x+56).toFixed(1)} ${y.toFixed(1)}v150" stroke="#1d232c" stroke-width="3"/><path d="M${(x+10).toFixed(1)} ${(y+130).toFixed(1)}l30-40M${(x+66).toFixed(1)} ${(y+120).toFixed(1)}l26-34" stroke="#fff" stroke-width="5" opacity=".7"/>`}
+ /* لوحة الثقة عالحيط */
+ {const[x,y]=P(450,0,165);s+=`<rect x="${(x-80).toFixed(1)}" y="${y.toFixed(1)}" width="160" height="42" rx="8" fill="#10151c" stroke="url(#gold)" stroke-width="2.5"/><text x="${x.toFixed(1)}" y="${(y+28).toFixed(1)}" text-anchor="middle" font-family="Cairo,sans-serif" font-weight="800" font-size="20" fill="url(#gold)">شركة الثقة</text>`}
+ /* الأرض */
+ s+=`<polygon points="${pt(0,0)} ${pt(900,0)} ${pt(900,860)} ${pt(0,860)}" fill="url(#floorg)"/>`;
+ for(let u=60;u<900;u+=60)s+=`<path d="M${pt(u,0)} L${pt(u,860)}" stroke="#d8bf9a" stroke-width="1.2" opacity=".7"/>`;
+ s+=`<path d="M${pt(0,0)} L${pt(900,0)}" stroke="#c9b08a" stroke-width="3"/>`;
+ return s}
 function person(t,i,o){o=o||{};const fem=FEM[t.k],h=HAIR[i%HAIR.length];
- return `<g class="pp${o.walk?' walk':''}"><ellipse cx="0" cy="2" rx="13" ry="4" fill="#000" opacity=".35"/>
+ return `<g class="pp${o.walk?' walk':''}" transform="scale(1.25)"><ellipse cx="0" cy="2" rx="13" ry="4" fill="#000" opacity=".25"/>
  <rect class="l1" x="-7" y="-13" width="5" height="14" rx="2" fill="#20242c"/><rect class="l2" x="2" y="-13" width="5" height="14" rx="2" fill="#20242c"/>
  <g class="bd"><rect x="-15" y="-31" width="5" height="15" rx="2.5" fill="${t.c}"/><rect x="10" y="-31" width="5" height="15" rx="2.5" fill="${t.c}"/><rect x="-11" y="-33" width="22" height="22" rx="8" fill="${t.c}"/>
  ${t.f?'<path d="M-2 -33h4l1 12-3 3-3-3z" fill="#f6dc8f"/>':'<path d="M-5 -33l5 6 5-6z" fill="#fff" opacity=".85"/>'}
@@ -214,26 +211,59 @@ function person(t,i,o){o=o||{};const fem=FEM[t.k],h=HAIR[i%HAIR.length];
  <path d="${fem?'M-12 -44q0-14 12-14t12 14q-5-8-12-8t-12 8z':'M-11 -46q1-12 11-12t11 12q-3-7-11-7t-11 7z'}" fill="${h}"/>
  <circle cx="-4" cy="-44" r="1.7" fill="#1a1a1a"/><circle cx="4" cy="-44" r="1.7" fill="#1a1a1a"/><path d="M-3.5 -39q3.5 3 7 0" stroke="#8a3b2a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
  ${o.carry==='box'?'<rect x="-9" y="-30" width="18" height="14" rx="2" fill="#b07a3c" stroke="#7a5226"/>':o.carry?'<rect x="10" y="-30" width="11" height="14" rx="1.5" fill="#fff" stroke="#c99a2e"/><path d="M12 -26h7M12 -22h7" stroke="#8a93a0"/>':''}</g></g>`}
-$('rooms').innerHTML=TEAM.map((t,i)=>{const g=geo(t.k);const pw=Math.max(96,g.n.length*9+22);
- return `<g class="desk" data-k="${t.k}" tabindex="0" role="button" aria-label="${esc(t.n+' – '+t.r)}">
- <rect class="tag" x="${g.x}" y="${g.y}" width="${g.w}" height="180" rx="10" fill="url(#plank)" stroke="${t.f?'#f6dc8f':'#8a6416'}" stroke-width="${t.f?4:3}"/>
- <rect x="${g.c===0?g.x+g.w-4:g.x-4}" y="${g.dy-17}" width="8" height="34" fill="#15120c"/>
- <rect x="${g.x+g.w-10-pw}" y="${g.y+8}" width="${pw}" height="22" rx="5" fill="#0b0f14" stroke="#c99a2e"/><text x="${g.x+g.w-10-pw/2}" y="${g.y+24}" text-anchor="middle" font-family="Cairo,sans-serif" font-size="13" font-weight="800" fill="#f6dc8f">${esc(g.n)}</text>
- <circle id="lamp-${t.k}" cx="${g.x+g.w-22-pw}" cy="${g.y+19}" r="6" fill="#93a4bb"/>
- <g transform="translate(${g.x+22} ${g.y+160})"><circle r="11" fill="#1e7a46"/><circle cx="6" cy="-7" r="7" fill="#2a9a5a"/><rect x="-6" y="6" width="12" height="8" rx="2" fill="#7a3a1d"/></g>
- <g id="seat-${t.k}" transform="translate(${g.sx} ${g.sy})">${person(t,i)}</g>
- <g transform="translate(${g.sx} ${g.y+153})"><rect x="-64" y="-15" width="128" height="30" rx="6" fill="url(#wood)" stroke="${t.f?'#f6dc8f':'#c99a2e'}" stroke-width="1.5"/><rect x="-44" y="-23" width="36" height="12" rx="2" fill="#0b0f14"/><rect x="8" y="-23" width="36" height="12" rx="2" fill="#0b0f14"/><rect x="-60" y="-12" width="120" height="3" fill="url(#gold)" opacity=".7"/></g>
- <g transform="translate(${g.sx} ${g.y+44})"><rect id="bb-${t.k}" x="-60" y="-12" width="120" height="24" rx="12" fill="#fffbe9" stroke="#c99a2e"/><path d="M-5 12l5 6 5-6z" fill="#fffbe9"/><text id="bt-${t.k}" y="5" text-anchor="middle" font-family="Cairo,sans-serif" font-size="13" font-weight="700" fill="#1b1b1b">…</text></g>
- <g transform="translate(${g.sx} ${g.y+70})"><rect x="-66" y="-11" width="132" height="20" rx="10" fill="#0b0f14" stroke="${t.f?'#f6dc8f':'#5b6cff'}"/><text id="lv-${t.k}" y="4" text-anchor="middle" font-family="Cairo,sans-serif" font-size="12" font-weight="800" fill="#f3e2b0">${t.f||t.s?esc(t.n+' · '+t.r):'م1 · '+esc(t.n)}</text></g>
- </g>`}).join('');
+function chair(u,v,c){const[x,y]=P(u,v);return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><ellipse cx="0" cy="4" rx="16" ry="5" fill="#000" opacity=".15"/><path d="M0 4v-14" stroke="#555" stroke-width="3"/><rect x="-15" y="-16" width="30" height="9" rx="4" fill="${c||'#2a2f38'}"/><rect x="-13" y="-58" width="26" height="40" rx="9" fill="${c||'#2a2f38'}"/></g>`}
+function deskSvg(t,i){const[u,v]=SEAT[t.k],F=t.f,w=F?250:170,d=F?60:50,h=32,du=u-w/2,dv=v+26;
+ const front=F?'#c99a2e':t.c,top=F?'#3a2a1a':'#ead7b6';
+ let s=flat(du-30,v-50,w+60,d+110,'#ffffff',.55);
+ s+=chair(u,v-6,F?'#1d1d1d':null);
+ const[sx,sy]=P(u,v);s+=`<g id="seat-${t.k}" transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})">${person(t,i)}</g>`;
+ s+=`<ellipse cx="${P(u,dv+d/2)[0].toFixed(1)}" cy="${(P(u,dv+d/2)[1]+6).toFixed(1)}" rx="${w*0.5}" ry="12" fill="#000" opacity=".10"/>`;
+ [[du+8,dv+d-8],[du+w-8,dv+d-8]].forEach(([a,b])=>{const[x1,y1]=P(a,b,0),[x2,y2]=P(a,b,h);s+=`<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}V${y2.toFixed(1)}" stroke="#2a2f38" stroke-width="4"/>`});
+ s+=box(du,dv,w,d,6,top,shade(top,-.15),shade(top,-.25),h-6);
+ s+=box(du+10,dv+d-4,w-20,4,h-14,front,front,shade(front,-.25),8);
+ /* لابتوب ضهره لإلنا */
+ {const lu=u-24,lv=dv+12,[x,y]=P(lu,lv,h);s+=box(lu,lv,48,22,2,'#c9ced6','#9aa1ab','#8a919b',h);s+=`<polygon points="${pt(lu+2,lv+2,h+2)} ${pt(lu+46,lv+2,h+2)} ${pt(lu+46,lv-2,h+30)} ${pt(lu+2,lv-2,h+30)}" fill="#3b414b"/><circle cx="${P(lu+24,lv,h+16)[0].toFixed(1)}" cy="${P(lu+24,lv,h+16)[1].toFixed(1)}" r="3" fill="#e6e9ee"/>`}
+ if(F){const[x,y]=P(u,dv+d,h-10);s+=`<rect x="${(x-34).toFixed(1)}" y="${(y-1).toFixed(1)}" width="68" height="16" rx="3" fill="#10151c"/><text x="${x.toFixed(1)}" y="${(y+12).toFixed(1)}" text-anchor="middle" font-family="Cairo,sans-serif" font-size="11" font-weight="800" fill="#f6dc8f">المؤسس</text>`}
+ else{const[x,y]=P(du+w-26,dv+8,h);s+=`<rect x="${(x-6).toFixed(1)}" y="${(y-14).toFixed(1)}" width="12" height="14" rx="2" fill="#fff"/><rect x="${(x-12).toFixed(1)}" y="${(y-5).toFixed(1)}" width="10" height="5" fill="${shade(t.c,.5)}"/>`}
+ return s}
+function meetSvg(){let s=flat(330,470,240,290,'#ffffff',.55);
+ [520,570,620,670,720].forEach(v=>{s+=chair(355,v-4)});
+ s+=box(385,500,130,240,8,'#3a2a1a','#2a1d10','#22180e',26);
+ [[395,510],[505,510],[395,730],[505,730]].forEach(([a,b])=>{const[x1,y1]=P(a,b,0),[x2,y2]=P(a,b,26);s+=`<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}V${y2.toFixed(1)}" stroke="#1d232c" stroke-width="5"/>`});
+ {const[x,y]=P(450,620,34);s+=`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-family="Cairo,sans-serif" font-size="16" font-weight="800" fill="url(#gold)">قاعة الاجتماع</text>`}
+ [520,570,620,670,720].forEach(v=>{s+=chair(545,v-4)});
+ return s}
+function cardSvg(t){const[u,v]=SEAT[t.k],[x,y]=P(u,v),cy=y-130;
+ return `<g class="desk" data-k="${t.k}" tabindex="0" role="button" aria-label="${esc(t.n+' – '+t.r)}"><g transform="translate(${x.toFixed(1)} ${cy.toFixed(1)})" filter="url(#cardsh)">
+ <rect id="bb-${t.k}" class="tag" x="-95" y="-36" width="190" height="72" rx="14" fill="#fff" stroke="${t.f?'#c99a2e':'#e3e7ee'}" stroke-width="${t.f?2.5:1.5}"/>
+ <rect id="cb-${t.k}" x="-95" y="30" width="190" height="6" rx="3" fill="${t.f?'#c99a2e':t.c}" opacity=".9"/>
+ <text id="nm-${t.k}" y="-11" text-anchor="middle" font-family="Cairo,sans-serif" font-size="20" font-weight="800" fill="#1b2433">${esc(t.n)}</text>
+ <text id="rl-${t.k}" y="9" text-anchor="middle" font-family="Cairo,sans-serif" font-size="14" font-weight="600" fill="#5b6b80">${esc(t.r)}</text>
+ <text id="bt-${t.k}" y="26" text-anchor="middle" font-family="Cairo,sans-serif" font-size="12" font-weight="700" fill="#8a6416">…</text>
+ <circle id="lamp-${t.k}" cx="80" cy="-22" r="6" fill="#93a4bb"/>
+ ${t.f||t.s?'':`<g id="lvg-${t.k}" transform="translate(-74 -22)"><rect x="-16" y="-10" width="32" height="20" rx="10" fill="#10151c"/><text id="lv-${t.k}" y="5" text-anchor="middle" font-family="Cairo,sans-serif" font-size="12" font-weight="800" fill="#f3e2b0">م1</text></g>`}
+ </g><path d="M${(x-7).toFixed(1)} ${(cy+36).toFixed(1)}l7 9 7-9z" fill="#fff"/></g>`}
+{const items=TEAM.map((t,i)=>({v:SEAT[t.k][1],s:deskSvg(t,i)}));items.push({v:600,s:meetSvg()});
+ items.push({v:40,s:plant(40,40,1.1)},{v:40,s:plant(870,40,1.1)},{v:850,s:plant(40,850,1.2)},{v:850,s:plant(880,850,1.2)},{v:430,s:plant(880,430,1)});
+ items.sort((a,b)=>a.v-b.v);
+ $('room').innerHTML=room();$('rooms').innerHTML=items.map(x=>x.s).join('');$('cards').innerHTML=TEAM.map(cardSvg).join('')}
 document.querySelectorAll('.desk').forEach(g=>{const f=()=>{SEL=g.dataset.k;renderEmp();$('emp').scrollIntoView({behavior:'smooth',block:'start'})};g.addEventListener('click',f);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}})});
-function bubble(k,txt){const t=$('bt-'+k),r=$('bb-'+k);if(!t)return;let s=String(txt||'').replace(/\s+/g,' ').trim();if(s.length>24)s=s.slice(0,23)+'…';t.textContent=s||'…';let w=120;try{w=Math.min(220,Math.max(80,t.getComputedTextLength()+24))}catch(e){}r.setAttribute('x',-w/2);r.setAttribute('width',w)}
+function bubble(k,txt){const t=$('bt-'+k),r=$('bb-'+k);if(!t)return;let s=String(txt||'').replace(/\s+/g,' ').trim();if(s.length>26)s=s.slice(0,25)+'…';t.textContent=s||'…';
+ let w=190;try{const L=e=>e?e.getComputedTextLength():0,m=Math.max(L($('nm-'+k))+70,L($('rl-'+k))+30,L(t)+28);if(m>40)w=Math.min(232,Math.max(170,m))}catch(e){}
+ r.setAttribute('x',-w/2);r.setAttribute('width',w);const cb=$('cb-'+k);if(cb){cb.setAttribute('x',-w/2);cb.setAttribute('width',w)}
+ const l=$('lamp-'+k);if(l)l.setAttribute('cx',w/2-15);const g=$('lvg-'+k);if(g)g.setAttribute('transform',`translate(${-w/2+21} -22)`)}
 /* المشي */
 const JOBS=new Map();let MEET=false,last=0;
 const seatShow=(k,v)=>{const e=$('seat-'+k);if(e)e.style.visibility=v?'':'hidden'};
-function route(a,b,off){const A=geo(a),B=geo(b),p=[[A.sx,A.sy],[A.side,A.sy],[A.side,A.dy],[A.dx,A.dy],[A.vc,A.dy]];if(A.vc!==B.vc)p.push([A.vc,HC],[B.vc,HC]);p.push([B.vc,B.dy],[B.dx,B.dy],[B.side,B.dy],[B.side,B.sy+(off||0)]);return p}
-const CH=[[377,700],[523,700],[377,750],[523,750],[377,800],[523,800],[377,850],[523,850],[377,900],[523,900]];
-function toChair(a,i){const A=geo(a),p=[[A.sx,A.sy],[A.side,A.sy],[A.side,A.dy],[A.dx,A.dy],[A.vc,A.dy]];if(A.vc!==299)p.push([A.vc,HC],[299,HC]);const c=CH[i%CH.length];p.push([299,625],[312,625],[c[0],625],c);return p}
+const aisle=(k,toU)=>{const u=SEAT[k][0];return u<300?A1:u>600?A2:(toU<=450?A1:A2)};
+const near=v=>CROSS.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);
+const proj=p=>p.map(([u,v])=>P(u,v));
+function route(a,b,off){const[au,av]=SEAT[a],[bu,bv]=SEAT[b],sa=aisle(a,bu),sb=aisle(b,au),p=[[au,av],[sa,av]];
+ if(sa!==sb){const c=near(av);p.push([sa,c],[sb,c])}
+ p.push([sb,bv+(off||0)],[sb+(bu>sb?50:-50),bv+(off||0)]);return proj(p)}
+const CH=[[355,516],[545,516],[355,566],[545,566],[355,616],[545,616],[355,666],[545,666],[355,716],[545,716]];
+function toChair(a,i){const[au,av]=SEAT[a],c=CH[i%CH.length],sb=c[0]<450?A1:A2,sa=aisle(a,c[0]),p=[[au,av],[sa,av]];
+ if(sa!==sb){const x=near(av);p.push([sa,x],[sb,x])}p.push([sb,c[1]],c);return proj(p)}
 function job(k,steps,loop){stopJob(k);const i=TEAM.findIndex(m=>m.k===k),t=TEAM[i],g=document.createElementNS(NS,'g');g.style.visibility='hidden';$('walkers').appendChild(g);const j={k,t,i,g,steps,loop,si:-1,pts:null,seg:0,wait:0,carry:undefined};JOBS.set(k,j);nextStep(j)}
 function stopJob(k){const j=JOBS.get(k);if(j){j.g.remove();JOBS.delete(k);seatShow(k,true)}}
 function nextStep(j){j.si++;if(j.si>=j.steps.length){if(j.loop)j.si=0;else{const st=j.steps[j.steps.length-1];if(!st.stay){j.g.remove();JOBS.delete(j.k);seatShow(j.k,true)}j.done=1;return}}
@@ -245,7 +275,7 @@ function nextStep(j){j.si++;if(j.si>=j.steps.length){if(j.loop)j.si=0;else{const
 function place(j){j.g.setAttribute('transform',`translate(${j.x.toFixed(1)} ${j.y.toFixed(1)})`)}
 function tick(ts){const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;
  JOBS.forEach(j=>{if(j.done)return;if(j.wait>0){j.wait-=dt*1000;if(j.wait<=0)nextStep(j);return}if(!j.pts)return;
-  let d=95*dt;while(d>0&&j.pts){const t=j.pts[j.seg+1];if(!t){if(j.steps[j.si+1]&&j.steps[j.si+1].stay){j.si++;j.g.firstChild.classList.remove('walk');j.done=1;break}nextStep(j);break}const dx=t[0]-j.x,dy=t[1]-j.y,L=Math.hypot(dx,dy);if(L<=d){j.x=t[0];j.y=t[1];j.seg++;d-=L}else{j.x+=dx/L*d;j.y+=dy/L*d;d=0}}
+  let d=80*dt;while(d>0&&j.pts){const t=j.pts[j.seg+1];if(!t){if(j.steps[j.si+1]&&j.steps[j.si+1].stay){j.si++;j.g.firstChild.classList.remove('walk');j.done=1;break}nextStep(j);break}const dx=t[0]-j.x,dy=t[1]-j.y,L=Math.hypot(dx,dy);if(L<=d){j.x=t[0];j.y=t[1];j.seg++;d-=L}else{j.x+=dx/L*d;j.y+=dy/L*d;d=0}}
   place(j)});
  requestAnimationFrame(tick)}
 if(!RM)requestAnimationFrame(tick);
@@ -253,14 +283,14 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 function visitLoop(k,to,carry,off,pause){const go=route(k,to,off),back=go.slice().reverse();return[{wait:rnd(500,4000)},{path:go,carry},{wait:1600},{path:back,carry:carry==='box'?'box':undefined},{seat:1},{wait:pause||rnd(7000,12000)}]}
 function refreshWalkers(open){if(RM||MEET)return;const want=new Set();let n=0;
  open.forEach(k=>{want.add(k);if(!JOBS.has(k))job(k,visitLoop(k,'founder',1,(n%3)*16-16),true);n++});
- const pend=ACTS.filter(a=>a.status==='pending').map(a=>a.agent).filter(k=>ROOM[k]&&k!=='sila');
+ const pend=ACTS.filter(a=>a.status==='pending').map(a=>a.agent).filter(k=>SEAT[k]&&k!=='sila');
  if(pend.length){want.add('sila');if(!JOBS.has('sila'))job('sila',visitLoop('sila',pend[0],1,0,4000),true)}
  if(!want.has('driver')){want.add('driver');if(!JOBS.has('driver'))job('driver',[{wait:rnd(6000,15000)},{path:route('driver','warehouse',10)},{wait:1500},{path:route('driver','warehouse',10).reverse(),carry:'box'},{seat:1},{wait:rnd(15000,25000)}],true)}
  JOBS.forEach((j,k)=>{if(!want.has(k))stopJob(k)})}
 function setMeeting(on){if(RM||on===MEET)return;MEET=on;[...JOBS.keys()].forEach(stopJob);
- if(on)TEAM.filter(t=>!t.f).forEach((t,i)=>job(t.k,[{wait:i*400},{path:toChair(t.k,i)},{stay:1}],false));
+ if(on)TEAM.filter(t=>!t.f).forEach((t,i)=>job(t.k,[{wait:i*400+1},{path:toChair(t.k,i)},{stay:1}],false));
  else render()}
-function toast(k,l){const g=geo(k),e=document.createElementNS(NS,'g');e.setAttribute('transform',`translate(${g.sx} ${g.y+26})`);e.innerHTML=`<g class="toast"><rect x="-82" y="-14" width="164" height="28" rx="8" fill="#ffd84d" stroke="#8a6416"/><text y="5" text-anchor="middle" font-family="Cairo,sans-serif" font-size="14" font-weight="800" fill="#2a1b00">⬆ ترقّى لمستوى ${l}</text></g>`;$('toasts').appendChild(e);setTimeout(()=>e.remove(),5200)}
+function toast(k,l){const[x,y]=P(SEAT[k][0],SEAT[k][1]),e=document.createElementNS(NS,'g');e.setAttribute('transform',`translate(${x.toFixed(1)} ${(y-188).toFixed(1)})`);e.innerHTML=`<g class="toast"><rect x="-82" y="-14" width="164" height="28" rx="8" fill="#ffd84d" stroke="#8a6416"/><text y="5" text-anchor="middle" font-family="Cairo,sans-serif" font-size="14" font-weight="800" fill="#2a1b00">⬆ ترقّى لمستوى ${l}</text></g>`;$('toasts').appendChild(e);setTimeout(()=>e.remove(),5200)}
 
 const arr=v=>Array.isArray(v)?v:[];
 const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0'))d='963'+d.slice(1);else if(d.length===9&&d.startsWith('9'))d='963'+d;return d.length>=11?d:''};
