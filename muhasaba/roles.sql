@@ -88,3 +88,9 @@ create policy acc_seller_update on public.acc_docs for update to authenticated
 -- 2026-12-02 (مساءً): البيّاع بيقدر يضيف زبون جديد بس (إدخال سطر جديد customers/ledgers)، وما بيقدر يعدّل زبون موجود ولا كشف.
 alter policy acc_seller_insert on public.acc_docs
   with check (public.acc_is_seller() and (col in ('pend','audit','customers','ledgers') or path = 'meta/orders'));
+
+-- 2026-12-03: البيّاع ما بيقرأ الصندوق أبداً (ولا رصيد ولا حركات). بيسجّل بس، وكلو بيروح pend.
+alter policy acc_seller_select on public.acc_docs
+  using (public.acc_is_seller() and (col in ('settings','pimg','pend','sx')
+         or path in ('meta/products','meta/orders')
+         or path = 'roles/' || lower(coalesce(auth.jwt()->>'email',''))));

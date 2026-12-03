@@ -531,11 +531,13 @@ function renderCover(){
   if(S.view==='emp'){const e=emp(S.eid);if(!e){el.innerHTML=co;return}const r=weekCalc(e,S.ews||wkStart(today()));
     el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><button class="back" type="button" data-view="staff">→ رجوع إلى الموظفين</button>${eyeBtn()}${syncHTML(true)}<button type="button" data-act="emp-edit" style="border:1px solid var(--on-cover-muted);background:rgba(255,255,255,.1);color:var(--on-cover);border-radius:99px;padding:6px 14px;font-size:13.5px;font-weight:600">✎ تعديل البيانات</button></div><div style="display:flex;gap:14px;align-items:center">${ava(e,76)}<div style="min-width:0"><div class="dname">${esc(e.name)}</div><div class="eyebrow">${empActive(e)?'على رأس عمله':'انتهى عمله '+dmy(e.end)} · <span class="num">${esc(e.phone||'لا يوجد رقم')}</span></div></div></div>
     <div><div class="eyebrow">${ownerRole(e)?'مصروف الأسبوع':'صافي راتب الأسبوع'}</div>${(q=>`<div class="big">${q.usd||!q.syp?money(q.usd):sy(q.syp)}</div>${q.usd&&q.syp?`<div class="eyebrow">و <span class="num">${sy(q.syp)}</span></div>`:''}`)(ownerRole(e)?r.exp:r.net)}</div>`;return}
+  if(S.view==='cash'&&isSeller()){el.innerHTML=co+`<div><div class="eyebrow">الصندوق · ${dmy(S.cday||today())}</div><div style="font-size:22px;font-weight:700;margin-top:4px">تسجيل المبيعات والمصاريف</div><div class="eyebrow" style="margin-top:4px">كل حركة بتنتظر تأكيد المدير</div></div>`;return}
   if(S.view==='cash'){const v=S.cash,b=v?cashBal(v):{usd:0,syp:0},rate=v?nv(v.rate):nv(S.settings.rate);
     const ids=new Set(v?v.tx.map(t=>t.id):[]),cx=t=>(t.rv&&v.tx.some(z=>z.rev===t.id))||(t.rev&&ids.has(t.rev)),io=(dir,cur)=>v?r2(v.tx.filter(t=>!cx(t)&&t.dir===dir&&t.cur===cur).reduce((a,t)=>a+nv(t.a),0)):0;
     const row=(lab,col,amt,cur,last)=>`<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:10px;row-gap:2px;padding:8px 0;${last?'':'border-bottom:1px solid #ffffff1f'}"><div style="min-width:0"><div class="eyebrow" style="color:${col};font-weight:600">${lab}</div><div style="display:flex;gap:10px;font-size:13px;margin-top:2px;white-space:nowrap"><span style="color:#7FD89D">▲ <b class="pv num">${cur==='usd'?money(io('in',cur)):sy(io('in',cur))}</b></span><span style="color:#F29A9A">▼ <b class="pv num">${cur==='usd'?money(io('out',cur)):sy(io('out',cur))}</b></span></div></div><div class="big num" style="color:${col};font-size:clamp(26px,8.5vw,40px);white-space:nowrap;line-height:1.1;margin-inline-start:auto">${v?amt:'…'}</div></div>`;
     el.innerHTML=co+`<div><div class="eyebrow">الصندوق اليومي · ${dmy(S.cday)}</div>${row('دولار بالدرج','#8EE3A8',money(b.usd),'usd')}${row('ليرة بالدرج','#F0C878',sy(b.syp),'syp',1)}
     <div class="eyebrow" style="margin-top:4px">سعر الصرف: <span class="num">${rate?rate.toLocaleString('en-US'):'غير محدد'}</span></div></div>`;return}
+  if(S.view==='stock'&&isSeller()){el.innerHTML=co+`<div><div class="eyebrow">المخزون</div><div style="font-size:22px;font-weight:700;margin-top:4px">الكميات بالمستودعات</div></div>`;return}
   if(S.view==='stock'){const st=stockTotals(S.stockF.wh);el.innerHTML=co+`<div><div class="eyebrow">رأس مال البضاعة · ${S.stockF.wh==='all'?'كل المستودعات':esc(whName(S.stockF.wh))}</div><div class="big">${S.stockLoaded?money(st.cap):'…'}</div></div>
     <div class="trio"><div><span>قيمتها بسعر البيع</span><b class="num">${money(st.sale)}</b></div><div><span>مواد متوفرة</span><b class="num">${st.inStock} / ${st.n}</b></div><div><span>ربح فواتير الشهر</span><b class="num">${S.invStats?money(S.invStats.profit):'…'}</b></div></div>`;return}
   if(S.view==='exp'){el.innerHTML=co+expCover();return}
@@ -2272,8 +2274,14 @@ async function cashAdd(day,entries){markDirty();const {ref,v}=await cashDay(day,
 async function cashRemove(day,pred){markDirty();const {ref,v}=await cashDay(day,false);if(!v)return;const n=v.tx.filter(t=>!pred(t));if(n.length===v.tx.length)return;v.tx=n;await ref.set(v);if(day===S.cday){S.cash=v;if(S.view==='cash')refresh()}}
 async function addLedgerTx(cid,tx){const ref=S.db.doc('ledgers/'+cid);let list;const f=await freshDoc('ledgers/'+cid);if(f.ok)list=f.v?(f.v.tx||[]):[];else if(S.cid===cid&&S.ledger)list=S.ledger;else list=[];
   const nl=[...list,tx];await ref.set({tx:nl});const C=custCache(nl);await S.db.doc('customers/'+cid).update(C);{const cc=cust(cid);if(cc)Object.assign(cc,C)}if(S.cid===cid)S.ledger=nl}
-function loadCash(){S.cash=null;S.qlastId=null;refresh();const day=S.cday;cashDay(day,true).then(r=>{if(S.cday===day){S.cash=r.v;if(S.view==='cash')refresh()}}).catch(()=>{if(S.cday===day){S.cash={date:day,rate:nv(S.settings.rate),open:{usd:0,syp:0},tx:[],closed:null};if(S.view==='cash')refresh()}})}
-function renderCash(){renderCash0();try{pendPaint()}catch(e){}}
+function loadCash(){if(isSeller()){S.cash={date:S.cday,open:{usd:0,syp:0},tx:[],closed:null};refresh();return}S.cash=null;S.qlastId=null;refresh();const day=S.cday;cashDay(day,true).then(r=>{if(S.cday===day){S.cash=r.v;if(S.view==='cash')refresh()}}).catch(()=>{if(S.cday===day){S.cash={date:day,rate:nv(S.settings.rate),open:{usd:0,syp:0},tx:[],closed:null};if(S.view==='cash')refresh()}})}
+function renderCash(){if(isSeller())return sellCash();renderCash0();try{pendPaint()}catch(e){}}
+/* seller: enters cash sales/expenses only; never sees the box, its balance or its movements */
+function sellCash(){const el=$('#cbody'),L=S.myPend||[];
+  el.innerHTML=`<div class="card" style="gap:8px"><b>تسجيل حركة</b><span class="small muted">كل حركة بتسجّلها بتروح للمدير ليأكدها، وبعدها بتدخل الصندوق.</span><div class="grid2"><button class="btn" type="button" data-act="cash-new" data-dir="in">＋ قبض مع بيان</button><button class="btn" type="button" data-act="cash-new" data-dir="out">＋ مصروف بالبند</button></div></div>
+  <div class="card" style="gap:6px"><div class="sechead"><b>⏳ حركاتي بانتظار تأكيد المدير</b><span class="chip c-zero">${L.length}</span></div>${L.length?`<div class="list">${L.map(p=>{const e=p.e||{},cash=p.kind==='cash';return`<div class="row"><span class="who"><b>${cash?(e.dir==='in'?'💵 '+esc(e.n||'مقبوض'):'🧾 '+esc(e.n||'مصروف')):'💳 دفعة من '+esc(p.cname||'')}</b><small><span>${new Date(p.at).toLocaleString('ar-SY',{hour:'numeric',minute:'2-digit',day:'numeric',month:'numeric'})}</span></small></span><span class="amt"><b class="num">${cash?(e.cur==='syp'?sy(e.a):money(e.a)):(p.cur==='syp'?sy(p.raw):money(p.raw))}</b></span></div>`}).join('')}</div>`:'<div class="empty">ما في شي ناطر، كل حركاتك تأكدت</div>'}</div>`;
+  sellPendLoad()}
+async function sellPendLoad(){if(S.spl&&Date.now()-S.spl<8000)return;S.spl=Date.now();try{const em=String(LS.get('thiqa-email')||'').toLowerCase(),sn=await S.db.collection('pend').get(),L=sn.docs.map(d=>({id:d.id,...d.data()})).filter(p=>String(p.by||'').toLowerCase()===em).sort((a,b)=>(b.at||'').localeCompare(a.at||''));const ch=JSON.stringify(L.map(x=>x.id))!==JSON.stringify((S.myPend||[]).map(x=>x.id));S.myPend=L;if(ch&&S.view==='cash')sellCash()}catch(e){}}
 function renderCash0(){
   const el=$('#cbody'),v=S.cash;if(!v){el.innerHTML='<div class="empty">جارٍ فتح الصندوق…</div>';return}
   const lq=S.qlastId&&v.tx.find(t=>t.id===S.qlastId);
@@ -4040,7 +4048,7 @@ function sellLock(){const d=S.db;if(!d||d._sl)return;d._sl=1;let last=0;const ok
   try{od('sx/stock').onSnapshot(s=>{const v=s.exists?s.data():{};S.stock=v.items||{};if(v.wh&&v.wh.length)S.wh=v.wh;S.stockLoaded=true;if(S.view==='stock')refresh()},()=>{})}catch(e){}}
 /* payments the seller records wait here until the owner confirms them */
 const isSeller=()=>S.F&&S.F.role==='sales';
-async function pendAdd(p){const id=newId(),rec={id,...p,by:LS.get('thiqa-email')||'',byName:S.F.rname||'',at:new Date().toISOString()};await S.db.doc('pend/'+id).set(rec);return rec}
+async function pendAdd(p){const id=newId(),rec={id,...p,by:LS.get('thiqa-email')||'',byName:S.F.rname||'',at:new Date().toISOString()};await S.db.doc('pend/'+id).set(rec);S.myPend=[rec,...(S.myPend||[])];S.spl=0;if(S.view==='cash'&&isSeller())sellCash();return rec}
 async function pendLoad(){if(!S.db||!isOwner()||isView()||isSeller())return;try{const o=await ordFresh();if(o)S.orders=o}catch(e){}try{const sn=await S.db.collection('pend').get();S.apq=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||'').localeCompare(b.at||''))}catch(e){S.apq=S.apq||[]}try{pendPaint()}catch(e){}
   /* something new from the staff → tell the owner straight away */
   const N=(S.apq||[]).length+pendDrafts().length;if(S.apqN!=null&&N>S.apqN){toast('📥 وصلك شي جديد من الموظف، بانتظار تأكيدك');try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}}S.apqN=N}
@@ -4580,7 +4588,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261202-2044';
+const BUILD='20261203-0507';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
