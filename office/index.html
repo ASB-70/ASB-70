@@ -271,11 +271,14 @@ async function decide(x,dec){if(!REP)return;const ty=kind(x.a),rec={report_id:RE
  ACTS.push(Object.assign({},rec,{result:''}));render();
  try{await SAVE(rec);$('runMsg').textContent=rec.status==='pending'?(mcp?'وصلت موافقتك، والموظف عم ينفّذ هلق. بيوصلك إشعار لما يخلص.':'وصلت موافقتك، والموظف بينفّذها خلال ساعة بالدوام.'):dec==='approved'?'انحفظت موافقتك.':'انحفظ رفضك، وما رح يعيدوا يقترحوه.'}
  catch(e){ACTS=ACTS.filter(y=>!(y.agent===rec.agent&&+y.idx===rec.idx));render();$('runMsg').textContent='ما انحفظ القرار، جرّب كمان مرة.'}}
+/* ساعات الدوام (دمشق، السبت–الخميس 9–21) اللي مرقت من وقت معيّن لهلق: لنعرف إذا الموظفين واقفين */
+function workHrs(t){let h=0;const now=Date.now();for(let x=+t+36e5;x<=now&&h<100;x+=36e5){const d=new Date(x+3*36e5),hr=d.getUTCHours();if(d.getUTCDay()!==5&&hr>=10&&hr<=21)h++}return h}
 function render(){
  const r=REP&&REP.data||{};
  if(!REP){$('when').textContent='لسا ما صار ولا اجتماع. أول اجتماع بيصير الصبح الساعة 8:47.';$('sum').textContent='';$('stats').innerHTML='';$('cal').innerHTML='';$('aps').innerHTML='<p class="empty">ما في شي هلق.</p>';$('apn').textContent='';paintBubbles({},[]);renderEmp();return}
  const t=new Date(REP.created_at);
  $('when').textContent='آخر اجتماع: '+t.toLocaleString('ar-SY',{weekday:'long',day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'});
+ {const wh=workHrs(t);$('when').textContent+=wh>=16?' · ⚠️ الموظفين ما اجتمعوا من '+Math.round((Date.now()-t)/864e5)+' يوم. يمكن رصيد Claude خلص أو في عطل. برنامج المحاسبة والكتالوج شغّالين عادي، وتقرير الصبح بيوصلك عالموبايل.':''}
  $('sum').textContent=r.summary||'';
  const s=r.stats||{},st=(v,l,w)=>`<div class="st${w?' w':''}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
  $('stats').innerHTML=st('$'+num(Math.round(s.owed||0)),'ديون عند '+num(s.debtors)+' زبون')+st(num(s.inv_n)+' / $'+num(s.inv_sum),'فواتير آخر يوم')+st('$'+num(s.cash_usd_in||0)+(s.cash_syp_in?' + '+num(s.cash_syp_in)+' ل.س':''),'دخل الصندوق آخر يوم')+st(num(s.stale!=null?s.stale:s.due),'متأخرين +30 يوم',(s.stale||s.due)>0);
@@ -346,7 +349,7 @@ function paintChat(){const m=TEAM.find(t=>t.k===CA),th=$('thread'),rows=CHAT.fil
  chatWho();$('chatIn').placeholder='اكتب لـ'+m.n+' ('+m.r+')…';
  const last=rows[rows.length-1];
  th.innerHTML=rows.length?rows.map(x=>{const me=x.who==='founder';return `<div class="bub ${me?'me':'ag'}">${linkify(x.body)}${x.task?`<span class="tk">📌 مهمة: ${esc(x.task)}</span>`:''}<small>${me?'إنت':esc(m.n)} · ${esc(fmtT(x.created_at))}</small></div>`}).join('')
-  +(last&&last.who==='founder'?`<div class="bub ag wait">${CBUSY===last.id?esc(m.n)+' عم يكتب…':(CIO&&CIO.live?esc(m.n)+' رح يردّ هلق…':'وصلت رسالتك. '+esc(m.n)+' بيردّ عليك خلال ساعة بالدوام.')}</div>`:'')
+  +(last&&last.who==='founder'?`<div class="bub ag wait">${CBUSY===last.id?esc(m.n)+' عم يكتب…':(CIO&&CIO.live?esc(m.n)+' رح يردّ هلق…':workHrs(new Date(last.created_at))>=2?'⚠️ ما في رد من ساعتين دوام. يمكن الموظفين واقفين (رصيد Claude خلص أو في عطل). شغلك بالبرنامج ما بيتأثر.':'وصلت رسالتك. '+esc(m.n)+' بيردّ عليك خلال ساعة بالدوام.')}</div>`:'')
   :`<p class="empty">احكي مع ${esc(m.n)} متل ما بتحكي مع موظفك: اسأله عن شغله أو أعطيه أمر.</p>`;
  th.scrollTop=th.scrollHeight}
 async function chatLoad(){if(!CIO)return;try{CHAT=await CIO.load();paintChat();if(CIO.after)CIO.after()}catch(e){$('chatMsg').textContent='ما قدرت جيب الشات هلق.'}}
