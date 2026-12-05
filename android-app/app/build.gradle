@@ -11,12 +11,13 @@ android {
         versionCode 4
         versionName '1.3'
     }
+    // مفتاح التوقيع ما عاد بالملفات: بيجي من سر GitHub اسمه SIGNING_PACK وقت البناء
     signingConfigs {
         release {
-            storeFile file('../keystore/release.jks')
-            storePassword '2dU3tshP1z8eYlAQjQKzWhIJ'
-            keyAlias 'pricelabel'
-            keyPassword '2dU3tshP1z8eYlAQjQKzWhIJ'
+            storeFile file(System.getenv('LABEL_STORE') ?: 'no-key.jks')
+            storePassword System.getenv('LABEL_PASS')
+            keyAlias System.getenv('LABEL_ALIAS')
+            keyPassword System.getenv('LABEL_KEYPASS') ?: System.getenv('LABEL_PASS')
         }
     }
     buildTypes {

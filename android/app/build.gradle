@@ -10,17 +10,23 @@ android {
         versionName "1.12"
     }
     buildFeatures { buildConfig true }
+    // مفاتيح التوقيع ما عادت بالملفات: بتجي من سر GitHub اسمه SIGNING_PACK وقت البناء
     signingConfigs {
-        release {
-            storeFile file("../keystore.jks")
-            storePassword "altheqa2026"
-            keyAlias "altheqa"
-            keyPassword "altheqa2026"
+        cust {
+            storeFile file(System.getenv("CUST_STORE") ?: "no-key.jks")
+            storePassword System.getenv("CUST_PASS")
+            keyAlias System.getenv("CUST_ALIAS")
+            keyPassword System.getenv("CUST_KEYPASS") ?: System.getenv("CUST_PASS")
+        }
+        work {
+            storeFile file(System.getenv("WORK_STORE") ?: "no-key.jks")
+            storePassword System.getenv("WORK_PASS")
+            keyAlias System.getenv("WORK_ALIAS")
+            keyPassword System.getenv("WORK_KEYPASS") ?: System.getenv("WORK_PASS")
         }
     }
     buildTypes {
         release {
-            signingConfig signingConfigs.release
             minifyEnabled false
         }
     }
@@ -28,21 +34,25 @@ android {
     productFlavors {
         customer {
             dimension "app"
+            signingConfig signingConfigs.cust
             applicationId "com.altheqa.app"
             buildConfigField "String", "START_URL", "\"https://asb-70.github.io/ASB-70/\""
         }
         admin {
             dimension "app"
+            signingConfig signingConfigs.work
             applicationId "com.altheqa.admin"
             buildConfigField "String", "START_URL", "\"https://asb-70.github.io/ASB-70/admin.html\""
         }
         accounts {
             dimension "app"
+            signingConfig signingConfigs.work
             applicationId "com.altheqa.accounts"
             buildConfigField "String", "START_URL", "\"https://asb-70.github.io/ASB-70/muhasaba/\""
         }
         office {
             dimension "app"
+            signingConfig signingConfigs.work
             applicationId "com.altheqa.office"
             buildConfigField "String", "START_URL", "\"https://asb-70.github.io/ASB-70/office/\""
         }
