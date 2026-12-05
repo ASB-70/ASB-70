@@ -23,6 +23,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.7'
+      - name: Unpack signing keys (from the SIGNING_PACK secret)
+        env:
+          SIGNING_PACK: ${{ secrets.SIGNING_PACK }}
+        run: |
+          if [ -z "$SIGNING_PACK" ]; then echo "::error::SIGNING_PACK secret is missing (Settings > Secrets and variables > Actions)"; exit 1; fi
+          D="$RUNNER_TEMP/sign"; mkdir -p "$D"
+          printf '%s' "$SIGNING_PACK" | tr -d ' \r\n' | base64 -d | tar -xz -C "$D"
+          while IFS='=' read -r k v; do
+            [ -n "$k" ] || continue
+            case "$k" in *_STORE) v="$D/$v";; *) echo "::add-mask::$v";; esac
+            echo "$k=$v" >> "$GITHUB_ENV"
+          done < "$D/signing.env"
       - name: Build
         id: build
         run: |
