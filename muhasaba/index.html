@@ -100,13 +100,22 @@ button.row:hover{background:var(--sunk)}
 .dname{font-family:var(--display);font-weight:600;font-size:21px;line-height:1.3;overflow-wrap:anywhere}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--line);z-index:5;
   padding:6px max(16px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-@media (max-width:520px){nav{padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px))}nav button{font-size:9px}nav button svg{width:19px;height:19px}}
-nav .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(10,1fr);gap:0}
+@media (max-width:520px){nav{padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px))}nav button{font-size:9px}html:not(.noext) body:not(.role-sales) nav button{font-size:8.4px;letter-spacing:-.4px}nav button svg{width:19px;height:19px}}
+nav .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(11,1fr);gap:0}
 nav button{border:0;background:none;padding:7px 0;border-radius:10px;color:var(--muted);font-size:9.5px;letter-spacing:-.2px;min-width:0;white-space:nowrap;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative}
 nav button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button[aria-current=page]{color:var(--brand);font-weight:600;background:var(--sunk)}
+.chlist{display:flex;flex-direction:column;gap:6px;background:var(--sunk);border:1px solid var(--line);border-radius:var(--r);padding:10px;height:calc(100dvh - 330px);min-height:260px;overflow-y:auto;overscroll-behavior:contain}
+.chm{display:flex;justify-content:flex-end}.chm.me{justify-content:flex-start}
+.chb{max-width:82%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:7px 11px 5px;white-space:pre-wrap;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:2px;font-size:15px}
+.chm.me .chb{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+.cht{font-size:10.5px;opacity:.75;align-self:flex-end}.chok{color:#7CFFB2;font-weight:700}.chm:not(.me) .chok{color:var(--brand)}
+.chbc{font-size:11px;opacity:.8}.chday{align-self:center;font-size:11px;color:var(--muted);background:var(--surface);border-radius:99px;padding:1px 10px;margin:4px 0}
+.chform{display:flex;gap:8px;align-items:flex-end}.chform textarea{flex:1;resize:none;min-height:44px;max-height:120px;border-radius:12px}
+.chun{background:var(--debt);color:var(--surface);border-radius:99px;font-size:11px;min-width:20px;padding:1px 6px;font-weight:700;text-align:center}
+.noext [data-view=chat]{display:none!important}
 nav .badge{position:absolute;top:2px;inset-inline-start:calc(50% + 6px);background:var(--debt);color:var(--surface);border-radius:99px;font-size:10.5px;min-width:17px;padding:0 4px;font-weight:700}
-.role-sales nav button:not([data-view=sales]):not([data-view=cash]):not([data-view=customers]):not([data-view=stock]){display:none}.role-sales [data-view=settings],.role-sales #stseg,.role-sales [data-act=cash-rate],.role-sales [data-act=cash-fx],.role-sales [data-act=sham-list],.role-sales [data-act=f-wd-log],.role-sales [data-act=fx-oldnew]{display:none!important}.role-sales nav .in{grid-template-columns:repeat(4,1fr)}.role-sales [data-act=pshow],.role-sales label:has(.trip-px),.role-sales label:has(.trip-pdp),.role-sales label:has(.trip-dp),.role-sales label:has(#trip-od),.role-sales label:has(.tp-photo),.role-sales [data-act=f-crop],.role-sales [data-act=f-crop-back],.role-sales .imgfind,.role-sales [data-act=f-pimg-save],.role-sales [data-act=f-pimg-share],.role-sales [data-act=pk-open],.role-sales #cquick .qb.out,.role-sales [data-act=cash-new][data-dir=wd]{display:none!important}
+.role-sales nav button:not([data-view=sales]):not([data-view=cash]):not([data-view=customers]):not([data-view=stock]):not([data-view=chat]){display:none}.role-sales [data-view=settings],.role-sales #stseg,.role-sales [data-act=cash-rate],.role-sales [data-act=cash-fx],.role-sales [data-act=sham-list],.role-sales [data-act=f-wd-log],.role-sales [data-act=fx-oldnew]{display:none!important}.role-sales nav .in{grid-template-columns:repeat(5,1fr)}.role-sales [data-act=pshow],.role-sales label:has(.trip-px),.role-sales label:has(.trip-pdp),.role-sales label:has(.trip-dp),.role-sales label:has(#trip-od),.role-sales label:has(.tp-photo),.role-sales [data-act=f-crop],.role-sales [data-act=f-crop-back],.role-sales .imgfind,.role-sales [data-act=f-pimg-save],.role-sales [data-act=f-pimg-share],.role-sales [data-act=pk-open],.role-sales #cquick .qb.out,.role-sales [data-act=cash-new][data-dir=wd]{display:none!important}
 .selbar{position:sticky;top:6px;z-index:4;display:grid;grid-template-columns:auto 1fr auto auto;gap:6px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px}.selbox{width:22px;height:22px;border:2px solid var(--line);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:14px;font-weight:700}.selbox.on{background:var(--brand);border-color:var(--brand);color:var(--surface)}
 .fab{position:fixed;bottom:calc(74px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));z-index:6;border-radius:99px;box-shadow:0 6px 18px rgba(0,0,0,.25);padding:12px 18px}
 .scrim{position:fixed;inset:0;background:rgba(5,10,25,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
@@ -236,6 +245,7 @@ body.role-view [data-view="settings"]{display:none!important}
       </div>
       <div id="slist"></div>
     </section>
+    <section id="v-chat" class="sec" style="gap:12px" hidden></section>
     <section id="v-settings" class="sec" style="gap:14px" hidden></section>
     <section id="v-detail" class="sec" style="gap:16px" hidden></section>
   </main>
@@ -250,6 +260,7 @@ body.role-view [data-view="settings"]{display:none!important}
     <button type="button" data-view="staff"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.500" r="3.500"/><path d="M5 20c.700-4 3.500-6 7-6s6.300 2 7 6"/></svg>الموظفون</button>
     <button type="button" data-view="reports"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>التقارير</button>
     <button type="button" data-view="due"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/></svg>التذكيرات<span class="badge" id="duebadge" hidden></span></button>
+    <button type="button" data-view="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.500h8M8 12.500h5"/></svg>الشات<span class="badge" id="chatbadge" hidden></span></button>
     <button type="button" data-view="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>الإعدادات</button>
   </div></nav>
   <div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
@@ -360,6 +371,7 @@ const KV=(()=>{let p=null;const open=()=>p||(p=new Promise(res=>{try{const r=ind
     clear:()=>open().then(d=>{if(d)try{d.transaction('kv','readwrite').objectStore('kv').clear()}catch(e){}})}})();
 const SB={url:'https://ecvzyptrpekgsouhgbdb.supabase.co',key:'sb_publishable_UpaManLT8I-L0lcQi53BaQ_Y52DzNpt',table:'acc_docs'};
 const EXT=/(^|\.)github\.io$/.test(location.hostname)||location.hostname==='localhost'||location.protocol==='file:';
+if(!EXT)document.documentElement.classList.add('noext');
 function makeSbDb(stat){stat=stat||(()=>{});
   let tok=null,exp=0,refresh=LS.get('thiqa-rt')||'',tp=null;const subs=new Set(),enc=encodeURIComponent,meta=c=>({fromCache:!!c,hasPendingWrites:false});
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)),netErr=()=>Object.assign(new Error('network'),{code:'unavailable'});
@@ -496,11 +508,12 @@ function show(v,cid){
   if(S.view==='customers')S.listY=window.scrollY;if(v==='detail'&&cid)S.lastCid=cid;
   if(S.unsubL&&!(v==='detail'&&cid===S.cid)){S.unsubL();S.unsubL=null;S.ledger=null}
   S.view=v;S.cid=v==='detail'?cid:null;S.askSent=null;S.armed=null;
-  for(const k of['home','customers','due','settings','detail','stock','cash','staff','emp','reports','sales','exp'])$('#v-'+k).hidden=k!==v;
+  for(const k of['home','customers','due','settings','detail','stock','cash','staff','emp','reports','sales','exp','chat'])$('#v-'+k).hidden=k!==v;
   document.querySelectorAll('nav button').forEach(b=>b.toggleAttribute('aria-current',false));
   const nb=document.querySelector(`nav button[data-view="${v==='detail'?'customers':v==='emp'?'staff':v}"]`);if(nb)nb.setAttribute('aria-current','page');
   $('#fab').hidden=!(v==='home'||v==='customers')||!S.db;
   if(v==='settings'){renderSettings();loadAbk()}
+  if(v==='chat')chatShow();
   if(v==='emp'){if(cid!==S.eid)S.ews='';S.eid=cid}
   if(v==='staff'||v==='emp')staffSub();
   if((v==='reports'||v==='exp')&&S.db){loadReports(repStale());finLoad(Date.now()-(S.F.lt||0)>60000)}
@@ -4184,14 +4197,14 @@ const isView=()=>S.F.role==='view';
 function viewLock(){const d=S.db;if(!d||d._vw)return;d._vw=1;let last=0,tap=0;document.addEventListener('pointerdown',()=>{tap=Date.now()},true);
   const rej=()=>{if(Date.now()-tap<4000&&Date.now()-last>3000){last=Date.now();toast('👁 هالحساب للمشاهدة فقط، ما بيقدر يعدّل شي')}return Promise.reject(Object.assign(new Error('view-only'),{code:'view'}))};
   const od=d.doc,oc=d.collection,ot=d.table;d.doc=p=>Object.assign({},od(p),{set:rej,update:rej,delete:rej});d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:rej,doc:p=>Object.assign({},r.doc?r.doc(p):od(c+'/'+p),{set:rej,update:rej,delete:rej})})};
-  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
+  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
   try{paintSync()}catch(e){}}
 /* «بيّاع» (e.g. محمد سيف الاسلام): writes only drafts, cash entries and payments waiting for the owner; everything else is refused here and by the database */
 function sellLock(){const d=S.db;if(!d||d._sl)return;d._sl=1;let last=0;const okP=p=>/^(pend|audit|customers|ledgers)\//.test(p)||p==='meta/orders';
   const rej=()=>{if(Date.now()-last>3000){last=Date.now();toast('🔒 ما عندك صلاحية لهالشي')}return Promise.reject(Object.assign(new Error('no-perm'),{code:'perm'}))};
   const od=d.doc,oc=d.collection,ot=d.table,wrap=(p,r)=>okP(p)?r:Object.assign({},r,{set:rej,update:rej,delete:rej});
   d.doc=p=>wrap(p,od(p));d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:okP(c+'/x')?r.add:rej,doc:p=>{const id=p||newId();return wrap(c+'/'+id,r.doc?r.doc(id):od(c+'/'+id))}})};
-  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
+  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
   /* the seller reads clean copies made by the database: customer names only (no balances), quantities only (no cost) */
   try{od('sx/customers').onSnapshot(s=>{const L=(s.exists&&s.data().list)||[];S.customers=L.map(c=>({...c,balance:0}));S.loaded=true;refresh()},()=>{})}catch(e){}
   try{od('sx/stock').onSnapshot(s=>{const v=s.exists?s.data():{};S.stock=v.items||{};if(v.wh&&v.wh.length)S.wh=v.wh;S.stockLoaded=true;if(S.view==='stock')refresh()},()=>{})}catch(e){}}
@@ -4268,7 +4281,7 @@ function pendSheet(){const P=S.apq||[],D=pendDrafts();openSheet(`<h2>📥 بان
   ${D.length?`<b>فواتير مكتوبة من الموظفين (مسودات)</b><span class="small muted">بتفتح كل وحدة من دفتر الطلبات، بتراجعها، وبتحوّلها لفاتورة. وقتها بس بتنزل من المخزون وبتنضاف على حساب الزبون.</span><div class="list">${D.map(o=>`<div class="row"><span class="who"><b>${esc(o.cname||'')}</b><small><span>رقم <span class="num">${esc(o.no||'')}</span></span><span>${esc(o.byName||o.by||'')}</span><span>${((o.draft||{}).items||[]).length} مادة</span>${o.hist&&o.hist.length?'<span class="chip c-due">✎ معدّلة</span>':''}</small></span></div>`).join('')}</div><button class="btn" type="button" data-act="f-pend-ord">افتح دفتر الطلبات</button>`:''}
   ${!P.length&&!D.length?'<div class="empty">✓ ما في شي بانتظارك</div>':''}<button class="btn" type="button" data-act="close">إغلاق</button>`)}
 async function pendApply(p){if(p.kind==='fix')return fixApply(p);const ref=await pendPost(p);await pendMark(p.id,{st:'ok',okAt:new Date().toISOString(),ref});return true}
-function roleApply(){setTimeout(pendLoad,1500);document.body.classList.toggle('role-view',isView());if(isSeller()){LS.set('thiqa-view',String(LS.get('thiqa-email')||'x').toLowerCase());LK.pin='';sellBio();setTimeout(()=>{S.spl=0;sellPendLoad()},2000)}
+function roleApply(){setTimeout(pendLoad,1500);chatInit();document.body.classList.toggle('role-view',isView());if(isSeller()){LS.set('thiqa-view',String(LS.get('thiqa-email')||'x').toLowerCase());LK.pin='';sellBio();setTimeout(()=>{S.spl=0;sellPendLoad()},2000)}
   if(isView()){if(S.view==='settings')show('home');LS.set('thiqa-view',String(LS.get('thiqa-email')||'x').toLowerCase());LK.pin='';try{lockHide()}catch(e){}viewLock()}else if(!isSeller()){LS.set('thiqa-view',null);/* owner: bring the PIN back if a staff login on this phone had hidden it */const sp=(S.settings||{}).pin;if(sp&&!LK.pin){LK.pin=sp;LS.set('thiqa-pin',sp)}}const sales=!isOwner();document.body.classList.toggle('role-sales',sales);if(sales){S.settings={...S.settings,pmode:S.settings.pmode==='num'?'star':S.settings.pmode};S.pshow=false;if(sellLock(),!['sales','cash','customers','detail','stock'].includes(S.view))show('sales')}}
 async function usersSheet(){openSheet('<h2>👥 المستخدمين والصلاحيات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('roles').get();L=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){}
   openSheet(`<h2>👥 المستخدمين والصلاحيات</h2><div class="note small" style="line-height:1.9"><b>طريقة إضافة موظف:</b><br>١. من Supabase ← Authentication ← Add user: اكتب إيميله وكلمة سر وفعّل Auto Confirm. لاسم مستخدم بدل إيميل (مثلاً ASB70) اكتب بـ Supabase: <span dir="ltr">asb70@thiqa.local</span>.<br>٢. اكتب هون الإيميل أو اسم المستخدم (ASB70) واكبس «إضافة».<br>٣. بيفتح البرنامج وبيدخل بإيميله. «بيّاع» بيكتب فواتير (ما بتنزل إلا بعد تأكيدك)، بيسجّل مقبوضات ومصاريف، وبيسجّل دفعات زبائن (ما بتنحسب إلا بعد تأكيدك)، وبيشوف الكميات بس، وما بيشوف أرصدة ولا أرباح ولا الإعدادات، و«👁 مشاهدة فقط» بيشوف كل شي متلك وما بيقدر يغيّر ولا شي (محمي من السيرفر كمان).<br><b>مرة وحدة بس:</b> شغّل ملف <span dir="ltr">roles.sql</span> بـ Supabase ← SQL Editor حتى تنحمى البيانات من السيرفر كمان.</div>
@@ -4815,7 +4828,59 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261206-0700';
+/* ---------- 💬 الشات: محادثة خاصة بين صاحب الشركة وكل موظف (جدول acc_chat منفصل، محمي من السيرفر) ---------- */
+const CH={rooms:[],msgs:{},unread:{},last:{},cur:null,t:0,ut:0,busy:false,ok:EXT};
+const chOwner=()=>!!S.F&&S.F.role==='owner';
+const chMe=()=>String(LS.get('thiqa-email')||'').toLowerCase();
+const chMine=m=>chOwner()?m.by!==m.room:m.by===m.room;
+const chT=a=>{try{return new Date(a).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true}).replace(/\s?am$/i,' ص').replace(/\s?pm$/i,' م')}catch(e){return''}};
+const chD=a=>{try{const d=new Date(a),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return k===today()?'اليوم':dmy(k)}catch(e){return''}};
+function chName(room){const r=CH.rooms.find(x=>x.id===room);return r?(r.name||room.split('@')[0]):room.split('@')[0]}
+function chBadge(){const n=Object.values(CH.unread).reduce((a,b)=>a+b,0),b=$('#chatbadge');if(b){b.hidden=!n;b.textContent=n>99?'99+':n}}
+async function chUnread(){if(!CH.ok||!S.db||document.hidden)return;if(!chOwner()&&!chMe())return;
+  try{const a=await S.db.table('acc_chat','?select=room,by&seen=is.null&limit=1000')||[];const u={};for(const m of a)if(!chMine(m))u[m.room]=(u[m.room]||0)+1;CH.unread=u;chBadge();if(S.view==='chat'&&!CH.cur&&chOwner())renderChat()}
+  catch(e){if(e&&e.status===404)CH.ok=false}}
+async function chRooms(){if(!chOwner())return;try{const s=await S.db.collection('roles').get();CH.rooms=s.docs.map(d=>({id:d.id.replace(/^roles\//,'').toLowerCase(),name:(d.data()||{}).name||''})).filter(r=>r.id.includes('@'))}catch(e){}
+  try{const a=await S.db.table('acc_chat','?select=room,by,body,at&order=id.desc&limit=300')||[];for(const m of a)if(!CH.last[m.room]||CH.last[m.room].at<m.at)CH.last[m.room]=m}catch(e){}}
+async function chLoad(room){try{const a=await S.db.table('acc_chat','?room=eq.'+encodeURIComponent(room)+'&select=id,room,by,body,at,seen,bc&order=id.desc&limit=80')||[];
+  const old=CH.msgs[room]||[],seen=new Map(old.map(m=>[m.id,m]));for(const m of a)seen.set(m.id,m);
+  const L=[...seen.values()].sort((x,y)=>x.id-y.id),changed=JSON.stringify(L)!==JSON.stringify(old);CH.msgs[room]=L;
+  if(L.some(m=>!m.seen&&!chMine(m))&&!document.hidden&&S.view==='chat'&&CH.cur===room){try{await S.db.table('rpc/acc_chat_seen','',{method:'POST',body:JSON.stringify({p_room:room})});for(const m of L)if(!chMine(m)&&!m.seen)m.seen=new Date().toISOString();delete CH.unread[room];chBadge()}catch(e){}}
+  return changed}catch(e){if(e&&e.status===404)CH.ok=false;return false}}
+function chOpen(room){CH.cur=room;renderChat();chLoad(room).then(()=>{if(S.view==='chat'&&CH.cur===room)renderChat(true)})}
+function chTick(){clearInterval(CH.t);CH.t=setInterval(async()=>{if(S.view!=='chat'){clearInterval(CH.t);return}if(document.hidden||!CH.cur)return;const r=CH.cur;if(await chLoad(r)&&S.view==='chat'&&CH.cur===r)renderChat(true)},6000)}
+async function chatShow(){if(!CH.ok){renderChat();return}if(!chOwner()){CH.cur=chMe();if(!CH.cur){renderChat();return}chOpen(CH.cur)}else{CH.cur=null;renderChat();await chRooms();chUnread();if(S.view==='chat'&&!CH.cur)renderChat()}chTick()}
+function chBubble(m,prev){const mine=chMine(m),day=chD(m.at),nd=!prev||chD(prev.at)!==day;
+  return `${nd?`<div class="chday">${esc(day)}</div>`:''}<div class="chm${mine?' me':''}"><div class="chb">${m.bc?'<span class="chbc">📢 للكل</span>':''}${esc(m.body)}<span class="cht">${chT(m.at)}${mine?(m.seen?' <b class="chok">✓✓</b>':' ✓'):''}</span></div></div>`}
+function renderChat(keep){const el=$('#v-chat');if(!el)return;
+  if(!CH.ok){el.innerHTML='<div class="empty">الشات بيشتغل بس من نسخة التطبيق المربوطة بالإنترنت (الموبايل أو الكمبيوتر أو الموقع).</div>';return}
+  if(chOwner()&&!CH.cur){const rs=CH.rooms.slice().sort((a,b)=>((CH.last[b.id]||{}).at||'').localeCompare((CH.last[a.id]||{}).at||''));
+    el.innerHTML=`<div class="sechead"><h2>💬 الشات</h2><small>${rs.length} شخص</small></div>
+      ${rs.length?`<div class="list">${rs.map(r=>{const l=CH.last[r.id],u=CH.unread[r.id]||0;return `<button type="button" class="row" data-act="ch-room" data-room="${esc(r.id)}"><span class="who"><b>${esc(r.name||r.id.split('@')[0])}</b><small class="muted" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l?esc((chMine(l)?'إنت: ':'')+l.body):'ما في رسائل بعد'}</small></span>${l?`<small class="muted">${esc(chD(l.at)==='اليوم'?chT(l.at):chD(l.at))}</small>`:''}${u?`<span class="chun">${u}</span>`:''}</button>`}).join('')}</div>
+      <button class="btn" type="button" data-act="ch-all">📢 رسالة للكل</button>`:'<div class="empty">ما في حدا مربوط معك بعد. بتزيد الموظفين من الإعدادات ← المستخدمين والصلاحيات.</div>'}
+      <small class="muted">المحادثات خاصة: كل موظف بيشوف محادثته معك بس.</small>`;return}
+  const room=CH.cur,L=CH.msgs[room]||[],box=$('#chlist'),atEnd=!box||box.scrollHeight-box.scrollTop-box.clientHeight<80,draft=$('#chin')?$('#chin').value:'',had=document.activeElement&&document.activeElement.id==='chin';
+  el.innerHTML=`<div class="sechead">${chOwner()?'<button class="btn sm" type="button" data-act="ch-back">→ رجوع</button>':''}<h2>💬 ${esc(chOwner()?chName(room):'الإدارة')}</h2><small></small></div>
+    <div id="chlist" class="chlist">${L.length?L.map((m,i)=>chBubble(m,L[i-1])).join(''):'<div class="empty" style="margin:auto">ابعت أول رسالة 👋</div>'}</div>
+    <form id="chform" class="chform"><textarea id="chin" rows="1" maxlength="1000" placeholder="اكتب رسالة…" aria-label="الرسالة"></textarea><button class="btn primary" type="submit" aria-label="إرسال">إرسال</button></form>`;
+  const nb=$('#chlist'),ni=$('#chin');ni.value=draft;if(had)ni.focus();if(!keep||atEnd)nb.scrollTop=nb.scrollHeight}
+async function chSend(room,body,bc){return S.db.table('acc_chat','',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify([{room,by:chOwner()?'':room,body,bc:!!bc}])})}
+async function chSubmit(){if(CH.busy)return;const i=$('#chin'),body=(i.value||'').trim(),room=CH.cur;if(!body||!room)return;CH.busy=true;
+  try{const a=await chSend(room,body);if(a&&a[0]){CH.msgs[room]=[...(CH.msgs[room]||[]),a[0]];CH.last[room]=a[0]}i.value='';renderChat();}
+  catch(e){toast(e&&e.code==='unavailable'?'ما في إنترنت، الرسالة ما انبعتت. جرّب كمان شوي.':'ما انبعتت الرسالة، جرّب مرة تانية.')}
+  finally{CH.busy=false}}
+function chAllSheet(){openSheet(`<h2>📢 رسالة للكل</h2><p class="small muted">بتوصل لكل واحد (${CH.rooms.length}) بمحادثته الخاصة معك.</p><form id="challform"><div class="field"><label for="chall">الرسالة</label><textarea id="chall" rows="4" maxlength="1000"></textarea></div><div class="grid2"><button class="btn primary" type="submit">إرسال للكل</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`);setTimeout(()=>{const t=$('#chall');if(t)t.focus()},80)}
+async function chAllSubmit(){const body=($('#chall').value||'').trim();if(!body||CH.busy||!CH.rooms.length)return;CH.busy=true;
+  try{await S.db.table('acc_chat','',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(CH.rooms.map(r=>({room:r.id,by:'',body,bc:true})))});closeSheet();toast('انبعتت الرسالة للكل');await chRooms();if(S.view==='chat')renderChat()}
+  catch(e){toast(e&&e.code==='unavailable'?'ما في إنترنت، الرسالة ما انبعتت.':'ما انبعتت الرسالة، جرّب مرة تانية.')}
+  finally{CH.busy=false}}
+function chatInit(){if(!EXT||CH.init)return;CH.init=true;setTimeout(chUnread,3000);CH.ut=setInterval(chUnread,25000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chUnread()});
+  if(location.hash==='#chat')setTimeout(()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}show('chat')},1500)}
+document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefault();chSubmit()}else if(e.target.id==='challform'){e.preventDefault();chAllSubmit()}});
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
+  if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
+const BUILD='20261206-0800';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -4872,7 +4937,7 @@ if(!navRestore())show('cash');document.addEventListener('visibilitychange',()=>{
   staffSub();
   db.doc('meta/orders').onSnapshot(s=>{S.orders=s.exists?(s.data().list||[]):[];try{pendPaint()}catch(e){}if(S.view==='sales'&&$('#scrim').hidden)renderSales();if(S.view==='stock'&&$('#scrim').hidden)refresh()},()=>{});
   db.doc('meta/stocklog').get().then(s=>{if(s.exists)S.slog=s.data().list||[]}).catch(()=>{});
-  finLoad();roleLoad();
+  finLoad();roleLoad();setTimeout(chatInit,4000);
   /* owner: payments waiting for confirmation (works even when the device has no saved login e-mail) */
   setTimeout(pendLoad,2500);setInterval(()=>{if(!document.hidden)pendLoad()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pendLoad()});
   /* debt ages get older every day: refresh the cached age on each customer once a day */
