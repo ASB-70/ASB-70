@@ -1377,7 +1377,7 @@ function mergeStock(prev,next,remote){prev=prev||{};const out={...(remote||{})};
   return out}
 async function saveProducts(P){const f=await freshDoc('meta/products');if(f.ok&&f.v)P=mergeMap(S.products,P,f.v.items||{});await S.db.doc('meta/products').set({items:P});S.products=P;return P}
 async function saveStock(items,meta){const m={...S.stockMeta,...(meta||{})};const f=await freshDoc('meta/stock');if(f.ok&&f.v)items=mergeStock(S.stock,items,f.v.items||{});await S.db.doc('meta/stock').set({items,wh:S.wh,...m});S.stock=items;S.stockMeta=m}
-async function addLog(entries){S.slog=[...entries,...S.slog].slice(0,1000);try{await S.db.doc('meta/stocklog').set({list:S.slog})}catch(e){}}
+async function addLog(entries){const by=(S.F&&S.F.rname)||'المدير';entries=entries.map(e=>e.by?e:{...e,by});S.slog=[...entries,...S.slog].slice(0,1000);try{await S.db.doc('meta/stocklog').set({list:S.slog})}catch(e){}}
 function loadInvStats(){if(S.invStats||!S.db)return;S.db.collection('invoices').limit(1000).get().then(s=>{const m=today().slice(0,7);let profit=0,n=0;for(const d of s.docs){const v=d.data();if(v.void)continue;for(const r of v.rets||[])if(!r.void&&(r.date||'').startsWith(m)&&v.profit!=null)profit-=nv(r.profit);if((v.date||'').startsWith(m)&&v.profit!=null){profit+=v.profit;n++}}S.invStats={profit:r2(profit),n};if(S.view==='stock')renderCover()}).catch(()=>{})}
 const rndTol=()=>{const v=S.settings&&S.settings.rnd;return v===undefined||v===null?1.5:nv(v)};
 function niceRound(v,tolPct){v=nv(v);const t=(tolPct===undefined?rndTol():tolPct)/100;if(!(v>0)||!(t>0))return r2(v);
@@ -2033,6 +2033,7 @@ function invShareSheet(){const w0=S.invW||'all',t0=S.invT||'full';
    <div class="field"><label for="inv-t">شو يطلع فيه</label><select id="inv-t"><option value="full" ${t0==='full'?'selected':''}>جرد كامل للإدارة (مع التكلفة ورأس المال)</option><option value="qty" ${t0==='qty'?'selected':''}>جرد بدون أسعار (للموظف يعدّ عليه)</option></select></div>
    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="inv-z" ${S.invZ?'checked':''}> بس المواد الموجودة (الكمية مو صفر)</label>
    <div class="grid2"><button class="btn primary" type="button" data-act="f-inv-xlsx">📊 إكسل</button><button class="btn primary" type="button" data-act="f-inv-pdf">📄 PDF</button></div>
+   <button class="btn wa" type="button" data-act="f-ent-open" style="width:100%">📋 كشف الإدخالات بالتواريخ (للتدقيق)</button>
    <div id="stmtbox"></div><button class="btn" type="button" data-act="close">إغلاق</button>`)}
 function invStart(w){const C=S.stockMeta.counts||{};if(w!=='all')return C[w]||stkStart()||S.stockMeta.lastCount||'';const v=S.wh.map(x=>C[x.id]).filter(Boolean).sort();return v[0]||stkStart()||S.stockMeta.lastCount||''}
 async function invSold(w,from){const m={};let val=0;if(!from)return{m,val};try{const sn=await S.db.collection('invoices').get();for(const d of sn.docs){const v=d.data();if(!v||v.void||!(v.date>=from))continue;const dp=1-discPct(v)/100;
@@ -2061,6 +2062,50 @@ async function invPdf(){const bx=$('#stmtbox');if(bx){bx.className='empty';bx.te
     const sumRows=full?[{l:'عدد المواد',u:String(D.L.length)},{l:'الموجود منها',u:String(D.inS)},...(D.neg?[{l:'كميتها بالسالب',u:String(D.neg),c:'#B3261E'}]:[]),{l:'إجمالي الطرود',u:f1(D.ctn)},{l:'¥ رأسمال الصين',u:'¥'+f1(D.cnyT)},{l:'رأس مال البضاعة',u:money(D.cap),b:1},{l:'قيمة المبيعات من بداية الجرد',u:money(D.soldVal),c:'#0B7447'}]:[{l:'إجمالي الطرود',u:f1(D.ctn),b:1}];
     const cv=await drawDoc({title:'جرد '+D.wn,sub:printedAt()+' · '+D.L.length+' مادة',lbl:'جرد '+D.wn+' · '+dmy(T),sumHead:['','العدد / المبلغ',''],sumRows,note:invPeriod(D),noteC:'#13265C',cols,rows,rh:72,W:full?1500:1080,empty:'ما في مواد',foot:full?printedAt():'العدّ: ____________   التوقيع: ____________   '+printedAt()});
     outBox(cv,'Inventory '+(D.w==='all'?'all':D.w)+' '+T,'')}catch(e){console.error(e);if(bx)bx.textContent='تعذّر تجهيز الجرد.'}}
+/* ===== stock audit: printable list of stock movements with dates (from meta/stocklog), per item, with net and current qty and an empty «العدّ الفعلي» column ===== */
+const ENTK={in:'إدخال بضاعة',pur:'فاتورة شراء',purv:'إلغاء فاتورة شراء',set:'تصحيح كمية',count:'جرد',move:'نقل',ret:'مرتجع من زبون',zero:'تصفير للجرد',fix:'تعديل حركة',cost:'تعديل تكلفة'};
+const entDate=t=>{const d=new Date(t);return isNaN(d)?String(t||'').slice(0,10):isoD(d)};
+const entTime=t=>{const d=new Date(t);if(isNaN(d))return '';let h=d.getHours();const m=String(d.getMinutes()).padStart(2,'0'),ap=h<12?'ص':'م';h=h%12||12;return h+':'+m+' '+ap};
+function entSheet(){const w0=S.entW||S.invW||'all',f0=S.entF||invStart(w0)||today().slice(0,8)+'01',t0=S.entT||today(),k0=S.entK||'in';
+  openSheet(`<h2>📋 كشف الإدخالات بالتواريخ</h2><span class="small muted">لتدقيق الجرد: بيطلع كل حركة بتاريخها وساعتها ومين عملها، ومجموعها لكل مادة جنب الموجود هلّق، مع عمود فاضي للعدّ.</span>
+   <div class="field"><label for="ent-w">المستودع</label><select id="ent-w"><option value="all" ${w0==='all'?'selected':''}>كل المستودعات</option>${S.wh.map(w=>`<option value="${esc(w.id)}" ${w0===w.id?'selected':''}>${esc(w.name)}</option>`).join('')}</select></div>
+   <div class="grid2"><div class="field"><label for="ent-f">📅 من تاريخ</label><input type="date" id="ent-f" max="${today()}" value="${esc(f0)}"></div><div class="field"><label for="ent-t">📅 لتاريخ</label><input type="date" id="ent-t" max="${today()}" value="${esc(t0)}"></div></div>
+   <div class="field"><label for="ent-k">شو يطلع فيه</label><select id="ent-k"><option value="in" ${k0==='in'?'selected':''}>إدخال البضاعة بس (يدوي وفواتير شراء)</option><option value="all" ${k0==='all'?'selected':''}>كل الحركات (إدخال، تصحيح، نقل، جرد، مرتجع…)</option></select></div>
+   <div class="grid2"><button class="btn primary" type="button" data-act="f-ent-xlsx">📊 إكسل</button><button class="btn primary" type="button" data-act="f-ent-pdf">📄 PDF</button></div>
+   <div id="stmtbox"></div><div class="grid2"><button class="btn" type="button" data-act="f-ent-back">رجوع</button><button class="btn" type="button" data-act="close">إغلاق</button></div>`)}
+function entRows(){const w=($('#ent-w')||{}).value||'all',k=($('#ent-k')||{}).value||'in';let f=($('#ent-f')||{}).value||'',t=($('#ent-t')||{}).value||today();if(f&&t&&f>t)[f,t]=[t,f];S.entW=w;S.entF=f;S.entT=t;S.entK=k;
+  const all=S.slog||[],byT=new Map(all.map(l=>[l.code+'|'+l.t,l])),orig=l=>l.kind==='fix'&&l.of?byT.get(l.code+'|'+l.of):null,kindOf=l=>{const o=orig(l);return o?o.kind:l.kind};
+  /* signed quantity for the chosen warehouse (a move is − from the source and + into the target; with all warehouses it shows the moved amount) */
+  const sq=(l,d)=>{const kk=kindOf(l);if(kk==='move'&&w!=='all')return l.w2===w?d:-d;return d};
+  const inW=l=>w==='all'||l.w===w||l.w2===w,inK=l=>k==='all'?l.kind!=='cost':['in','pur'].includes(kindOf(l));
+  const L=all.filter(l=>l.code&&l.t&&inW(l)&&inK(l)&&(!f||entDate(l.t)>=f)&&entDate(l.t)<=t);
+  /* a fix whose original is in the list is folded into it (shown as «قبل ← بعد»); a fix of an older movement stays as its own row */
+  const shown=new Set(L.map(l=>l.code+'|'+l.t)),fx={};for(const l of all)if(l.kind==='fix'&&l.of&&shown.has(l.code+'|'+l.of)){const key=l.code+'|'+l.of;fx[key]=r4((fx[key]||0)+nv(l.d))}
+  const G={};for(const l of L){if(l.kind==='fix'&&l.of&&shown.has(l.code+'|'+l.of))continue;(G[l.code]=G[l.code]||[]).push(l)}
+  const codes=Object.keys(G).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+  const out=codes.map(c=>{const p=S.products[c]||{},M=G[c].sort((a,b)=>String(a.t).localeCompare(String(b.t))).map(l=>{const key=l.code+'|'+l.t,adj=fx[key],d0=sq(l,nv(l.d)),eff=adj!=null?r4(d0+sq(l,adj)):d0;
+     return{l,date:entDate(l.t),time:entTime(l.t),kind:ENTK[l.kind]||l.kind,kof:l.kind==='fix'?(ENTK[kindOf(l)]||''):'',wh:whName(l.w)+(l.w2?' ← '+whName(l.w2):''),d0,eff,st:l.ed?(l.ed.x?'ملغاة':'معدّلة'):'',by:l.by||''}});
+    return{k:c,p,M,net:r4(M.reduce((a,m)=>a+m.eff,0)),now:wq(c,w)}});
+  return{w,wn:w==='all'?'كل المستودعات':whName(w),f,t,k,G:out,n:out.reduce((a,g)=>a+g.M.length,0),cap:all.length>=1000?all[all.length-1].t:''}}
+const entPeriod=D=>(D.f?'من '+dmy(D.f)+' ':'')+'لـ '+dmy(D.t)+' · '+(D.k==='in'?'إدخال البضاعة':'كل الحركات')+(D.cap?' · السجل بيحفظ آخر 1000 حركة (أقدم حركة محفوظة '+dmy(entDate(D.cap))+')':'');
+const entQty=m=>(m.eff>0?'+':'')+f1(m.eff);
+const entSt=m=>m.st?(m.st+(m.eff!==m.d0?' (كانت '+f1(m.d0)+')':'')):'';
+async function entPdf(){const bx=$('#stmtbox');if(bx){bx.className='empty';bx.textContent='جارٍ تجهيز الكشف…'}
+  try{const D=entRows(),T=today();const pics=await Promise.all(D.G.map(g=>prodImg(g.k)?loadPic(g.k,8000):null));
+    const cols=[{t:'',w:80,img:1},{t:'الكود',w:100,n:1},{t:'المادة',w:230,wrap:1},{t:'التاريخ',w:140,n:1},{t:'الساعة',w:120},{t:'الحركة',w:210,wrap:1},{t:'المستودع',w:170,wrap:1},{t:'الكمية',w:110,n:1,b:1},{t:'مين',w:100},{t:'العدّ الفعلي',w:140}];
+    const rows=[];D.G.forEach((g,gi)=>{g.M.forEach((m,i)=>rows.push({pic:i?null:pics[gi],v:['',i?'':g.k,i?'':(g.p.name||''),dmy(m.date),m.time,m.kind+(m.kof?' ('+m.kof+')':'')+(m.st?' · '+entSt(m):''),m.wh,entQty(m),m.by,''],c:[null,null,null,null,null,m.st==='ملغاة'?'#B3261E':m.st?'#9A6700':null,null,m.eff<0?'#B3261E':'#0B7447']}));
+      rows.push({v:['','','المجموع · '+(g.p.name||g.k),'','','','الموجود هلّق: '+f1(g.now),(g.net>0?'+':'')+f1(g.net),'',''],c:[null,null,'#13265C',null,null,null,'#13265C','#13265C']})});
+    const tin=r4(D.G.reduce((a,g)=>a+g.net,0));
+    const cv=await drawDoc({title:'كشف '+(D.k==='in'?'الإدخالات':'حركات المخزون')+' · '+D.wn,sub:printedAt()+' · '+D.G.length+' مادة · '+D.n+' حركة',lbl:'كشف الإدخالات · '+D.wn+' · '+dmy(T),sumHead:['','العدد',''],sumRows:[{l:'عدد المواد',u:String(D.G.length)},{l:'عدد الحركات',u:String(D.n)},{l:'صافي الكميات',u:f1(tin),b:1}],note:entPeriod(D),noteC:'#13265C',cols,rows,rh:64,W:1500,empty:'ما في حركات بهالمدة',foot:'دقّق: ____________   التوقيع: ____________   '+printedAt()});
+    outBox(cv,'Stock entries '+(D.w==='all'?'all':D.w)+' '+T,'')}catch(e){console.error(e);if(bx)bx.textContent='تعذّر تجهيز الكشف.'}}
+async function entXlsx(){const D=entRows();if(!D.n){toast('ما في حركات بهالمدة');return}toast('جارٍ تجهيز ملف الإكسل…');let U={};try{await loadExcelJS();await loadJSZip();U=await xPics(D.G.map(g=>g.k),toast)}catch(e){toast('تعذّر تحميل مكتبة الإكسل، تأكد من النت');return}
+  const cols=[{h:'الكود',w:11},{h:'المادة',w:30,wrap:1},{h:'الصورة',k:'img',w:12},{h:'التاريخ',k:'date',w:12},{h:'الساعة',w:10},{h:'الحركة',w:16},{h:'المستودع',w:20,wrap:1},{h:'الكمية المسجّلة',k:'dec',w:12},{h:'الحالة',w:10},{h:'الكمية بعد التعديل',k:'dec',w:13,tot:'sum'},{h:'مين',w:12}];
+  const rows=[];D.G.forEach(g=>g.M.forEach(m=>rows.push([g.k,g.p.name||'',U[g.k]?{pic:U[g.k]}:'',m.date,m.time,m.kind+(m.kof?' ('+m.kof+')':''),m.wh,m.d0,m.st,m.eff,m.by])));
+  const sc=[{h:'الكود',w:11},{h:'المادة',w:30,wrap:1},{h:'الصورة',k:'img',w:12},{h:'عدد الحركات',k:'qty',w:10,tot:'sum'},{h:'صافي الحركات',k:'dec',w:12,tot:'sum'},{h:'الموجود هلّق',k:'dec',w:12,tot:'sum'},{h:'العدّ الفعلي',k:'dec',w:12},{h:'الفرق',k:'dec',w:10,tot:'sum'}];
+  const sr=D.G.map((g,i)=>{const R=6+i;return[g.k,g.p.name||'',U[g.k]?{pic:U[g.k]}:'',g.M.length,g.net,g.now,'',{formula:'IF(G'+R+'="","",G'+R+'-F'+R+')'}]});
+  const sub=D.wn+' · '+entPeriod(D);
+  const blob=await proBook([{name:'الحركات',title:'كشف '+(D.k==='in'?'الإدخالات':'حركات المخزون')+' بالتواريخ',sub,cols,rows},{name:'ملخص حسب المادة',title:'ملخص التدقيق حسب المادة',sub,cols:sc,rows:sr,tab:'FF1C3FA0'}]);
+  await xOut(blob,fileName('Stock entries '+(D.w==='all'?'all':D.w)+' '+today(),'xlsx'),'كشف الإدخالات','نُزّل الكشف',1)}
 /* ===== crop a product photo freely (any size), rotate, keep the original to restore ===== */
 async function pcropSrc(k){const p=S.products[k]||{},o=p.hio&&EXT?SB.url+'/storage/v1/object/public/prodimg/'+p.hio.split('/').map(encodeURIComponent).join('/')+'?v='+(p.hiov||1)+'&c=1':'',u=o||(hdUrl(k)&&hdUrl(k)+'&c=1')||S.img[k];if(!u)return null;return await new Promise((res,rej)=>{const im=new Image();if(/^https?:/.test(u))im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=rej;im.src=u})}
 async function pcropOpen(k){const p=S.products[k];if(!p)return;let im;try{toast('عم افتح الصورة…');im=await pcropSrc(k)}catch(e){im=null}if(!im){toast('ما قدرت افتح الصورة، تأكد من النت');return}
@@ -3999,7 +4044,7 @@ function accSheet(id){const a=accOf(id),b=accBal(id),L=(S.F.macc||[]).filter(m=>
   openSheet(`<h2>${esc(a.i)} ${esc(a.name)}</h2><div class="ctab"><span class="h"></span><span class="h">دولار</span><span class="h">ليرة سورية</span><span class="l t">الرصيد الحالي</span><span class="n t">${money(b.usd)}</span><span class="n t">${sy(b.syp)}</span></div>
    <div class="grid2"><button class="btn primary" type="button" data-act="f-mv" data-dir="in">＋ إيداع / قبض</button><button class="btn" type="button" data-act="f-mv" data-dir="out">− سحب / دفع</button><button class="btn sm" type="button" data-act="f-mv" data-dir="fromcash">تحويل من الصندوق إليه</button><button class="btn sm" type="button" data-act="f-mv" data-dir="tocash">تحويل منه إلى الصندوق</button></div>
    <span class="small muted">دفعات الزبائن بشام كاش ومصاريف هالحساب بتنزل هون لحالها. التحويل بين الصندوق والحساب ما بيعتبر مصروف.</span>
-   <div class="sechead"><h2>الحركات</h2><small>${L.length}</small></div>${L.length?`<div class="list">${L.slice(0,120).map(m=>`<button class="row" type="button" data-act="f-mv-open" data-id="${esc(m.id)}" style="${m.void?'opacity:.55':''}"><span class="who"><b>${m.void?'<s>':''}${esc(m.n||'')}${m.void?'</s>':''}</b><small><span class="num">${dmy(m.date)}</span>${m.void?`<span class="chip c-debt">ملغاة</span>`:''}</small></span><span class="amt"><b class="${m.dir==='in'?'t-credit':'t-debt'}">${m.dir==='in'?'+':'−'}${cm(m.cur,nv(m.a))}</b></span></button>`).join('')}</div>`:'<div class="empty">ما في حركات بعد.</div>'}
+   <div class="sechead"><h2>الحركات</h2><small>${L.length}</small></div>${L.length?`<div class="list">${L.slice(0,120).map(m=>`<button class="row" type="button" data-act="f-ent-open" data-id="${esc(m.id)}" style="${m.void?'opacity:.55':''}"><span class="who"><b>${m.void?'<s>':''}${esc(m.n||'')}${m.void?'</s>':''}</b><small><span class="num">${dmy(m.date)}</span>${m.void?`<span class="chip c-debt">ملغاة</span>`:''}</small></span><span class="amt"><b class="${m.dir==='in'?'t-credit':'t-debt'}">${m.dir==='in'?'+':'−'}${cm(m.cur,nv(m.a))}</b></span></button>`).join('')}</div>`:'<div class="empty">ما في حركات بعد.</div>'}
    <button class="btn" type="button" data-act="close">إغلاق</button>`)}
 function mvSheet(dir){const a=accOf(S.F.accId);S.F.mv={dir,cur:'usd',a:'',n:'',date:today()};const T={in:'إيداع / قبض في '+a.name,out:'سحب / دفع من '+a.name,fromcash:'تحويل من الصندوق إلى '+a.name,tocash:'تحويل من '+a.name+' إلى الصندوق'}[dir];
   openSheet(`<h2>${esc(T)}</h2><form id="mvform"><div class="seg"><button type="button" data-act="f-mvc" data-v="usd" aria-pressed="true">دولار $</button><button type="button" data-act="f-mvc" data-v="syp" aria-pressed="false">ليرة سورية</button></div>
@@ -4417,6 +4462,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]
   if(a==='f-inv-share'){invShareSheet();return}
   if(a==='f-inv-xlsx'){invXlsx();return}
   if(a==='f-inv-pdf'){invPdf();return}
+  if(a==='f-ent-open'){entSheet();return}
+  if(a==='f-ent-back'){invShareSheet();return}
+  if(a==='f-ent-pdf'){entPdf();return}
+  if(a==='f-ent-xlsx'){guard(entXlsx);return}
   if(a==='f-notes'){notesEdit();return}
   if(a==='f-pimg-save'||a==='f-pimg-share'){imgOut(D.code,a==='f-pimg-share').catch(()=>toast('ما زبطت، جرّب مرة تانية'));return}
   if(a==='f-trip-open'){tripProd(D.code);return}
@@ -4916,7 +4965,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261206-0900';
+const BUILD='20261206-1000';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
