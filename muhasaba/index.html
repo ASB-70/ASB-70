@@ -4290,7 +4290,7 @@ function auditRender(){const f=S.F.alf,L=(S.F.al2||[]).filter(x=>f==='all'||(f==
    ${L.length?`<div class="list">${L.slice(0,300).map(x=>`<div class="row" style="align-items:flex-start"><span class="who"><b>${esc(AL[x.act]||x.act)}${x.what&&x.what!==AL[x.act]?' · '+esc(x.what):''}</b><small><span class="num">${new Date(x.t).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit',hour12:true}).replace(/\s?am$/i,' ص').replace(/\s?pm$/i,' م')}</span><span>${esc(x.dev||'')}</span>${x.who?`<span dir="ltr">${esc(x.who)}</span>`:''}</small><small>${Object.entries(x.info||{}).filter(([k,v])=>v!==''&&v!=null).map(([k,v])=>`<span>${esc(IK[k]||k)}: <b>${fmt(v)}</b></span>`).join('')}</small></span></div>`).join('')}</div>`:'<div class="empty">ما في تعديلات مسجلة بعد.</div>'}
    <button class="btn" type="button" data-act="close">إغلاق</button>`)}
 /* roles: the owner adds a staff e-mail with role «sales»; the database rules (roles.sql) enforce it on the server */
-async function roleLoad(){if(!EXT||!S.db)return;const em=(LS.get('thiqa-email')||'').toLowerCase();if(!em)return;try{const s=await S.db.doc('roles/'+em).get();const rl=s.exists?s.data().role:'';S.F.role=rl==='sales'?'sales':rl==='view'?'view':'owner';S.F.rname=s.exists?(s.data().name||''):''}catch(e){}S.F.roleOK=true;roleApply();try{arCheck()}catch(e){}}
+async function roleLoad(){if(!EXT||!S.db)return;const em=(LS.get('thiqa-email')||'').toLowerCase();if(!em){/* جهاز المدير بلا إيميل محفوظ: بيضل مدير متل قبل */S.F.roleOK=true;try{arCheck()}catch(e){}return}try{const s=await S.db.doc('roles/'+em).get();const rl=s.exists?s.data().role:'';S.F.role=rl==='sales'?'sales':rl==='view'?'view':'owner';S.F.rname=s.exists?(s.data().name||''):''}catch(e){}S.F.roleOK=true;roleApply();try{arCheck()}catch(e){}}
 /* «👁 مشاهدة فقط»: sees everything like the owner, can change nothing (blocked here and by the database rules) */
 const isView=()=>S.F.role==='view';
 function viewLock(){const d=S.db;if(!d||d._vw)return;d._vw=1;let last=0,tap=0;document.addEventListener('pointerdown',()=>{tap=Date.now()},true);
@@ -4986,7 +4986,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261207-0230';
+const BUILD='20261207-0245';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
