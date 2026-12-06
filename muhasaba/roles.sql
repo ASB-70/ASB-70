@@ -94,3 +94,22 @@ alter policy acc_seller_select on public.acc_docs
   using (public.acc_is_seller() and (col in ('settings','pimg','pend','sx')
          or path in ('meta/products','meta/orders')
          or path = 'roles/' || lower(coalesce(auth.jwt()->>'email',''))));
+
+-- 2026-12-06 (طُبّق على السيرفر): البيّاع بيشوف ويعدّل حركاته هو بس بـ pend، وبس وهي ناطرة التأكيد (أو بيلغيها st='x').
+-- الحركة المؤكدة (st='ok') أو حركة غيره ما بيقدر يلمسها. التصحيح بعد التأكيد بيروح «طلب تصحيح» (kind fix / fixinv) والمالك بيوافق.
+create or replace function public.acc_seller_pend_ok(d jsonb) returns boolean
+language sql stable security definer set search_path = ''
+as $$ select lower(coalesce(d->>'by','')) = lower(coalesce(auth.jwt()->>'email',''))
+         and coalesce(auth.jwt()->>'email','') <> ''
+         and coalesce(d->>'st','') in ('','x') $$;
+alter policy acc_seller_select on public.acc_docs
+  using (public.acc_is_seller() and (col in ('settings','pimg','sx')
+         or (col = 'pend' and lower(coalesce(data->>'by','')) = lower(coalesce(auth.jwt()->>'email','')))
+         or path in ('meta/products','meta/orders')
+         or path = 'roles/' || lower(coalesce(auth.jwt()->>'email',''))));
+alter policy acc_seller_insert on public.acc_docs
+  with check (public.acc_is_seller() and ((col = 'pend' and public.acc_seller_pend_ok(data))
+         or col in ('audit','customers','ledgers') or path = 'meta/orders'));
+alter policy acc_seller_update on public.acc_docs
+  using (public.acc_is_seller() and ((col = 'pend' and public.acc_seller_pend_ok(data) and coalesce(data->>'st','') = '') or path = 'meta/orders'))
+  with check (public.acc_is_seller() and ((col = 'pend' and public.acc_seller_pend_ok(data)) or path = 'meta/orders'));
