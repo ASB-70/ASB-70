@@ -2262,6 +2262,7 @@ function prodSheet(code){
    <div class="sug">${S.wh.map(w=>`<span class="chip ${wq(code,w.id)-resvAll(code,w.id)>0?'c-credit':'c-zero'}">${esc(w.name)}: <span class="num">${f1(wq(code,w.id)-resvAll(code,w.id))}</span>${resvAll(code,w.id)>0?` <small>(من ${f1(wq(code,w.id))})</small>`:''}</span>`).join('')}</div>
    <form id="pform" data-code="${esc(code)}">
     <div class="seg" id="pmseg"><button type="button" data-pm="in" aria-pressed="${m==='in'}">إدخال بضاعة</button><button type="button" data-pm="set" aria-pressed="${m==='set'}">تصحيح الكمية</button>${S.wh.length>1?`<button type="button" data-pm="move" aria-pressed="${m==='move'}">نقل</button>`:''}</div>
+    ${m==='set'?'<div class="note" style="border-inline-start:4px solid #c53030;background:rgba(197,48,48,.10);color:#9b2c2c;font-weight:700">⚠️ انتبه: هاد <u>مو</u> إدخال بضاعة. الرقم اللي بتكتبه بيمحي الكمية الموجودة وبيحطّ محلها. إذا وصلتك بضاعة جديدة، اكبس «إدخال بضاعة».</div>':m==='in'?'<div class="note small" style="border-inline-start:4px solid var(--credit,#2f855a)">✅ الرقم اللي بتكتبه <b>بينضاف</b> على الكمية الموجودة.</div>':''}
     ${fx&&S.wh.length>1?`<div class="note" style="font-size:15px">🏬 عم تعدّل على: <b>${esc(whName(fx))}</b></div>`:''}
     <div class="grid2"><div class="field"><label for="p-w">${m==='move'?'من مستودع':'المستودع'}</label>${fx?`<div style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--sunk);font-weight:700">🔒 ${esc(whName(fx))}</div><input type="hidden" id="p-w" value="${esc(fx)}">`:`<select id="p-w" style="${w0?'':'outline:2px solid var(--due)'}">${w0?'':'<option value="" selected disabled>— اختار المستودع —</option>'}${whOpts(w0)}</select>`}</div>
      ${m==='move'?`<div class="field"><label for="p-w2">إلى مستودع</label><select id="p-w2">${kp.w2&&kp.w2!==w0?'':'<option value="" selected disabled>— اختار —</option>'}${S.wh.filter(w=>w.id!==w0||!w0).map(w=>`<option value="${esc(w.id)}" ${kp.w2===w.id&&kp.w2!==w0?'selected':''}>${esc(w.name)}</option>`).join('')}</select></div>`:`<div class="field"><label for="p-c">تكلفة الوحدة ($)</label><input id="p-c" type="number" step="any" min="0" inputmode="decimal" placeholder="${c>0?c:''}"></div>`}</div>
@@ -2274,8 +2275,9 @@ function prodSheet(code){
    ${logs.length?`<div class="sec"><b class="small">آخر الحركات اليدوية</b><div class="list">${logs.map(l=>`<div class="row"><span class="who"><b>${KL[l.kind]||''}</b><small><span class="num">${dmy((l.t||'').slice(0,10))}</span>${l.w?`<span>${esc(whName(l.w))}${l.w2?' ← '+esc(whName(l.w2)):''}</span>`:''}</small></span><span class="amt"><b>${l.d>0?'+':''}${f1(nv(l.d))}</b><small>الإجمالي <span class="num">${f1(nv(l.q))}</span></small></span></div>`).join('')}</div></div>`:''}`);
   {const ae=document.activeElement;if(ae&&ae.blur)ae.blur();const sh=$('#sheet');if(sh)sh.scrollTop=0}
 }
-async function saveProd(code){const s=S.stock[code]||{},q0=nv(s.q),c0=nv(s.cost),wid=$('#p-w').value,qs=$('#p-q').value,ce=$('#p-c'),cs=ce?ce.value:'',hasQ=qs!=='',hasC=cs!=='',st={...S.stock},cur=wq(code,wid),m=S.pmode;
+async function saveProd(code,ok){const s=S.stock[code]||{},q0=nv(s.q),c0=nv(s.cost),wid=$('#p-w').value,qs=$('#p-q').value,ce=$('#p-c'),cs=ce?ce.value:'',hasQ=qs!=='',hasC=cs!=='',st={...S.stock},cur=wq(code,wid),m=S.pmode;
   if(!wid){toast('⚠️ اختار المستودع أول');const e=$('#p-w');if(e)e.focus();return}
+  if(m==='set'&&hasQ&&!ok&&r4(nv(qs))!==r4(cur)){sfxAsk(code,wid,cur,nv(qs));return}
   {const P0=S.products[code]||{},np={...P0};let pch=false;for(const [id,k] of [['p-p1','price'],['p-pt','pt']]){const el=$('#'+id);if(!el)continue;const v=nv(el.value);if(v!==nv(P0[k])){pch=true;if(v>0)np[k]=v;else if(k==='price')np[k]=0;else delete np[k]}}
    if(pch){await saveProducts({...S.products,[code]:np});audit('price','تعديل سعر بيع · '+(P0.name||code),{ref:code,old:[nv(P0.p2),nv(P0.price),nv(P0.pt)].join(' / '),new:[nv(np.p2),nv(np.price),nv(np.pt)].join(' / ')})}
    if(pch&&!hasQ&&!hasC){closeSheet();refresh();toast('انحفظ سعر البيع، وصار يطلع على الفاتورة');return}}
@@ -2286,7 +2288,23 @@ async function saveProd(code){const s=S.stock[code]||{},q0=nv(s.q),c0=nv(s.cost)
     if(m==='in'){const add=nv(qs);if(hasQ&&add>0){kind='in';d=add;if(hasC)c=(q0>0&&c0>0)?r4((q0*c0+add*nv(cs))/(q0+add)):nv(cs);addW(st,code,wid,add)}else if(hasC)c=nv(cs)}
     else{if(hasQ){kind='set';d=r4(nv(qs)-cur);setW(st,code,wid,nv(qs))}if(hasC)c=nv(cs)}
     if(!st[code]||st[code]===S.stock[code])setW(st,code,wid,cur);st[code].cost=c}
-  await saveStock(st);await addLog([{t:new Date().toISOString(),code,kind,d,q:nv(st[code].q),w:wid,...(w2?{w2}:{})}]);closeSheet();refresh();toast(kind==='move'?'نُقلت الكمية من '+whName(wid)+' إلى '+whName(w2):kind==='in'?'انضافت البضاعة على '+whName(wid):kind==='set'?'تصحّحت الكمية في '+whName(wid):'حُدّث المخزون')}
+  await saveStock(st);await addLog([{t:new Date().toISOString(),code,kind,d,q:nv(st[code].q),w:wid,...(w2?{w2}:{})}]);if(kind==='set')audit('stock-set','تصحيح كمية · '+((S.products[code]||{}).name||code)+' · '+whName(wid),{ref:code,old:cur,new:r4(cur+d)});closeSheet();refresh();toast(kind==='move'?'نُقلت الكمية من '+whName(wid)+' إلى '+whName(w2):kind==='in'?'انضافت البضاعة على '+whName(wid):kind==='set'?'تصحّحت الكمية في '+whName(wid):'حُدّث المخزون')}
+/* quantity correction guard: a «تصحيح الكمية» that changes the number is confirmed (old → new) with the login PIN or fingerprint before it is saved; the form stays hidden in the sheet so saveProd reads it again */
+function sfxAsk(code,wid,cur,nq){const p=S.products[code]||{},u=esc(p.unit||'قطعة'),d=r4(nq-cur),f=$('#pform');if(!f)return;f.hidden=true;const o=$('#sfxbox');if(o)o.remove();S.sfx={code,n:0};const bio=BIO.on&&bioKind();
+  f.insertAdjacentHTML('afterend',`<div id="sfxbox" class="card" style="gap:10px;border:2px solid #c53030"><b style="color:#9b2c2c;font-size:17px">⚠️ تأكيد تصحيح الكمية</b>
+   <div class="small">المادة: <b>${esc(p.name||code)}</b> <span class="num muted">${esc(code)}</span><br>المستودع: <b>${esc(whName(wid))}</b></div>
+   <div style="display:flex;align-items:center;justify-content:center;gap:12px;font-size:20px;font-weight:800"><span>كان <span class="num">${f1(cur)}</span></span><span>←</span><span>رح يصير <span class="num">${f1(nq)}</span></span></div>
+   <div style="text-align:center;font-weight:700;color:${d<0?'#c53030':'var(--credit,#2f855a)'}">الفرق: <span class="num" dir="ltr">${d>0?'+':''}${f1(d)}</span> ${u}</div>
+   ${d>0?'<div class="note small" style="font-weight:700">💡 الكمية رح تزيد. إذا هي بضاعة جديدة وصلت، ارجع واستعمل «إدخال بضاعة» بدل التصحيح.</div>':''}
+   ${LK.pin?`<div class="field"><label for="sfx-pin">رمز الدخول للتأكيد</label><input id="sfx-pin" type="password" inputmode="numeric" maxlength="10" autocomplete="off" dir="ltr"></div>`:`<div class="field"><label for="sfx-pin">للتأكيد اكتب كلمة: <b>تصحيح</b></label><input id="sfx-pin" type="text" autocomplete="off"></div>`}
+   ${bio?'<button class="btn" type="button" data-act="f-sfx-bio">🖐 أكّد بالبصمة</button>':''}
+   <div class="grid2"><button class="btn danger" type="button" data-act="f-sfx-ok">تأكيد التصحيح</button><button class="btn" type="button" data-act="f-sfx-back">رجوع</button></div></div>`);
+  const sh=$('#sheet');if(sh)sh.scrollTop=sh.scrollHeight;if(!bio){const i=$('#sfx-pin');if(i)setTimeout(()=>i.focus(),50)}}
+function sfxBack(){const b=$('#sfxbox');if(b)b.remove();const f=$('#pform');if(f)f.hidden=false;S.sfx=null}
+async function sfxOk(viaBio){const X=S.sfx;if(!X)return;let ok=false;
+  if(viaBio){try{ok=await bioAuth()}catch(e){}if(!ok){toast('ما تأكدت البصمة');return}}
+  else{const v=($('#sfx-pin')||{}).value||'';ok=LK.pin?await pinCheck(v):v.trim()==='تصحيح';if(!ok){X.n++;toast(LK.pin?'الرمز غير صحيح':'اكتب كلمة «تصحيح» بالضبط');if(X.n>=5){sfxBack();toast('غلطت كتير، رجعت للشاشة')}return}}
+  S.sfx=null;const b=$('#sfxbox');if(b)b.remove();await saveProd(X.code,true)}
 function countSheet(){S.count={};S.cq='';S.cw=S.stockF.wh!=='all'?S.stockF.wh:'main';
   $('#sheet').innerHTML=`<h2>جرد مستودع</h2><div class="field"><label for="cw">المستودع الذي تجرده</label><select id="cw">${whOpts(S.cw)}</select></div>
    <div class="field"><label for="cdate">📅 تاريخ بداية الجرد</label><input type="date" id="cdate" max="${today()}" value="${today()}" required></div>
@@ -3307,7 +3325,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-view],[data-open],[data-act],[data-type],[data-k],[data-quick],[data-n],[data-st],[data-pm],[data-wh],[data-pc],[data-pv],[data-cfs],[data-fx],[data-emp],[data-lfs],[data-wt]');if(!b)return;
   if(b.dataset.st){S.stockF.f=b.dataset.st;document.querySelectorAll('#stseg button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderStock();return}
   if(b.dataset.pm){S.pmode=b.dataset.pm;const f=$('#pform');if(f){const pw=$('#p-w'),p2=$('#p-w2');S.pwKeep={code:f.dataset.code,w:pw?pw.value:'',w2:p2?p2.value:''};prodSheet(f.dataset.code)}return}
-  if(b.dataset.act==='prod'){S.pwKeep=null;prodSheet(b.dataset.code);return}
+  if(b.dataset.act==='prod'){S.pwKeep=null;S.pmode='in';prodSheet(b.dataset.code);return}
   if(b.dataset.act==='count-open'){countSheet();return}
   if(b.dataset.act==='prod-new'){prodForm(null);return}
   if(b.dataset.act==='prod-edit'){prodForm(b.dataset.code);return}
@@ -4152,7 +4170,7 @@ function finSettingsHTML0(){const lk=lockUpTo(),m=today().slice(0,7),opts=[1,2,3
   ${fyCard()}
   <div class="card"><b>🔍 سجل التعديلات</b><span class="muted small">كل إلغاء أو تعديل على فاتورة أو دفعة أو مصروف أو حركة صندوق بيتسجل هون لحاله: شو صار، وإيمتى، ومن أي جهاز، وليش.</span><button class="btn" type="button" data-act="f-audit">فتح سجل التعديلات</button></div>
   ${EXT?`<div class="card"><b>👥 المستخدمين والصلاحيات</b><span class="muted small">تعطي موظف حساب دخول بصلاحية «بيّاع»: بيعمل فواتير وبيقبض بالصندوق بس. ما بيشوف الأرباح ولا التكاليف ولا المصاريف ولا الموظفين، وما بيقدر يلغي أو يعدّل.</span><button class="btn" type="button" data-act="f-users">إدارة المستخدمين</button></div>`:''}`}
-const AL={'inv-void':'إلغاء فاتورة','inv-add':'فاتورة جديدة','inv-edit':'تعديل فاتورة','led-void':'إلغاء حركة زبون','led-add':'حركة زبون','led-edit':'تعديل حركة زبون','cash-void':'إلغاء حركة صندوق','cash-edit':'تعديل حركة صندوق','exp-add':'مصروف','exp-void':'إلغاء مصروف','exp-cat':'تغيير بند','ret-add':'مرتجع','ret-void':'إلغاء مرتجع','pur-add':'فاتورة شراء','sup-pay':'دفعة لمورد','sup-disc':'حسم مورد','sup-ret':'مرتجع لمورد','sup-void':'إلغاء حركة مورد','acc-mv':'حركة حساب','acc-void':'إلغاء حركة حساب','cust-del':'حذف زبون','prod-del':'حذف مادة','emp-del':'حذف موظف','staff-del':'حذف حركة موظف','ord-del':'حذف مسودة','lock':'إقفال فترة','unlock':'فتح إقفال','fy':'السنة المالية','fy-close':'إقفال سنة','asset':'أصل ثابت','role':'صلاحيات','limit':'سقف دين','price':'تعديل سعر'};
+const AL={'inv-void':'إلغاء فاتورة','inv-add':'فاتورة جديدة','inv-edit':'تعديل فاتورة','led-void':'إلغاء حركة زبون','led-add':'حركة زبون','led-edit':'تعديل حركة زبون','cash-void':'إلغاء حركة صندوق','cash-edit':'تعديل حركة صندوق','exp-add':'مصروف','exp-void':'إلغاء مصروف','exp-cat':'تغيير بند','ret-add':'مرتجع','ret-void':'إلغاء مرتجع','pur-add':'فاتورة شراء','sup-pay':'دفعة لمورد','sup-disc':'حسم مورد','sup-ret':'مرتجع لمورد','sup-void':'إلغاء حركة مورد','acc-mv':'حركة حساب','acc-void':'إلغاء حركة حساب','cust-del':'حذف زبون','prod-del':'حذف مادة','emp-del':'حذف موظف','staff-del':'حذف حركة موظف','ord-del':'حذف مسودة','lock':'إقفال فترة','unlock':'فتح إقفال','fy':'السنة المالية','fy-close':'إقفال سنة','asset':'أصل ثابت','role':'صلاحيات','limit':'سقف دين','price':'تعديل سعر','stock-set':'تصحيح كمية'};
 async function auditSheet(){openSheet('<h2>🔍 سجل التعديلات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('audit').get();L=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.t).localeCompare(String(a.t)))}catch(e){}S.F.al2=L;S.F.alf='all';auditRender()}
 function auditRender(){const f=S.F.alf,L=(S.F.al2||[]).filter(x=>f==='all'||(f==='void'?/void|del/.test(x.act):!/void|del/.test(x.act)));const fmt=v=>typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:2}):esc(String(v));
   const IK={a:'المبلغ',total:'الإجمالي',no:'رقم',c:'الزبون',why:'السبب',n:'البيان',cur:'العملة',d:'التاريخ',day:'اليوم',cat:'البند',from:'من',to:'إلى',ref:'رقم',pay:'الدفع',k:'النوع',refund:'الرد',paid:'المدفوع',items:'مواد',raw:'المبلغ',acc:'الحساب',dir:'الاتجاه',upTo:'لغاية',name:'الاسم',role:'الصلاحية',email:'الإيميل',limit:'السقف',old:'قبل',new:'بعد'};
@@ -4446,6 +4464,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]
   if(a==='f-fy-save'){const s0=($('#fy-s')||{}).value,e0=($('#fy-e')||{}).value;if(!s0||!e0||e0<=s0){toast('اكتب أول المدة وآخرها، وآخر المدة لازم يكون بعد أولها');return}fguard(async()=>{await finSave({fyStart:s0,fyEnd:e0});audit('fy','تحديد السنة المالية',{from:s0,to:e0});renderSettings();toast('📅 انحفظت المدة: من '+dmy(s0)+' لـ '+dmy(e0))});return}
   if(a==='f-fy-close'){const s0=($('#fy-s')||{}).value,e0=($('#fy-e')||{}).value;if(!s0||!e0||e0<=s0){toast('اكتب أول المدة وآخرها، وآخر المدة لازم يكون بعد أولها');return}if(e0>today()){toast('آخر المدة ('+dmy(e0)+') لسا ما إجا. الإقفال بيصير بعد ما تخلص المدة والجرد');return}if(S.armed!=='fy'){S.armed='fy';b.textContent='تأكيد: إقفال لغاية '+dmy(e0);return}S.armed=null;fyAuth(s0,e0);return}
   if(a==='f-audit'){auditSheet();return}
+  if(a==='f-sfx-back'){sfxBack();return}
+  if(a==='f-sfx-ok'||a==='f-sfx-bio'){guard(()=>sfxOk(a==='f-sfx-bio'));return}
   if(a==='f-alf'){S.F.alf=D.v;auditRender();return}
   if(a==='f-users'){usersSheet();return}
   if(a==='f-user-del'){if(S.armed!=='ud'+D.id){S.armed='ud'+D.id;b.textContent='تأكيد';return}fguard(async()=>{await S.db.doc('roles/'+D.id).delete();audit('role','إزالة مستخدم',{email:D.id});S.armed=null;usersSheet()});return}
@@ -4795,7 +4815,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ==FIN-END== */
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
-const BUILD='20261206-0600';
+const BUILD='20261206-0700';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
