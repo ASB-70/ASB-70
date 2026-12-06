@@ -566,7 +566,7 @@ function renderCover(){
     const ids=new Set(v?v.tx.map(t=>t.id):[]),cx=t=>(t.rv&&v.tx.some(z=>z.rev===t.id))||(t.rev&&ids.has(t.rev)),io=(dir,cur)=>v?r2(v.tx.filter(t=>!cx(t)&&t.dir===dir&&t.cur===cur).reduce((a,t)=>a+nv(t.a),0)):0;
     const row=(lab,col,amt,cur,last)=>`<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:10px;row-gap:2px;padding:8px 0;${last?'':'border-bottom:1px solid #ffffff1f'}"><div style="min-width:0"><div class="eyebrow" style="color:${col};font-weight:600">${lab}</div><div style="display:flex;gap:10px;font-size:13px;margin-top:2px;white-space:nowrap"><span style="color:#7FD89D">▲ <b class="pv num">${cur==='usd'?money(io('in',cur)):sy(io('in',cur))}</b></span><span style="color:#F29A9A">▼ <b class="pv num">${cur==='usd'?money(io('out',cur)):sy(io('out',cur))}</b></span></div></div><div class="big num" style="color:${col};font-size:clamp(26px,8.5vw,40px);white-space:nowrap;line-height:1.1;margin-inline-start:auto">${v?amt:'…'}</div></div>`;
     el.innerHTML=co+`<div><div class="eyebrow">الصندوق اليومي · ${dmy(S.cday)}</div>${row('دولار بالدرج','#8EE3A8',money(b.usd),'usd')}${row('ليرة بالدرج','#F0C878',sy(b.syp),'syp',1)}
-    <div class="eyebrow" style="margin-top:4px">سعر الصرف: <span class="num">${rate?rate.toLocaleString('en-US'):'غير محدد'}</span></div></div>`;return}
+    <div class="eyebrow" style="margin-top:4px">سعر الصرف: <span class="num">${rate?rate.toLocaleString('en-US'):'غير محدد'}</span>${S.cday===today()&&arLine()?' · '+arLine():''}</div>${arAskHTML()}</div>`;return}
   if(S.view==='stock'&&isSeller()){el.innerHTML=co+`<div><div class="eyebrow">المخزون</div><div style="font-size:22px;font-weight:700;margin-top:4px">الكميات بالمستودعات</div></div>`;return}
   if(S.view==='stock'){const st=stockTotals(S.stockF.wh);el.innerHTML=co+`<div><div class="eyebrow">رأس مال البضاعة · ${S.stockF.wh==='all'?'كل المستودعات':esc(whName(S.stockF.wh))}</div><div class="big">${S.stockLoaded?money(st.cap):'…'}</div></div>
     <div class="trio"><div><span>قيمتها بسعر البيع</span><b class="num">${money(st.sale)}</b></div><div><span>مواد متوفرة</span><b class="num">${st.inStock} / ${st.n}</b></div><div><span>ربح فواتير الشهر</span><b class="num">${S.invStats?money(S.invStats.profit):'…'}</b></div></div>`;return}
@@ -3396,7 +3396,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
     else{const ref=S.db.collection('staff').doc();await ref.set({...d,log:[],createdAt:new Date().toISOString()});closeSheet();toast('أُضيف الموظف');show('emp',ref.id)}});
   if(f.id==='fxform')guard(saveFx);
   if(f.id==='rateform')guard(async()=>{const rate=nv($('#r-rate').value);if(!(rate>0)){toast('أدخل سعر الصرف');return}const {ref,v}=await cashDay(S.cday,true);v.rate=rate;await ref.set(v);S.cash=v;
-    S.settings={...S.settings,rate};try{await S.db.doc('settings/main').set(setGuard(S.settings))}catch(e){}closeSheet();refresh();toast('حُفظ سعر الصرف')});
+    const ra=$('#r-auto'),man=S.cday===today()?{rtSrc:'manual',rtAt:new Date().toISOString(),rtMan:today()}:{};S.settings={...S.settings,rate,...man,...(ra?{rtAuto:ra.checked}:{})};try{await S.db.doc('settings/main').set(setGuard(S.settings))}catch(e){}S.arAsk=null;closeSheet();refresh();toast('حُفظ سعر الصرف')});
   if(f.id==='closeform')guard(async()=>{const {ref,v}=await cashDay(S.cday,true),b=cashBal(v);v.closed={at:new Date().toISOString(),usd:r2(nv($('#cl-u').value)),syp:r2(nv($('#cl-s').value)),expUsd:b.usd,expSyp:b.syp};await ref.set(v);S.cash=v;closeSheet();refresh();
     toast(Math.abs(v.closed.usd-b.usd)<0.005&&Math.abs(v.closed.syp-b.syp)<0.005?'أُغلق اليوم: الكاش مطابق':'أُغلق اليوم مع فرق في الكاش')});
   if(f.id==='pkform'){const k=[...($('#pk-in').value||'').replace(/\s/g,'')];if(k.length!==10||new Set(k).size!==10){toast('اكتب 10 حروف مختلفة');return}
@@ -3574,7 +3574,11 @@ document.addEventListener('click',e=>{
   if(a==='cash-new'){S.cf={dir:b.dataset.dir,party:'co',ltype:'draw',charge:'0',pid:'',cur:'usd',a:'',n:'',cname:'',cid:null,rate:nv((S.cash||{}).rate)||nv(S.settings.rate)||''};cashRender();return}
   if(a==='sug-cust'){const c=cust(b.dataset.id);if(c&&S.cf){S.cf.cid=c.id;S.cf.cname=c.name;cashRender()}return}
   if(a==='cash-fx'){S.fx={from:'usd',a:'',rate:nv((S.cash||{}).rate)||nv(S.settings.rate)||''};fxRender();return}
-  if(a==='cash-rate'){openSheet(`<h2>سعر الصرف</h2><form id="rateform"><div class="field"><label for="r-rate">كم ليرة سورية يساوي الدولار الواحد</label><input id="r-rate" type="number" step="any" min="0" inputmode="decimal" required value="${nv((S.cash||{}).rate)||''}"></div><span class="small muted">يُستخدم لتقويم الكاش بالليرة ولتحويل دفعات الليرة إلى دولار في ذمم الزبائن. يُحفظ لهذا اليوم ويبقى للأيام التالية حتى تغيّره.</span><div class="grid2"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`);return}
+  if(a==='rt-ok'){const A=S.arAsk;if(A){arApply(A.rate,'auto').then(ok=>toast(ok?'اعتُمد سعر الصرف: '+A.rate.toLocaleString('en-US'):'ما انحفظ، جرّب كمان مرة'))}return}
+  if(a==='rt-no'){const A=S.arAsk;if(A){const st={...S.settings,rtSkip:A.rate};S.arAsk=null;S.db.doc('settings/main').set(setGuard(st)).then(()=>{S.settings=st}).catch(()=>{});renderCover();toast('تمام، بضل على السعر الحالي')}return}
+  if(a==='rt-resume'){const st={...S.settings,rtMan:'',rtAuto:true};S.db.doc('settings/main').set(setGuard(st)).then(()=>{S.settings=st;closeSheet();arCheck().then(()=>renderCover())}).catch(()=>toast('ما انحفظ'));return}
+  if(a==='cash-rate'){openSheet(`<h2>سعر الصرف</h2><form id="rateform"><div class="field"><label for="r-rate">كم ليرة سورية يساوي الدولار الواحد</label><input id="r-rate" type="number" step="any" min="0" inputmode="decimal" required value="${nv((S.cash||{}).rate)||''}"></div><span class="small muted">يُستخدم لتقويم الكاش بالليرة ولتحويل دفعات الليرة إلى دولار في ذمم الزبائن. يُحفظ لهذا اليوم ويبقى للأيام التالية حتى تغيّره.</span>${(()=>{if(!arOwner())return'';const F=S.arDoc,st=S.settings;const info=F&&F.lira?`آخر سعر من السوق (مبيع): <b class="num">${nv(F.kind==='err'?F.lira.v:F.rate).toLocaleString('en-US')}</b> · ${esc(F.note||'')} · ${hm12(F.at)}`:'ما وصل سعر من السوق لهلق';
+  return`<div class="small" style="padding:8px 10px;border-radius:10px;background:var(--line,#0000000d)">${info}</div><label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="r-auto" ${st.rtAuto===false?'':'checked'}> حدّث السعر تلقائياً من السوق (كل نص ساعة)</label>${st.rtMan===today()?`<span class="small muted">كتبت السعر بإيدك اليوم، فالتلقائي واقف لآخر اليوم. <button class="btn sm" type="button" data-act="rt-resume">رجّع التلقائي هلق</button></span>`:''}<span class="small muted">لما تكتب سعر بإيدك، التلقائي بيوقف لآخر اليوم. إذا السعر تغيّر أكتر من 5% أو المصدرين اختلفوا، بيسألك قبل ما يغيّر.</span>`})()}<div class="grid2"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`);return}
   if(a==='cash-day'){const d=new Date(S.cday+'T12:00:00');d.setDate(d.getDate()+ +b.dataset.d);const n=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(n>today())return;S.cday=n;loadCash();return}
   if(a==='cash-today'){S.cday=today();loadCash();return}
   if(a==='cash-close'){closeSheetCash();return}
@@ -3672,6 +3676,23 @@ const accOf=id=>accs().find(a=>a.id===id)||{id,name:'حساب محذوف',i:'�
 const accsUI=()=>[]; /* money accounts (Sham Cash/bank) and cheques are switched off by Sam's request; old records stay stored */
 const isOwner=()=>S.F.role!=='sales';
 const curRate=()=>nv((S.cash||{}).rate)||nv(S.settings.rate);
+/* ---- سعر الصرف التلقائي (2026-12-07): بيتطبّق لحاله إذا المصدرين متفقين والتغيير 5% أو أقل؛ غير هيك بيستنى تأكيد المدير.
+   السعر اليدوي بيوقف التلقائي لآخر اليوم. rtAuto=false بيطفيه. rtSkip = سعر قال عنه «تجاهل». */
+const arOwner=()=>S.F&&S.F.roleOK&&S.F.role==='owner'&&S.setOK&&S.db;
+async function arCheck(){const F=S.arDoc;S.arAsk=null;if(!F||!arOwner()||S.arBusy||S.settings.rtAuto===false)return;
+  if(F.kind!=='ok'&&F.kind!=='diff')return;const nr=nv(F.rate),cur=nv(S.settings.rate);if(!(nr>0)||Math.abs(nr-cur)<0.005)return;
+  if(F.rateAt&&Date.now()-Date.parse(F.rateAt)>3*864e5)return;
+  if(S.settings.rtMan===today()||nv(S.settings.rtSkip)===nr)return;
+  const ch=cur>0?Math.abs(nr-cur)/cur:1;
+  if(F.kind==='ok'&&ch<=0.05){if(S.pend||!$('#scrim').hidden){clearTimeout(S.arT);S.arT=setTimeout(()=>{try{arCheck()}catch(e){}},60000);return}
+    if(await arApply(nr,'auto'))toast('تحدّث سعر الصرف تلقائياً: '+nr.toLocaleString('en-US'));return}
+  S.arAsk={rate:nr,cur,ch,note:F.note||''};if(!S.arTold){S.arTold=1;toast('في سعر صرف جديد بدّه تأكيدك: افتح الصندوق')}}
+async function arApply(rate,src){if(S.arBusy)return false;S.arBusy=1;try{const d=today(),{ref,v}=await cashDay(d,true);if(!v.closed){v.rate=rate;await ref.set(v);if(S.cday===d)S.cash=v}
+  const st={...S.settings,rate,rtSrc:src,rtAt:new Date().toISOString(),rtSkip:0};await S.db.doc('settings/main').set(setGuard(st));S.settings=st;S.arAsk=null;refresh();return true}
+  catch(e){return false}finally{S.arBusy=0}}
+const arLine=()=>{const st=S.settings,F=S.arDoc;let t='';if(st.rtSrc&&st.rtAt)t=(st.rtSrc==='auto'?'تلقائي من السوق':'يدوي')+' · '+hm12(st.rtAt);return t};
+function arAskHTML(){const A=S.arAsk;if(!A||S.view!=='cash'||S.cday!==today())return'';const up=A.rate>A.cur;
+  return`<div style="margin-top:8px;padding:10px;border-radius:12px;background:rgba(240,200,120,.16);border:1px solid #F0C87866"><div style="font-weight:700">سعر صرف جديد بدّه تأكيدك: <span class="num">${A.rate.toLocaleString('en-US')}</span></div><div class="eyebrow" style="margin-top:2px">${A.cur?`الحالي <span class="num">${A.cur.toLocaleString('en-US')}</span> · ${up?'طلع':'نزل'} <span class="num">${(A.ch*100).toFixed(1)}%</span>`:''}${A.note?' · '+esc(A.note):''}</div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm primary" type="button" data-act="rt-ok">اعتمد السعر</button><button class="btn sm" type="button" data-act="rt-no">تجاهل</button></div></div>`}
 const toUsd=(cur,a,rate)=>cur==='usd'?nv(a):(nv(rate)>0?nv(a)/nv(rate):0);
 const monthEnd=m=>{const d=new Date(m+'-01T12:00:00');d.setMonth(d.getMonth()+1);d.setDate(0);return isoD(d)};
 const addMonths=(m,n)=>{const d=new Date(m+'-01T12:00:00');d.setMonth(d.getMonth()+n);return isoD(d).slice(0,7)};
@@ -4269,7 +4290,7 @@ function auditRender(){const f=S.F.alf,L=(S.F.al2||[]).filter(x=>f==='all'||(f==
    ${L.length?`<div class="list">${L.slice(0,300).map(x=>`<div class="row" style="align-items:flex-start"><span class="who"><b>${esc(AL[x.act]||x.act)}${x.what&&x.what!==AL[x.act]?' · '+esc(x.what):''}</b><small><span class="num">${new Date(x.t).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit',hour12:true}).replace(/\s?am$/i,' ص').replace(/\s?pm$/i,' م')}</span><span>${esc(x.dev||'')}</span>${x.who?`<span dir="ltr">${esc(x.who)}</span>`:''}</small><small>${Object.entries(x.info||{}).filter(([k,v])=>v!==''&&v!=null).map(([k,v])=>`<span>${esc(IK[k]||k)}: <b>${fmt(v)}</b></span>`).join('')}</small></span></div>`).join('')}</div>`:'<div class="empty">ما في تعديلات مسجلة بعد.</div>'}
    <button class="btn" type="button" data-act="close">إغلاق</button>`)}
 /* roles: the owner adds a staff e-mail with role «sales»; the database rules (roles.sql) enforce it on the server */
-async function roleLoad(){if(!EXT||!S.db)return;const em=(LS.get('thiqa-email')||'').toLowerCase();if(!em)return;try{const s=await S.db.doc('roles/'+em).get();const rl=s.exists?s.data().role:'';S.F.role=rl==='sales'?'sales':rl==='view'?'view':'owner';S.F.rname=s.exists?(s.data().name||''):''}catch(e){}roleApply()}
+async function roleLoad(){if(!EXT||!S.db)return;const em=(LS.get('thiqa-email')||'').toLowerCase();if(!em)return;try{const s=await S.db.doc('roles/'+em).get();const rl=s.exists?s.data().role:'';S.F.role=rl==='sales'?'sales':rl==='view'?'view':'owner';S.F.rname=s.exists?(s.data().name||''):''}catch(e){}S.F.roleOK=true;roleApply();try{arCheck()}catch(e){}}
 /* «👁 مشاهدة فقط»: sees everything like the owner, can change nothing (blocked here and by the database rules) */
 const isView=()=>S.F.role==='view';
 function viewLock(){const d=S.db;if(!d||d._vw)return;d._vw=1;let last=0,tap=0;document.addEventListener('pointerdown',()=>{tap=Date.now()},true);
@@ -4965,7 +4986,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261206-1000';
+const BUILD='20261207-0230';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -5020,6 +5041,8 @@ if(!navRestore())show('cash');document.addEventListener('visibilitychange',()=>{
   db.doc('meta/products').onSnapshot(s=>{if(s.exists)S.products=s.data().items||{};if(S.view==='stock'&&$('#scrim').hidden)refresh()},()=>{});
   db.doc('meta/stock').onSnapshot(s=>{if(S.F&&S.F.role==='sales')return;const v=s.exists?s.data():{};S.stock=v.items||{};S.wh=(v.wh&&v.wh.length)?v.wh:[MAINWH];S.stockMeta={...(v.lastCount?{lastCount:v.lastCount}:{}),...(v.counts?{counts:v.counts}:{}),...(v.stkStart?{stkStart:v.stkStart}:{})};S.stockLoaded=true;if(S.view==='stock'&&$('#scrim').hidden)refresh()},()=>{S.stockLoaded=true});
   staffSub();
+  /* سعر الصرف التلقائي: الداتابيس بتجيب السعر كل 30 دقيقة (acc-fx-rate) والبرنامج بيقرر يطبّقه أو يسأل */
+  db.doc('settings/fxauto').onSnapshot(s=>{S.arDoc=s.exists?s.data():null;try{arCheck()}catch(e){}if(S.view==='cash')renderCover()},()=>{});
   db.doc('meta/orders').onSnapshot(s=>{S.orders=s.exists?(s.data().list||[]):[];try{pendPaint()}catch(e){}if(S.view==='sales'&&$('#scrim').hidden)renderSales();if(S.view==='stock'&&$('#scrim').hidden)refresh()},()=>{});
   db.doc('meta/stocklog').get().then(s=>{if(s.exists)S.slog=s.data().list||[]}).catch(()=>{});
   finLoad();roleLoad();setTimeout(chatInit,4000);
@@ -5027,7 +5050,7 @@ if(!navRestore())show('cash');document.addEventListener('visibilitychange',()=>{
   setTimeout(pendLoad,2500);setInterval(()=>{if(!document.hidden)pendLoad()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pendLoad()});
   /* debt ages get older every day: refresh the cached age on each customer once a day */
   setTimeout(()=>{if(isOwner()&&LS.get('thiqa-age')!==today()&&S.loaded){LS.set('thiqa-age',today());agingLoad()}},6000);
-  db.doc('settings/main').get().then(s=>{S.setOK=true;if(s.exists){S.settings={...DEF,...s.data()};renderCover();if(S.view==='settings')renderSettings();if(S.view==='home')refresh()}lockSync(S.settings.pin)}).catch(()=>{if(LK.pin)lockShow();else lockHide()});
+  db.doc('settings/main').get().then(s=>{S.setOK=true;if(s.exists){S.settings={...DEF,...s.data()};renderCover();if(S.view==='settings')renderSettings();if(S.view==='home')refresh()}lockSync(S.settings.pin);try{arCheck()}catch(e){}}).catch(()=>{if(LK.pin)lockShow();else lockHide()});
   setInterval(()=>{if($('#scrim').hidden&&S.askSent===null&&S.view!=='settings'&&S.view!=='customers')refresh()},60000);
 })();
 setInterval(()=>{if(!$('#lock').hidden&&S.pshow){S.pshow=false}},1000);
