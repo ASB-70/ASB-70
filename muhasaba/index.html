@@ -1483,7 +1483,7 @@ function itemRender(){const F=S.itf,box=$('#itbox');if(!F||!box||!F.L)return;con
   const qty=L.reduce((a,r)=>a+r.qty,0),rev=r2(L.reduce((a,r)=>a+r.tot,0)),prL=L.filter(r=>r.profit!=null),prof=r2(prL.reduce((a,r)=>a+r.profit,0));
   const by={};for(const r of L){const k=r.cid||r.cname;(by[k]=by[k]||{cid:r.cid,name:r.cname,q:0,t:0,n:0});by[k].q+=r.qty;by[k].t+=r.tot;by[k].n++}
   const top=Object.values(by).sort((a,b)=>b.q-a.q);
-  const logs=(S.slog||[]).filter(l=>l.code===code).slice(0,15),KL={in:'إدخال بضاعة',set:'تصحيح كمية',count:'جرد',cost:'تعديل تكلفة',move:'نقل بين مستودعين',pur:'فاتورة شراء',purv:'إلغاء فاتورة شراء',ret:'مرتجع من زبون',zero:'تصفير للجرد'};
+  const logs=(S.slog||[]).filter(l=>l.code===code).slice(0,15),KL={in:'إدخال بضاعة',set:'تصحيح كمية',count:'جرد',cost:'تعديل تكلفة',move:'نقل بين مستودعين',pur:'فاتورة شراء',purv:'إلغاء فاتورة شراء',ret:'مرتجع من زبون',zero:'تصفير للجرد',fix:'تعديل حركة'};
   const drafts=(S.orders||[]).filter(o=>o.st!=='d'&&!o.invNo&&o.draft&&(o.draft.items||[]).some(y=>codeOf(y)===code)).map(o=>({o,q:(o.draft.items||[]).filter(y=>codeOf(y)===code).reduce((a,y)=>a+nv(y.qty),0)}));
   box.className='sec';box.innerHTML=`<div class="seg">${[['all','الكل'],['90','آخر 3 أشهر'],['month','هذا الشهر']].map(([v,l])=>`<button type="button" data-act="itf-per" data-v="${v}" aria-pressed="${F.per===v}">${l}</button>`).join('')}</div>
    <div class="trio"><div style="background:var(--sunk)"><span style="color:var(--muted)">الكمية المباعة</span><b class="num" style="color:var(--ink)">${f1(qty)} ${esc(p.unit||'')}</b></div><div style="background:var(--sunk)"><span style="color:var(--muted)">قيمة المبيع</span><b class="num" style="color:var(--ink)">${money(rev)}</b></div><div style="background:var(--credit-bg)"><span style="color:var(--credit)">الربح</span><b class="num" style="color:var(--credit)">${pc(money(prof))}</b></div></div>
@@ -1493,7 +1493,7 @@ function itemRender(){const F=S.itf,box=$('#itbox');if(!F||!box||!F.L)return;con
    <div class="sechead"><h2>كل عمليات البيع</h2><small>${L.length}</small></div>
    ${L.length?`<div class="list">${L.map(r=>`<button class="row" type="button" data-act="rep-inv" data-cid="${esc(r.cid||'')}" data-id="${esc(r.id)}"><span class="who"><b>${esc(r.cname)}</b><small><span class="num">${dmy(r.date)}</span><span>فاتورة <span class="num">${esc(r.no||'—')}</span></span><span>${esc(r.pay)}</span></small></span><span class="amt"><b>${f1(r.qty)} <small>${esc(r.unit)}</small></b><small class="num">× ${pr(r.price)} = ${money(r.tot)}</small></span></button>`).join('')}</div>`:'<div class="empty">ما انباعت هالمادة بهالفترة.</div>'}
    ${drafts.length?`<div class="sechead"><h2>محجوزة بمسودات طلبات</h2><small>${drafts.length}</small></div><div class="list">${drafts.map(d=>`<button class="row" type="button" data-act="ord-open" data-id="${esc(d.o.id)}"><span class="who"><b>${esc(d.o.cname)}</b><small><span class="num">${dmy((d.o.at||'').slice(0,10))}</span></small></span><span class="amt"><b>${f1(d.q)}</b><small>مسودة</small></span></button>`).join('')}</div>`:''}
-   ${logs.length?`<div class="sechead"><h2>حركات المخزون اليدوية</h2><small>${logs.length}</small></div><div class="list">${logs.map(l=>`<div class="row"><span class="who"><b>${KL[l.kind]||''}</b><small><span class="num">${dmy((l.t||'').slice(0,10))}</span>${l.w?`<span>${esc(whName(l.w))}${l.w2?' ← '+esc(whName(l.w2)):''}</span>`:''}</small></span><span class="amt"><b>${l.d>0?'+':''}${f1(nv(l.d))}</b><small>صار <span class="num">${f1(nv(l.q))}</span></small></span></div>`).join('')}</div>`:''}
+   ${logs.length?`<div class="sechead"><h2>حركات المخزون اليدوية</h2><small>${logs.length}</small></div><div class="list">${logs.map(l=>slRow(l,KL,'صار')).join('')}</div>`:''}
    <div class="grid2"><button class="btn" type="button" data-act="itf-xlsx">📊 تنزيل الملف إكسل</button><button class="btn" type="button" data-act="close">إغلاق</button></div>`;
   const qi=$('#itq');if(qi&&F.focusQ){qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length);F.focusQ=false}}
 async function itemXlsx(){const F=S.itf;if(!F||!F.L)return;try{await loadExcelJS()}catch(e){toast('تعذّر تحميل مكتبة الإكسل');return}const p=S.products[F.code]||{};
@@ -2265,7 +2265,7 @@ async function bulletinOut(share){const pdf=S.bltPdf;if(!pdf)return;const nm=fil
   if(S.dl){try{await S.dl.save({filename:nm,data:pdf});toast(share?'انحفظ الملف، أرفقه بالواتساب':'انحفظ الملف')}catch(e){if(e&&e.code!=='declined')toast('تعذّر الحفظ')}}}
 function pCurTxt(code,wid){if(!wid)return '<span class="muted">اختار المستودع لتشوف الكمية اللي فيه</span>';const p=S.products[code]||{},pk=nv(p.pack),q=wq(code,wid);return `الموجود هلّق ${S.pmode==='move'?'بالمستودع اللي عم تنقل منه':'بهالمستودع'}: ${pk>0?`<b class="num">${f1(r2(q/pk))}</b> طرد = `:''}<b class="num">${f1(q)}</b> ${esc(p.unit||'قطعة')}`}
 function prodSheet(code){
-  const p=S.products[code];if(!p)return;const s=S.stock[code]||{},q=nv(s.q),c=nv(s.cost),logs=S.slog.filter(l=>l.code===code).slice(0,6),KL={in:'إدخال بضاعة',set:'تصحيح كمية',count:'جرد',cost:'تعديل تكلفة',move:'نقل بين مستودعين',pur:'فاتورة شراء',purv:'إلغاء فاتورة شراء',ret:'مرتجع من زبون',zero:'تصفير للجرد'};
+  const p=S.products[code];if(!p)return;const s=S.stock[code]||{},q=nv(s.q),c=nv(s.cost),logs=S.slog.filter(l=>l.code===code).slice(0,6),KL={in:'إدخال بضاعة',set:'تصحيح كمية',count:'جرد',cost:'تعديل تكلفة',move:'نقل بين مستودعين',pur:'فاتورة شراء',purv:'إلغاء فاتورة شراء',ret:'مرتجع من زبون',zero:'تصفير للجرد',fix:'تعديل حركة'};
   const fx=S.stockF.wh!=='all'&&S.wh.some(w=>w.id===S.stockF.wh)?S.stockF.wh:(S.wh.length>1?'':(S.wh[0]||MAINWH).id),kp=S.pwKeep&&S.pwKeep.code===code?S.pwKeep:{},w0=fx||(S.wh.some(w=>w.id===kp.w)?kp.w:''),m=S.pmode;
   openSheet(`<h2 style="position:sticky;top:-16px;z-index:4;background:var(--surface);margin:-16px -16px 0;padding:14px 16px 10px;border-bottom:1px solid var(--line)">${esc(p.name)} <span class="num small muted" style="font-weight:500">${esc(code)}</span></h2>
    ${(()=>{const g=grpOf(code);if(!g)return'';const I=grpInfo(g);return `<div class="note" style="display:flex;flex-direction:column;gap:6px"><span>🔗 هالمادة ضمن <b>${I.set?'طقم بينباع سوا':'مجموعة موديلات'}</b>: <b>${esc(I.name)}</b> (${I.L.length} قطع: <span class="num">${I.L.map(esc).join('، ')}</span>)</span><div class="grid2"><button class="btn sm" type="button" data-act="f-gp-out" data-code="${esc(code)}">طلّع هالمادة من المجموعة</button><button class="btn sm" type="button" data-act="f-gp-undo" data-code="${esc(code)}">فكّ المجموعة كلها</button></div></div>`})()}
@@ -2285,7 +2285,7 @@ function prodSheet(code){
     <div class="field"><label for="p-q">${m==='in'?'الكمية الواردة':m==='set'?'الكمية الفعلية الآن في هذا المستودع':'الكمية المنقولة'}</label><input id="p-q" type="number" step="any" min="0" inputmode="decimal"></div>
     <span class="small muted">${m==='in'?'عند إدخال بضاعة بتكلفة مختلفة تُحسب التكلفة كمتوسط بين القديم والجديد.':m==='set'?'اترك الكمية فارغة إذا أردت تعديل التكلفة فقط.':'النقل لا يغيّر الإجمالي ولا رأس المال.'}</span>
     <div class="grid2"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إغلاق</button></div></form>
-   ${logs.length?`<div class="sec"><b class="small">آخر الحركات اليدوية</b><div class="list">${logs.map(l=>`<div class="row"><span class="who"><b>${KL[l.kind]||''}</b><small><span class="num">${dmy((l.t||'').slice(0,10))}</span>${l.w?`<span>${esc(whName(l.w))}${l.w2?' ← '+esc(whName(l.w2)):''}</span>`:''}</small></span><span class="amt"><b>${l.d>0?'+':''}${f1(nv(l.d))}</b><small>الإجمالي <span class="num">${f1(nv(l.q))}</span></small></span></div>`).join('')}</div></div>`:''}`);
+   ${logs.length?`<div class="sec"><b class="small">آخر الحركات اليدوية</b><div class="list">${logs.map(l=>slRow(l,KL,'الإجمالي')).join('')}</div></div>`:''}`);
   {const ae=document.activeElement;if(ae&&ae.blur)ae.blur();const sh=$('#sheet');if(sh)sh.scrollTop=0}
 }
 async function saveProd(code,ok){const s=S.stock[code]||{},q0=nv(s.q),c0=nv(s.cost),wid=$('#p-w').value,qs=$('#p-q').value,ce=$('#p-c'),cs=ce?ce.value:'',hasQ=qs!=='',hasC=cs!=='',st={...S.stock},cur=wq(code,wid),m=S.pmode;
@@ -2318,6 +2318,39 @@ async function sfxOk(viaBio){const X=S.sfx;if(!X)return;let ok=false;
   if(viaBio){try{ok=await bioAuth()}catch(e){}if(!ok){toast('ما تأكدت البصمة');return}}
   else{const v=($('#sfx-pin')||{}).value||'';ok=LK.pin?await pinCheck(v):v.trim()==='تصحيح';if(!ok){X.n++;toast(LK.pin?'الرمز غير صحيح':'اكتب كلمة «تصحيح» بالضبط');if(X.n>=5){sfxBack();toast('غلطت كتير، رجعت للشاشة')}return}}
   S.sfx=null;const b=$('#sfxbox');if(b)b.remove();await saveProd(X.code,true)}
+/* editing an old manual stock movement (إدخال / تصحيح / نقل): nothing is deleted. The old log entry gets ed:{at,x,nw} (shown struck out) and a new 'fix' entry carries the difference, applied to the warehouse now. Confirmed with the login PIN or fingerprint like a correction. */
+const slEditable=l=>isOwner()&&!l.ed&&['in','set','move'].includes(l.kind)&&!!l.w&&!!l.t;
+function slRow(l,KL,qlbl){const x=l.ed;return `<div class="row" style="${x?'opacity:.6':''}"><span class="who"><b style="${x?'text-decoration:line-through':''}">${KL[l.kind]||''}</b>${x?` <span class="chip c-zero">${x.x?'ملغاة':'معدّلة'}</span>`:''}<small><span class="num">${dmy((l.t||'').slice(0,10))}</span>${l.w?`<span>${esc(whName(l.w))}${l.w2?' ← '+esc(whName(l.w2)):''}</span>`:''}</small></span><span class="amt"><b style="${x?'text-decoration:line-through':''}">${l.d>0?'+':''}${f1(nv(l.d))}</b><small>${qlbl} <span class="num">${f1(nv(l.q))}</span></small>${slEditable(l)?`<button class="btn sm" type="button" data-act="f-sle" data-code="${esc(l.code)}" data-t="${esc(l.t)}" style="margin-top:4px">✎ تعديل</button>`:''}</span></div>`}
+function sleFind(code,t){return (S.slog||[]).find(l=>l.code===code&&l.t===t)}
+/* the number the user types: in/move = the right quantity of that movement; set = the right quantity in the warehouse now (prefilled as if the correction never happened) */
+function sleDelta(l,v){return l.kind==='set'?r4(v-wq(l.code,l.w)):r4(v-nv(l.d))}
+function sleSheet(code,t){const l=sleFind(code,t);if(!l||!slEditable(l)){toast('هالحركة ما بتتعدّل');return}const p=S.products[code]||{},u=esc(p.unit||'قطعة'),KN={in:'إدخال بضاعة',set:'تصحيح كمية',move:'نقل بين مستودعين'},v0=l.kind==='set'?r4(wq(code,l.w)-nv(l.d)):nv(l.d),bio=BIO.on&&bioKind();S.sle={code,t,n:0};
+  openSheet(`<h2>✎ تعديل حركة · ${esc(p.name||code)}</h2>
+   <div class="note small">الحركة الأصلية: <b>${KN[l.kind]}</b> · <span class="num">${dmy(l.t.slice(0,10))}</span> · ${esc(whName(l.w))}${l.w2?' ← '+esc(whName(l.w2)):''} · <b class="num" dir="ltr">${l.d>0&&l.kind==='set'?'+':''}${f1(nv(l.d))}</b> ${u}</div>
+   <div class="field"><label for="sle-q">${l.kind==='set'?'الكمية الصحيحة الموجودة هلّق بـ '+esc(whName(l.w)):l.kind==='in'?'الكمية الصحيحة اللي دخلت':'الكمية الصحيحة اللي انتقلت'}</label><input id="sle-q" type="number" step="any" min="0" inputmode="decimal" value="${v0}"></div>
+   ${l.kind==='set'?'<span class="small muted">الرقم المكتوب هو الكمية لو ما صار هالتصحيح أبداً. عدّله إذا لازم.</span>':''}
+   ${l.kind==='in'?'<div class="field"><label for="sle-c">تكلفة الوحدة الجديدة ($) · اختياري</label><input id="sle-c" type="number" step="any" min="0" inputmode="decimal" placeholder="اتركها فاضية لتضل التكلفة متل ما هي"></div>':''}
+   <button class="btn" type="button" data-act="f-sle-x">🚫 إلغاء الحركة كلها</button>
+   <div class="card" id="sle-imp" style="gap:6px;text-align:center;font-weight:700"></div>
+   ${LK.pin?'<div class="field"><label for="sle-pin">رمز الدخول للتأكيد</label><input id="sle-pin" type="password" inputmode="numeric" maxlength="10" autocomplete="off" dir="ltr"></div>':'<div class="field"><label for="sle-pin">للتأكيد اكتب كلمة: <b>تعديل</b></label><input id="sle-pin" type="text" autocomplete="off"></div>'}
+   ${bio?'<button class="btn" type="button" data-act="f-sle-bio">🖐 أكّد بالبصمة</button>':''}
+   <div class="grid2"><button class="btn danger" type="button" data-act="f-sle-ok">تأكيد التعديل</button><button class="btn" type="button" data-act="close">رجوع</button></div>`);
+  sleImp();const q=$('#sle-q');if(q)q.addEventListener('input',sleImp)}
+function slePlan(){const X=S.sle;if(!X)return null;const l=sleFind(X.code,X.t);if(!l)return null;const qe=$('#sle-q'),v=nv(qe?qe.value:0),d=sleDelta(l,v),A=[];
+  if(l.kind==='move'){A.push([l.w,-d],[l.w2,d])}else A.push([l.w,d]);
+  return {l,v,d,A:A.map(([w,dd])=>({w,cur:wq(l.code,w),nw:r4(wq(l.code,w)+dd)}))}}
+function sleImp(){const b=$('#sle-imp'),P=slePlan();if(!b||!P)return;const u=esc((S.products[P.l.code]||{}).unit||'قطعة');
+  b.innerHTML=P.d===0?'<span class="muted">ما في تغيير على الكمية</span>':P.A.map(a=>`<div>${esc(whName(a.w))}: <span>هلّق <span class="num">${f1(a.cur)}</span></span> ← <span style="color:${a.nw<0?'#c53030':a.nw<a.cur?'#c53030':'var(--credit,#2f855a)'}">رح يصير <span class="num">${f1(a.nw)}</span></span> ${u}</div>`).join('')+(P.A.some(a=>a.nw<0)?'<div style="color:#c53030">⚠️ الكمية رح تصير تحت الصفر، ما بيمشي</div>':'')}
+async function sleSave(viaBio){const X=S.sle,P=slePlan();if(!X||!P)return;const l=P.l,ce=$('#sle-c'),cs=ce?ce.value:'',hasC=cs!=='';
+  if(P.d===0&&!hasC){toast('ما في تغيير');return}if(P.A.some(a=>a.nw<0)){toast('الكمية رح تصير تحت الصفر، ما بيمشي');return}
+  let ok=false;if(viaBio){try{ok=await bioAuth()}catch(e){}if(!ok){toast('ما تأكدت البصمة');return}}
+  else{const v=($('#sle-pin')||{}).value||'';ok=LK.pin?await pinCheck(v):v.trim()==='تعديل';if(!ok){X.n++;toast(LK.pin?'الرمز غير صحيح':'اكتب كلمة «تعديل» بالضبط');if(X.n>=5){closeSheet();toast('غلطت كتير، تسكّرت الشاشة')}return}}
+  const st={...S.stock};for(const a of P.A)setW(st,l.code,a.w,a.nw);if(hasC)st[l.code].cost=nv(cs);
+  const now=new Date().toISOString(),cancel=l.kind==='set'?P.v===r4(wq(l.code,l.w)-nv(l.d)):P.v===0;
+  await saveStock(st);S.slog=(S.slog||[]).map(e=>e===l?{...e,ed:{at:now,x:cancel,nw:P.v}}:e);
+  if(P.d!==0)await addLog([{t:now,code:l.code,kind:'fix',d:P.d,q:nv(st[l.code].q),w:l.w,...(l.w2?{w2:l.w2}:{}),of:l.t}]);else await addLog([]);
+  audit('stock-fix',(cancel?'إلغاء ':'تعديل ')+'حركة مخزون · '+((S.products[l.code]||{}).name||l.code)+' · '+whName(l.w)+(l.w2?' ← '+whName(l.w2):''),{ref:l.code,kind:l.kind,at:l.t,old:nv(l.d),new:P.v,diff:P.d});
+  S.sle=null;closeSheet();refresh();toast(cancel?'انلغت الحركة وتصحّح المخزون':'انعدّلت الحركة وتصحّح المخزون')}
 function countSheet(){S.count={};S.cq='';S.cw=S.stockF.wh!=='all'?S.stockF.wh:'main';
   $('#sheet').innerHTML=`<h2>جرد مستودع</h2><div class="field"><label for="cw">المستودع الذي تجرده</label><select id="cw">${whOpts(S.cw)}</select></div>
    <div class="field"><label for="cdate">📅 تاريخ بداية الجرد</label><input type="date" id="cdate" max="${today()}" value="${today()}" required></div>
@@ -4183,7 +4216,7 @@ function finSettingsHTML0(){const lk=lockUpTo(),m=today().slice(0,7),opts=[1,2,3
   ${fyCard()}
   <div class="card"><b>🔍 سجل التعديلات</b><span class="muted small">كل إلغاء أو تعديل على فاتورة أو دفعة أو مصروف أو حركة صندوق بيتسجل هون لحاله: شو صار، وإيمتى، ومن أي جهاز، وليش.</span><button class="btn" type="button" data-act="f-audit">فتح سجل التعديلات</button></div>
   ${EXT?`<div class="card"><b>👥 المستخدمين والصلاحيات</b><span class="muted small">تعطي موظف حساب دخول بصلاحية «بيّاع»: بيعمل فواتير وبيقبض بالصندوق بس. ما بيشوف الأرباح ولا التكاليف ولا المصاريف ولا الموظفين، وما بيقدر يلغي أو يعدّل.</span><button class="btn" type="button" data-act="f-users">إدارة المستخدمين</button></div>`:''}`}
-const AL={'inv-void':'إلغاء فاتورة','inv-add':'فاتورة جديدة','inv-edit':'تعديل فاتورة','led-void':'إلغاء حركة زبون','led-add':'حركة زبون','led-edit':'تعديل حركة زبون','cash-void':'إلغاء حركة صندوق','cash-edit':'تعديل حركة صندوق','exp-add':'مصروف','exp-void':'إلغاء مصروف','exp-cat':'تغيير بند','ret-add':'مرتجع','ret-void':'إلغاء مرتجع','pur-add':'فاتورة شراء','sup-pay':'دفعة لمورد','sup-disc':'حسم مورد','sup-ret':'مرتجع لمورد','sup-void':'إلغاء حركة مورد','acc-mv':'حركة حساب','acc-void':'إلغاء حركة حساب','cust-del':'حذف زبون','prod-del':'حذف مادة','emp-del':'حذف موظف','staff-del':'حذف حركة موظف','ord-del':'حذف مسودة','lock':'إقفال فترة','unlock':'فتح إقفال','fy':'السنة المالية','fy-close':'إقفال سنة','asset':'أصل ثابت','role':'صلاحيات','limit':'سقف دين','price':'تعديل سعر','stock-set':'تصحيح كمية'};
+const AL={'inv-void':'إلغاء فاتورة','inv-add':'فاتورة جديدة','inv-edit':'تعديل فاتورة','led-void':'إلغاء حركة زبون','led-add':'حركة زبون','led-edit':'تعديل حركة زبون','cash-void':'إلغاء حركة صندوق','cash-edit':'تعديل حركة صندوق','exp-add':'مصروف','exp-void':'إلغاء مصروف','exp-cat':'تغيير بند','ret-add':'مرتجع','ret-void':'إلغاء مرتجع','pur-add':'فاتورة شراء','sup-pay':'دفعة لمورد','sup-disc':'حسم مورد','sup-ret':'مرتجع لمورد','sup-void':'إلغاء حركة مورد','acc-mv':'حركة حساب','acc-void':'إلغاء حركة حساب','cust-del':'حذف زبون','prod-del':'حذف مادة','emp-del':'حذف موظف','staff-del':'حذف حركة موظف','ord-del':'حذف مسودة','lock':'إقفال فترة','unlock':'فتح إقفال','fy':'السنة المالية','fy-close':'إقفال سنة','asset':'أصل ثابت','role':'صلاحيات','limit':'سقف دين','price':'تعديل سعر','stock-set':'تصحيح كمية','stock-fix':'تعديل حركة مخزون'};
 async function auditSheet(){openSheet('<h2>🔍 سجل التعديلات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('audit').get();L=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.t).localeCompare(String(a.t)))}catch(e){}S.F.al2=L;S.F.alf='all';auditRender()}
 function auditRender(){const f=S.F.alf,L=(S.F.al2||[]).filter(x=>f==='all'||(f==='void'?/void|del/.test(x.act):!/void|del/.test(x.act)));const fmt=v=>typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:2}):esc(String(v));
   const IK={a:'المبلغ',total:'الإجمالي',no:'رقم',c:'الزبون',why:'السبب',n:'البيان',cur:'العملة',d:'التاريخ',day:'اليوم',cat:'البند',from:'من',to:'إلى',ref:'رقم',pay:'الدفع',k:'النوع',refund:'الرد',paid:'المدفوع',items:'مواد',raw:'المبلغ',acc:'الحساب',dir:'الاتجاه',upTo:'لغاية',name:'الاسم',role:'الصلاحية',email:'الإيميل',limit:'السقف',old:'قبل',new:'بعد'};
@@ -4478,6 +4511,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]
   if(a==='f-fy-close'){const s0=($('#fy-s')||{}).value,e0=($('#fy-e')||{}).value;if(!s0||!e0||e0<=s0){toast('اكتب أول المدة وآخرها، وآخر المدة لازم يكون بعد أولها');return}if(e0>today()){toast('آخر المدة ('+dmy(e0)+') لسا ما إجا. الإقفال بيصير بعد ما تخلص المدة والجرد');return}if(S.armed!=='fy'){S.armed='fy';b.textContent='تأكيد: إقفال لغاية '+dmy(e0);return}S.armed=null;fyAuth(s0,e0);return}
   if(a==='f-audit'){auditSheet();return}
   if(a==='f-sfx-back'){sfxBack();return}
+  if(a==='f-sle'){sleSheet(D.code,D.t);return}
+  if(a==='f-sle-x'){const X=S.sle,l=X&&sleFind(X.code,X.t),q=$('#sle-q');if(l&&q){q.value=l.kind==='set'?r4(wq(l.code,l.w)-nv(l.d)):0;sleImp()}return}
+  if(a==='f-sle-ok'||a==='f-sle-bio'){guard(()=>sleSave(a==='f-sle-bio'));return}
   if(a==='f-sfx-ok'||a==='f-sfx-bio'){guard(()=>sfxOk(a==='f-sfx-bio'));return}
   if(a==='f-alf'){S.F.alf=D.v;auditRender();return}
   if(a==='f-users'){usersSheet();return}
@@ -4880,7 +4916,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261206-0800';
+const BUILD='20261206-0900';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
