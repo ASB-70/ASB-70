@@ -1045,7 +1045,7 @@ function itemHTML(it,i){const fld=(p,l,cls,attr)=>`<div class="field ${cls||''}"
 function codeCanon(k){k=String(k||'').trim();if(!k||S.products[k]||(S.stock&&S.stock[k]))return k;const u=k.toUpperCase();for(const x in S.products)if(x.toUpperCase()===u)return x;return k}
 const ck=it=>codeCanon(it.code);
 const nrm2=x=>nrm(x).replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي');
-function pmatch(k,p,q){q=nrm2(q);if(!q)return true;const h=nrm2(k+' '+((p&&p.name)||'')+' '+((p&&p.bc)||''));return q.split(' ').every(w=>h.includes(w))}
+function pmatch(k,p,q){q=nrm2(q);if(!q)return true;const h=nrm2(k+' '+((p&&p.name)||'')+' '+((p&&p.bc)||'')+' '+((p&&p.tq)||''));return q.split(' ').every(w=>h.includes(w))}
 /* price search: "6.5" or "$6.5" = that exact price, "5-7" = price range (selling tiers of the product) */
 const pxQ=q=>{q=String(q||'').trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,،]/g,'.').replace(/\s+/g,'');const N='(\\d*\\.\\d+|\\d+)';let m=q.match(new RegExp('^\\$?'+N+'\\$?$'));if(m)return{lo:+m[1],hi:+m[1],ex:true};m=q.match(new RegExp('^\\$?'+N+'\\$?-\\$?'+N+'\\$?$'));if(m){const a=+m[1],b=+m[2];return{lo:Math.min(a,b),hi:Math.max(a,b)}}return null};
 const pxOf=p=>['price','pt','p2'].map(t=>effP(p,t)).filter(v=>v>0);
@@ -1145,6 +1145,7 @@ function renderInv(focusLast){wipCheck();if(S.draft&&S.cid&&(!S.lpx||S.lpx.cid!=
     ${d.items.length>3?`<div class="field" style="position:sticky;top:0;z-index:3;background:var(--bg,#0e1626);padding:6px 0"><div style="display:flex;gap:6px"><input id="it-q" type="search" placeholder="🔍 دوّر بمواد الفاتورة: اسم أو كود" autocomplete="off" value="${esc(S.itq||'')}" style="flex:1"><button class="btn sm" type="button" data-act="f-itq-clear" ${S.itq?'':'hidden'} id="it-qx">✕</button></div><small class="muted" id="it-qn"></small></div>`:''}
     ${d.items.map((it,i)=>`<div class="itw" data-iw="${i}">${itemHTML(it,i)}</div>`).join('')}
     <div class="grid2"><button class="btn primary" type="button" data-act="pick-open">＋ من لائحة الأسعار</button><button class="btn" type="button" data-act="add-item">＋ مادة يدوياً</button></div>
+    <button class="btn" type="button" data-act="qr-sell" style="width:100%">📷 بيع بالمسح (QR)</button>
     <button class="btn sm" type="button" data-act="f-bdp" style="width:100%">٪ حسم على عدة مواد</button>${S.bdp?bdpHTML(d):''}
     <div class="field"><label for="in-disc">حسم % على الفاتورة (اختياري)</label><input id="in-disc" data-f="disc" value="${esc(d.disc||'')}" inputmode="decimal" dir="ltr" placeholder="0"></div>
     <div class="small muted" id="idinfo">${discInfo(d)}</div>
@@ -1476,7 +1477,8 @@ function renderStock(){if(isSeller())return sellStock();
    <div class="seg" style="margin-bottom:10px" role="group" aria-label="المستودع"><button type="button" data-wh="all" aria-pressed="${wid==='all'}">الكل</button>${S.wh.map(w=>`<button type="button" data-wh="${esc(w.id)}" aria-pressed="${wid===w.id}">${esc(w.name)}</button>`).join('')}</div>
    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px"><button class="btn sm" type="button" data-act="prod-new">＋ مادة جديدة</button><button class="btn sm" type="button" data-act="imp-open">استيراد إكسل</button><button class="btn sm" type="button" data-act="f-blt-open">📄 نشرة أسعار PDF</button><button class="btn sm" type="button" data-act="f-st-open">🌐 تحديث المتجر</button><button class="btn sm" type="button" data-act="count-open" ${np?'':'disabled'}>جرد مستودع</button><button class="btn sm" type="button" data-act="f-inv-share">📤 مشاركة الجرد</button></div>
    <button class="btn sm ${S.sel?'primary':''}" type="button" data-act="sel-mode" style="width:100%;margin-bottom:10px" ${np?'':'disabled'}>${S.sel?'إلغاء وضع التحديد':'☑ تحديد مواد (حذف أو صورة موحّدة)'}</button>
-   <button class="btn sm" type="button" data-act="bulk-price" style="width:100%;margin-bottom:10px" ${np?'':'disabled'}>💲 تسعير كل المواد بنسبة ربح على التكلفة</button>`;
+   <button class="btn sm" type="button" data-act="bulk-price" style="width:100%;margin-bottom:10px" ${np?'':'disabled'}>💲 تسعير كل المواد بنسبة ربح على التكلفة</button>
+   <button class="btn sm" type="button" data-act="qr-lbl" style="width:100%;margin-bottom:10px" ${np?'':'disabled'}>🏷️ طباعة ملصقات QR للبضاعة</button>`;
   const fa=stockAlerts();
   if(!np){el.innerHTML=fa+top+'<div class="empty"><b>لا توجد مواد بعد</b><span>أضف المواد واحدة واحدة، أو استورد لائحة كاملة مع الكميات والتكلفة من ملف إكسل.</span></div>';return}
   const L=Object.entries(S.products).filter(([k,p])=>{if(f==='off')return !!p.off&&pmatch(k,p,q);if(p.off)return false;const qty=wq(k,wid);const qa=qty-resvAll(k,wid);if(f==='in'&&!(qa>0))return false;if(f==='out'&&qa>0)return false;if(f==='nocost'&&nv((S.stock[k]||{}).cost)>0)return false;if(f==='noprice'&&nv(p.price)>0)return false;if(f==='weak'&&p.hi)return false;if(f==='nostock'&&S.stock[k]&&Object.values(getW(S.stock[k])).some(v=>nv(v)!==0))return false;if(f==='nostock'&&S.stock[k]&&nv(S.stock[k].q)>0)return false;return pmatch(k,p,q)});
@@ -1484,7 +1486,7 @@ function renderStock(){if(isSeller())return sellStock();
      <span class="amt">${(()=>{const r=resvAll(k,wid),av=qty-r;return r>0?`<b class="${av>0?'':'t-debt'}">${f1(av)}</b><small>${esc(p.unit||'')} متاح</small><small style="color:var(--due,#b7791f)">فعلياً ${f1(qty)} · مسودات ${f1(r)}</small>`:`<b class="${qty>0?'':'t-debt'}">${f1(qty)}</b><small>${esc(p.unit||'')} إجمالي</small>`})()}${nv(p.pack)>0?`<small><b class="num">${f1(qty/nv(p.pack))}</b> طرد</small>`:''}</span></button>`};
   el.innerHTML=fa+top+`
    <div class="sechead" style="margin-bottom:8px"><small>${L.length} مادة · ${S.stockMeta.lastCount?'آخر جرد '+dmy(S.stockMeta.lastCount):'لم يُسجَّل جرد بعد'}</small><small>${S.sel?'اضغط المواد لتحديدها':'اضغط المادة للإدخال أو النقل'}</small></div>`+
-   (S.sel?`<div class="selbar"><b class="small">${S.sel.size} محددة</b><button class="btn sm" type="button" data-act="sel-all">تحديد الكل (${L.length})</button><button class="btn sm" type="button" data-act="sel-none">مسح</button><button class="btn sm danger" type="button" data-act="sel-del" ${S.sel.size?'':'disabled'}>${S.armed==='seldel'?'تأكيد حذف '+S.sel.size:'حذف المحدد'}</button><button class="btn sm" type="button" data-act="f-gp-open" ${S.sel.size>1?'':'disabled'}>🔗 جمّعهم بمجموعة (${S.sel.size})</button><label class="btn sm" style="cursor:pointer;${S.sel.size?'':'opacity:.5;pointer-events:none'}">🖼️ صورة واحدة للمحدد (${S.sel.size})<input type="file" accept="image/*" id="bulk-photo" hidden></label></div>`:'')+
+   (S.sel?`<div class="selbar"><b class="small">${S.sel.size} محددة</b><button class="btn sm" type="button" data-act="sel-all">تحديد الكل (${L.length})</button><button class="btn sm" type="button" data-act="sel-none">مسح</button><button class="btn sm danger" type="button" data-act="sel-del" ${S.sel.size?'':'disabled'}>${S.armed==='seldel'?'تأكيد حذف '+S.sel.size:'حذف المحدد'}</button><button class="btn sm" type="button" data-act="f-gp-open" ${S.sel.size>1?'':'disabled'}>🔗 جمّعهم بمجموعة (${S.sel.size})</button><button class="btn sm" type="button" data-act="qr-lbl-sel" ${S.sel.size?'':'disabled'}>🏷️ ملصقات QR للمحدد (${S.sel.size})</button><label class="btn sm" style="cursor:pointer;${S.sel.size?'':'opacity:.5;pointer-events:none'}">🖼️ صورة واحدة للمحدد (${S.sel.size})<input type="file" accept="image/*" id="bulk-photo" hidden></label></div>`:'')+
    stView(L,q,wid,ROW);
 }
 /* item movement file: every invoice line of this product (who bought it, when, how many, at what price) + stock moves + open drafts */
@@ -2993,7 +2995,7 @@ const qsPx=k=>{const Q=S.qs,p=S.products[k]||{};return Q.px[k]!==undefined?nv(Q.
 const qsTot=()=>{const Q=S.qs;return r2(Object.entries(Q.items).reduce((a,[k,q])=>a+nv(q)*qsPx(k),0))};
 function qsRender(){const Q=S.qs;if(!Q)return;const sg=(k,v,l)=>`<button type="button" data-act="qs-set" data-k="${k}" data-v="${v}" aria-pressed="${Q[k]===v}">${l}</button>`;
   openSheet(`<h2>🛒 بيع قطعة (سريع)</h2><span class="small muted">بلا زبون وبلا فاتورة طويلة: دوّر عالمادة واكبسها، وبعدين «بيع».</span>
-   <div style="display:flex;gap:6px"><input type="search" id="qs-q" placeholder="اكتب اسم المادة أو كودها" autocomplete="off" style="flex:1" value="${esc(Q.q)}"><button class="btn sm" type="button" data-act="f-scan-q" data-for="qs-q">📷</button></div>
+   <div style="display:flex;gap:6px"><input type="search" id="qs-q" placeholder="اكتب اسم المادة أو كودها" autocomplete="off" style="flex:1" value="${esc(Q.q)}"><button class="btn sm" type="button" data-act="qr-qs" title="مسح QR">📷</button></div>
    <div id="qs-res" class="list"></div>
    <div id="qs-cart"></div>
    <div class="field"><label>السعر</label><div class="seg">${sg('tier','price','نصف جملة')}${sg('tier','pt','مفرق')}</div></div>
@@ -3335,7 +3337,7 @@ function prodForm(code){const p=code?S.products[code]:null;S.pphoto=null;S.armed
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${f('m-pt',ptOn()?'مفرق (تلقائي +'+ptPct()+'%)':'مفرق',ptOn()&&nv(p?.price)>0?ptOf(p.price):p?.pt,nm+(ptOn()?' readonly':''))}${f('m-rt','ربح %','',nm+(ptOn()?' readonly':''))}${f('m-dt','حسم %',p?.dt,nm)}</div>
     <span class="small muted">اكتب السعر فتظهر نسبة الربح، أو اكتب نسبة الربح فيُحسب السعر من التكلفة. الحسم يُنزّل السعر النهائي في الفاتورة.</span>${rndSel('m-rnd')}<span class="small muted" id="m-eff"></span></div>
    <div class="grid2">${f('m-pack','التعبئة داخل الطرد',p?.pack||'',nm)}<div class="field"><label for="m-unit">الوحدة</label><select id="m-unit">${[...new Set([...UNITS,(p&&p.unit)||'قطعة'])].map(u=>`<option ${u===((p&&p.unit)||'قطعة')?'selected':''}>${esc(u)}</option>`).join('')}</select></div></div>
-   <div class="field"><label for="m-bc">الباركود (اختياري)</label><div style="display:flex;gap:6px"><input id="m-bc" value="${esc(p?.bc||'')}" dir="ltr" autocomplete="off" style="flex:1"><button class="btn sm" type="button" data-act="f-scan-q" data-for="m-bc">📷</button></div></div>
+   <div class="field"><label for="m-bc">الباركود (اختياري)</label><div style="display:flex;gap:6px"><input id="m-bc" value="${esc(p?.bc||'')}" dir="ltr" autocomplete="off" style="flex:1"><button class="btn sm" type="button" data-act="f-scan-q" data-for="m-bc">📷</button></div>${p&&p.tq?`<span class="small muted">رقم ملصق QR: <b class="num">${esc(p.tq)}</b></span>`:''}</div>
    <div class="grid2">${f('m-min','ملاحظة أقل كمية للطلب (اختياري)',p?.min)}${f('m-minq','نبّهني لما تنزل الكمية عن',p?.minq||'',nm)}</div>
    ${p?`<div class="grid2">${f('m-cost','التكلفة بعد المصاريف ($)',nv((S.stock[code]||{}).cost)||'',nm)}${f('m-cny','رأسمال الصين (¥) بدون مصاريف',nv((S.stock[code]||{}).cny)||'',nm)}</div>`:`<div class="grid2">${f('m-qty','الكمية الموجودة الآن','',nm)}${f('m-cost','تكلفة الوحدة ($)','',nm)}</div>${f('m-cny','رأسمال الصين (¥) بدون مصاريف (اختياري)','',nm)}${S.wh.length>1?`<div class="field"><label for="m-wh">في مستودع</label><select id="m-wh">${whOpts(S.stockF.wh!=='all'?S.stockF.wh:'main')}</select></div>`:''}`}
    <div class="grid2"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div>
@@ -3353,7 +3355,7 @@ async function saveProdForm(f){const isNew=!f.dataset.code,code=(isNew?$('#m-cod
   if(isNew&&S.products[code]){toast('هذا الكود موجود مسبقاً');return}
   const p={name,pack:nv($('#m-pack').value),unit:$('#m-unit').value,price:nv($('#m-price').value)},mn=$('#m-min').value.trim();for(const [k,,d] of TIERS){const id=k==='price'?'m-price':'m-'+k,did='m-'+d;if(k!=='price'){const v=nv($('#'+id).value);if(v>0)p[k]=v}const dv=nv($('#'+did).value);if(dv>0)p[d]=Math.min(dv,100)}if(mn)p.min=mn;{const mq=nv(($('#m-minq')||{}).value);if(mq>0)p.minq=mq;const bc=(($('#m-bc')||{}).value||'').trim();if(bc)p.bc=bc}
   if(!isNew&&(S.products[code]||{}).off)p.off=1;
-  if(!isNew){const o=S.products[code]||{};for(const x of ['hi','hip','hio','hiov','grp','gname','gkind'])if(o[x]!=null)p[x]=o[x]}
+  if(!isNew){const o=S.products[code]||{};for(const x of ['hi','hip','hio','hiov','grp','gname','gkind','tq'])if(o[x]!=null)p[x]=o[x]}
   const P={...S.products,[code]:p};await saveProducts(P);
   const cc=nv(($('#m-cost')||{}).value),yy=nv(($('#m-cny')||{}).value);
   if(isNew){const q=nv($('#m-qty').value);if(q>0||cc>0||yy>0){const st={...S.stock};setW(st,code,($('#m-wh')||{}).value||'main',q);st[code].cost=cc;if(yy>0)st[code].cny=yy;await saveStock(st)}}
@@ -4850,16 +4852,112 @@ async function drawPriceList(c,L,tier,SR){try{await Promise.race([document.fonts
     ar(fit(p.name,c2-c3-40,'600 25px '+BF),c2-6,ty,'600 25px '+BF,'#101B33');ar(nv(p.pack)>0?f1(nv(p.pack))+' '+(p.unit||''):'—',c3,ty,'400 22px '+BF,'#5A6684');nu(SR>0?syT(effP(p,tier),SR):pr(effP(p,tier)),P+10,ty,'700 28px '+DF,'#0B7447','left');y+=RH});
   ar(SR>0?'الأسعار بالليرة السورية الجديدة على سعر صرف '+SR.toLocaleString('en-US')+' بتاريخ اليوم، وقابلة للتغيير.':'الأسعار بالدولار وقابلة للتغيير. للطلب تواصل معنا على واتساب.',W-P,y+60,'400 22px '+BF,'#5A6684');return cv}
 
-/* ---------- barcode: camera scan where the browser supports it; a USB/Bluetooth scanner types into any search box ---------- */
-let scanStream=null;
-async function scanOpen(onCode){if(!('BarcodeDetector' in window)){toast('مسح الباركود بالكاميرا بيشتغل على متصفح كروم بالأندرويد. فيك كمان توصل قارئ باركود وتمسح جوّا خانة البحث مباشرة.');return}
-  let det;try{det=new BarcodeDetector()}catch(e){toast('الجهاز ما بيدعم قراءة الباركود');return}
-  const ov=document.createElement('div');ov.id='scanov';ov.style.cssText='position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px';ov.innerHTML='<video id="scanv" playsinline muted style="width:100%;max-width:520px;max-height:70vh;object-fit:cover"></video><b style="color:#fff">وجّه الكاميرا على الباركود</b><button class="btn" type="button" id="scanx">إلغاء</button>';document.body.appendChild(ov);
-  const stop=()=>{try{scanStream&&scanStream.getTracks().forEach(t=>t.stop())}catch(e){}scanStream=null;ov.remove()};$('#scanx').onclick=stop;
-  try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(e){stop();toast('ما قدرت أفتح الكاميرا. اسمح للبرنامج يستعمل الكاميرا.');return}
-  const v=$('#scanv');v.srcObject=scanStream;await v.play().catch(()=>{});
-  const tick=async()=>{if(!document.getElementById('scanov'))return;try{const r=await det.detect(v);if(r&&r[0]&&r[0].rawValue){const code=r[0].rawValue;stop();onCode(code);return}}catch(e){}requestAnimationFrame(tick)};tick()}
-const byBarcode=code=>{code=String(code).trim();if(S.products[code])return code;for(const k in S.products)if(String(S.products[k].bc||'').trim()===code)return k;return''};
+/* ---------- barcode / QR: camera scan on the phone app, phone browser and laptop; a USB/Bluetooth scanner still types into any search box ---------- */
+let scanStream=null;const libP={};
+function loadLib(f,g){if(window[g])return Promise.resolve(window[g]);if(!libP[f])libP[f]=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='lib/'+f+'?v=1';sc.onload=()=>window[g]?res(window[g]):rej(new Error(g));sc.onerror=()=>{delete libP[f];rej(new Error(f))};document.head.appendChild(sc)});return libP[f]}
+async function scanDet(){if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f&&f.includes('qr_code')){const d=new BarcodeDetector({formats:f});return async v=>{const r=await d.detect(v);return r&&r[0]&&r[0].rawValue||''}}}catch(e){}}
+  const jq=await loadLib('jsqr.min.js','jsQR'),cv=document.createElement('canvas'),x=cv.getContext('2d',{willReadFrequently:true});
+  return async v=>{const vw=v.videoWidth,vh=v.videoHeight;if(!vw||!vh)return'';const s=Math.min(1,800/Math.max(vw,vh));cv.width=Math.round(vw*s);cv.height=Math.round(vh*s);x.drawImage(v,0,0,cv.width,cv.height);const im=x.getImageData(0,0,cv.width,cv.height),r=jq(im.data,cv.width,cv.height,{inversionAttempts:'dontInvert'});return r&&r.data||''}}
+let scanAC=null;function scanBeep(ok){try{scanAC=scanAC||new (window.AudioContext||window.webkitAudioContext)();const o=scanAC.createOscillator(),g=scanAC.createGain();o.frequency.value=ok?1760:320;g.gain.value=.12;o.connect(g);g.connect(scanAC.destination);o.start();o.stop(scanAC.currentTime+(ok?.09:.28))}catch(e){}try{navigator.vibrate&&navigator.vibrate(ok?40:[80,60,80])}catch(e){}}
+/* onCode(code) may return {ok,msg}; o.multi keeps the camera open to scan item after item */
+async function scanOpen(onCode,o){o=o||{};if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){toast('هالجهاز ما بيسمح بفتح الكاميرا من البرنامج. فيك توصل قارئ باركود وتمسح جوّا خانة البحث.');return}
+  if(document.getElementById('scanov'))return;
+  const ov=document.createElement('div');ov.id='scanov';ov.style.cssText='position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px';
+  ov.innerHTML=`<div style="position:relative;width:100%;max-width:520px"><video id="scanv" playsinline muted style="width:100%;max-height:62vh;object-fit:cover;border-radius:12px;display:block"></video><div style="position:absolute;inset:18% 22%;border:3px solid rgba(255,255,255,.85);border-radius:14px;pointer-events:none"></div></div>
+   <b id="scanmsg" style="color:#fff;text-align:center;min-height:2.6em;font-size:16px;line-height:1.3">${o.multi?'وجّه الكاميرا عالـQR. كل ما تمسح قطعة بتنضاف لحالها.':'وجّه الكاميرا على الباركود'}</b>
+   ${o.multi?'<span id="scann" style="color:#9fe3b9;font-size:14px"></span>':''}
+   <div style="display:flex;gap:8px;width:100%;max-width:520px"><button class="btn" type="button" id="scant" hidden style="flex:none">🔦</button><button class="btn ${o.multi?'primary':''}" type="button" id="scanx" style="flex:1;padding:14px">${o.multi?'✓ خلصت':'إلغاء'}</button></div>`;
+  document.body.appendChild(ov);let done=false;
+  const stop=()=>{if(done)return;done=true;try{scanStream&&scanStream.getTracks().forEach(t=>t.stop())}catch(e){}scanStream=null;ov.remove();if(o.onClose)o.onClose()};$('#scanx').onclick=stop;
+  let det;try{det=await scanDet()}catch(e){stop();toast('ما قدرت حمّل قارئ الـQR. تأكد من الإنترنت أول مرة وجرّب كمان مرة.');return}
+  try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}})}catch(e){stop();toast('ما قدرت أفتح الكاميرا. اسمح للبرنامج يستعمل الكاميرا من إعدادات الموبايل.');return}
+  if(done){try{scanStream.getTracks().forEach(t=>t.stop())}catch(e){}scanStream=null;return}
+  const v=$('#scanv'),tr=scanStream.getVideoTracks()[0];v.srcObject=scanStream;await v.play().catch(()=>{});
+  try{const cp=tr.getCapabilities?tr.getCapabilities():{};if(cp.focusMode&&cp.focusMode.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+    if(cp.torch){const tb=$('#scant');tb.hidden=false;let on=false;tb.onclick=()=>{on=!on;tr.applyConstraints({advanced:[{torch:on}]}).catch(()=>{});tb.classList.toggle('primary',on)}}}catch(e){}
+  let last='',lastT=0,busy=false;
+  const tick=async()=>{if(done)return;if(!busy){busy=true;let code='';try{code=String(await det(v)||'').trim()}catch(e){}busy=false;
+      if(code&&!done){const now=Date.now();if(code===last&&now-lastT<1300){lastT=now}else{last=code;lastT=now;
+        if(!o.multi){stop();onCode(code);return}
+        let r;try{r=onCode(code)}catch(e){console.error(e);r={ok:false,msg:'صار خطأ'}}r=r||{ok:true,msg:code};scanBeep(r.ok!==false);
+        const m=$('#scanmsg');if(m){m.textContent=r.msg||code;m.style.color=r.ok===false?'#ffb3b3':(r.warn?'#ffe08a':'#9fe3b9')}const n=$('#scann');if(n&&r.n)n.textContent=r.n}}}
+    setTimeout(tick,90)};tick()}
+const nrmBC=c=>String(c==null?'':c).trim().toUpperCase();
+const byBarcode=code=>{code=String(code).trim();if(!code)return'';if(S.products[code])return code;const u=nrmBC(code);for(const k in S.products){const p=S.products[k];if(nrmBC(p.tq)===u||nrmBC(p.bc)===u)return k}for(const k in S.products)if(k.toUpperCase()===u)return k;return''};
+/* scan → add to the open invoice (one piece per scan; scanning the same item again adds one more) */
+function scanSell(){if(!S.draft)return;let n=0;
+  scanOpen(code=>{const d=S.draft;if(!d)return{ok:false,msg:'الفاتورة مسكّرة'};const k=byBarcode(code);if(!k)return{ok:false,msg:'❌ ما في مادة بهالرمز: '+code};
+    const p=S.products[k],L=d.items;let i=L.findIndex(x=>ck(x)===k);
+    if(i>=0)L[i].qty=r2(nv(L[i].qty)+1);else{const it={code:k,name:p.name||'',pack:p.pack||'',qty:1,unit:p.unit||'قطعة',price:defPD(p)},last=L[L.length-1];if(last&&!last.code&&!last.name&&!nv(last.qty))L[L.length-1]=it;else L.push(it);i=L.indexOf(it)}
+    n++;const it=L[i],w=iw(it,d),rem=avail(k,w)-sameQ(d,k,w);S.picking=false;try{renderInv()}catch(e){}
+    return{ok:true,warn:rem<0,msg:`✓ ${p.name||k} · ${pr(it.price)} · صار العدد ${f1(nv(it.qty))}${rem<0?' · ⚠️ ما بقي منها بالمستودع':' · باقي '+f1(rem)}`,n:'انمسح '+n+' قطعة'}},
+    {multi:true,onClose:()=>{try{renderInv()}catch(e){}if(n)toast('انضاف '+n+' قطعة بالمسح')}})}
+/* scan → quick sale cart */
+function scanQs(){if(!S.qs)return;let n=0;
+  scanOpen(code=>{const Q=S.qs;if(!Q)return{ok:false,msg:'البيع السريع مسكّر'};const k=byBarcode(code);if(!k)return{ok:false,msg:'❌ ما في مادة بهالرمز: '+code};
+    const p=S.products[k];Q.items[k]=nv(Q.items[k])+1;n++;try{qsCart()}catch(e){}const rem=wq(k,Q.wh||'main')-Q.items[k];
+    return{ok:true,warn:rem<0,msg:`✓ ${p.name||k} · ${pr(qsPx(k))} · صار العدد ${f1(Q.items[k])}${rem<0?' · ⚠️ ما بقي منها بالمستودع':' · باقي '+f1(rem)}`,n:'انمسح '+n+' قطعة · المجموع '+money(qsTot())}},
+    {multi:true,onClose:()=>{try{qsCart()}catch(e){}}})}
+/* ---------- QR stickers: an internal number TQ-0001… per item (no price, no factory code), printed on A4 label sheets ---------- */
+const QRL={40:{c:4,r:10,w:52.5,h:29.7,t:'40 بالصفحة (5.25 × 2.97 سم)'},24:{c:3,r:8,w:70,h:37.125,t:'24 بالصفحة (7 × 3.7 سم)'}};
+async function tqEnsure(codes){const f=await freshDoc('meta/products');if(!f.ok)throw new Error('offline');const R=(f.v&&f.v.items)||{};
+  const top=P=>{let m=0;for(const k in P){const x=/^TQ-(\d+)$/i.exec((P[k]&&P[k].tq)||'');if(x)m=Math.max(m,+x[1])}return m};
+  let m=Math.max(top(R),top(S.products)),n=0,ch=0;const P={...S.products};
+  for(const k of codes){if(!P[k])continue;const rt=R[k]&&R[k].tq;if(rt){if(P[k].tq!==rt){P[k]={...P[k],tq:rt};ch++}continue}P[k]={...P[k],tq:'TQ-'+String(++m).padStart(4,'0')};n++;ch++}
+  if(ch)await saveProducts(P);if(n)audit('qr-tq','رقم ملصق QR لـ '+n+' مادة',{n});return n}
+function qrlSheet(pre){const L=pre&&pre.length?pre:null;S.qrl={sz:(S.qrl&&S.qrl.sz)||String((S.settings&&S.settings.qrSz)||40),q:'',wh:(S.qrl&&S.qrl.wh)||(S.stockF&&S.stockF.wh!=='all'?S.stockF.wh:'main'),only:L,n:{}};if(L)L.forEach(k=>S.qrl.n[k]=1);
+  const Q=S.qrl,sg=v=>`<button type="button" data-act="qr-sz" data-v="${v}" aria-pressed="${Q.sz===String(v)}">${QRL[v].t}</button>`;
+  openSheet(`<h2>🏷️ ملصقات QR للبضاعة</h2><div class="note small">الملصق فيه رمز QR ورقم داخلي (متل <b class="num">TQ-0142</b>) واسم المادة بس. <b>بلا سعر وبلا كود المعمل</b>، فإذا الزبون مسحه ما بيشوف غير هالرقم. وبرنامجك بس بيعرف شو هي المادة وسعرها.</div>
+   <div class="field"><label>ورق الملصقات (A4)</label><div class="seg" id="qr-szs">${sg(40)}${sg(24)}</div></div>
+   ${S.wh.length>1?`<div class="field"><label for="qr-wh">الكمية من مستودع</label><select id="qr-wh">${whOpts(Q.wh)}</select></div>`:''}
+   <input type="search" id="qr-q" placeholder="ابحث بالاسم أو الكود" autocomplete="off">
+   <div class="grid2"><button class="btn sm" type="button" data-act="qr-fill">عبّي قد الكمية بالمستودع</button><button class="btn sm" type="button" data-act="qr-zero">صفّر الكل</button></div>
+   <div id="qr-list" class="list" style="max-height:46vh;overflow:auto"></div>
+   <div class="totbar"><span id="qr-tot">—</span><b id="qr-pg"></b></div>
+   <button class="btn primary" type="button" data-act="qr-go" style="padding:14px">🖨️ جهّز PDF للطباعة</button>
+   <span class="small muted" style="text-align:center">اطبع بالحجم الفعلي 100% (لا تختار «ملاءمة للصفحة»). وأول مرة اطبع صفحة وحدة على ورق عادي وحطها فوق ورق الملصقات لتتأكد إنها مظبوطة.</span>
+   <div id="qr-out"></div><button class="btn" type="button" data-act="close">إغلاق</button>`);qrlRender()}
+function qrlRows(){const Q=S.qrl,q=(Q.q||'').trim();return Object.entries(S.products).filter(([k,p])=>(!Q.only||Q.only.includes(k))&&(Q.only||!p.off)&&pmatch(k,p,q)).sort((a,b)=>a[0].localeCompare(b[0],'en',{numeric:true}))}
+function qrlRender(){const Q=S.qrl,el=$('#qr-list');if(!Q||!el)return;const L=qrlRows();
+  el.innerHTML=L.length?L.slice(0,300).map(([k,p])=>{const im=thumbImg(k),av=wq(k,Q.wh);return `<div class="row" style="gap:8px">${im?`<img src="${esc(im)}" alt="" width="40" height="40" loading="lazy" style="border-radius:8px;object-fit:contain;background:#fff;flex:none">`:''}<span class="who"><b>${esc(p.name||k)}</b><small><span class="num">${esc(k)}</span>${p.tq?` · <span class="num">${esc(p.tq)}</span>`:''} · بالمستودع <span class="num">${f1(av)}</span></small></span><input type="number" min="0" step="1" inputmode="numeric" data-qrn="${esc(k)}" value="${Q.n[k]||''}" placeholder="0" aria-label="عدد الملصقات" style="width:76px;flex:none;text-align:center"></div>`}).join('')+(L.length>300?`<div class="row muted small">في كمان ${L.length-300} مادة، دوّر بالاسم لتلاقيها</div>`:''):'<div class="row muted">ما في مواد</div>';qrlTot()}
+function qrlTot(){const Q=S.qrl;if(!Q)return;const t=Object.values(Q.n).reduce((a,b)=>a+(nv(b)>0?Math.floor(nv(b)):0),0),pp=Math.ceil(t/(QRL[Q.sz].c*QRL[Q.sz].r)),a=$('#qr-tot'),b=$('#qr-pg');if(a)a.textContent='المجموع '+t+' ملصق';if(b)b.textContent=t?pp+' صفحة':''}
+async function qrlGo(btn){const Q=S.qrl;if(!Q)return;const codes=Object.keys(Q.n).filter(k=>Math.floor(nv(Q.n[k]))>0&&S.products[k]);const tot=codes.reduce((a,k)=>a+Math.floor(nv(Q.n[k])),0);if(!tot){toast('اكتب عدد الملصقات قدّام المواد');return}
+  const G=QRL[Q.sz],per=G.c*G.r,np=Math.ceil(tot/per);if(np>60){toast('هاد '+np+' صفحة، كتير على دفعة وحدة. اطبع لحد 60 صفحة كل مرة.');return}
+  const out=$('#qr-out');if(btn)btn.disabled=true;if(out)out.innerHTML='<div class="empty">جارٍ تجهيز الملصقات…</div>';
+  try{await tqEnsure(codes);if(codes.some(k=>!S.products[k].tq))throw new Error('no tq');const qrg=await loadLib('qrcode.min.js','qrcode');try{await document.fonts.load('700 30px "IBM Plex Sans Arabic"')}catch(e){}
+    const seq=[];for(const k of codes)for(let i=0;i<Math.floor(nv(Q.n[k]));i++)seq.push(k);
+    const pages=[];for(let pi=0;pi<np;pi++)pages.push(qrlPage(seq.slice(pi*per,(pi+1)*per),G,qrg));
+    const pdf=pagesPDF(pages,false);S.bltPdf=pdf;S.bltName='QR Labels '+today();
+    try{if(String((S.settings||{}).qrSz||40)!==Q.sz){const st={...S.settings,qrSz:+Q.sz};S.db.doc('settings/main').set(setGuard(st)).then(()=>{S.settings=st}).catch(()=>{})}}catch(e){}
+    if(out)out.innerHTML=`<div class="note">✔ جاهز: ${tot} ملصق على ${np} صفحة (${(pdf.size/1048576).toFixed(1)} ميغا).</div><img src="${pages[0].url}" alt="أول صفحة" style="width:100%;border:1px solid var(--line,#ccc);border-radius:8px;background:#fff"><div class="grid2"><button class="btn primary" type="button" data-act="f-blt-save">💾 حفظ PDF</button><button class="btn wa" type="button" data-act="f-blt-share">📤 إرسال PDF</button></div>`;
+    qrlRender()}
+  catch(e){console.error(e);if(out)out.innerHTML='<div class="note">ما قدرت جهّز الملصقات. تأكد من الإنترنت وجرّب كمان مرة.</div>'}finally{if(btn)btn.disabled=false}}
+/* one A4 page at 200 dpi; returned as a light page object (JPEG data) so many pages don't fill the phone's memory */
+function qrlPage(codes,G,qrg){const DPM=200/25.4,W=Math.round(210*DPM),H=Math.round(297*DPM);const cv=qrlPage.cv||(qrlPage.cv=document.createElement('canvas'));cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);const FN='"IBM Plex Sans Arabic",Tahoma,sans-serif',lw=G.w*DPM,lh=G.h*DPM,pad=2.6*DPM;
+  codes.forEach((k,i)=>{const p=S.products[k]||{},col=i%G.c,row=Math.floor(i/G.c),X=W-(col+1)*lw,Y=row*lh;
+    const qr=qrg(0,'M');qr.addData(p.tq);qr.make();const n=qr.getModuleCount(),qs=Math.min(lh-2*pad,lw*.46),m=Math.floor(qs/(n+2)),q0=m*(n+2),qx=Math.round(X+pad),qy=Math.round(Y+(lh-q0)/2);
+    x.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))x.fillRect(qx+(c+1)*m,qy+(r+1)*m,m,m);
+    const tx=X+lw-pad,tw=lw-q0-pad*2.4;x.direction='rtl';x.textAlign='right';x.textBaseline='alphabetic';
+    const code=String(p.tq);let cf=Math.round(lh*.2);x.font='700 '+cf+'px '+FN;while(x.measureText(code).width>tw&&cf>10){cf--;x.font='700 '+cf+'px '+FN}
+    x.direction='ltr';x.textAlign='right';x.fillStyle='#000';x.fillText(code,tx,Y+lh-pad);x.direction='rtl';
+    const nm=String(p.name||k).replace(/\s+/g,' ').trim(),avail2=lh-pad*2-cf*1.25;let fs=Math.round(lh*.16),lines=[];
+    for(;fs>=10;fs--){x.font='700 '+fs+'px '+FN;lines=[];let cur='';for(const w of nm.split(' ')){const t=cur?cur+' '+w:w;if(x.measureText(t).width<=tw||!cur)cur=t;else{lines.push(cur);cur=w}}if(cur)lines.push(cur);if(lines.length*fs*1.22<=avail2&&lines.every(l=>x.measureText(l).width<=tw))break}
+    const maxL=Math.max(1,Math.floor(avail2/(fs*1.22)));if(lines.length>maxL){lines=lines.slice(0,maxL);lines[maxL-1]=lines[maxL-1].replace(/\s*\S*$/,'')+'…'}
+    x.fillStyle='#111';lines.forEach((l,j)=>x.fillText(l,tx,Y+pad+fs*(j+1)*1.12))});
+  const url=cv.toDataURL('image/jpeg',.9);return{width:W,height:H,url,toDataURL:()=>url}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="qr-"]');if(!b)return;const a=b.dataset.act;
+  if(a==='qr-sell'){scanSell();return}
+  if(a==='qr-qs'){scanQs();return}
+  if(a==='qr-lbl'){qrlSheet();return}
+  if(a==='qr-lbl-sel'){qrlSheet(S.sel?[...S.sel]:null);return}
+  if(!S.qrl)return;
+  if(a==='qr-sz'){S.qrl.sz=b.dataset.v;document.querySelectorAll('[data-act=qr-sz]').forEach(x=>x.setAttribute('aria-pressed',x===b));qrlTot();return}
+  if(a==='qr-fill'){for(const [k] of qrlRows()){const v=Math.floor(wq(k,S.qrl.wh));if(v>0)S.qrl.n[k]=v;else delete S.qrl.n[k]}qrlRender();return}
+  if(a==='qr-zero'){S.qrl.n={};qrlRender();return}
+  if(a==='qr-go'){qrlGo(b);return}});
+document.addEventListener('input',e=>{const t=e.target;if(!S.qrl||!t)return;if(t.id==='qr-q'){S.qrl.q=t.value;qrlRender();return}if(t.id==='qr-wh'){S.qrl.wh=t.value;qrlRender();return}const k=t.dataset&&t.dataset.qrn;if(k!=null){const v=Math.floor(nv(t.value));if(v>0)S.qrl.n[k]=v;else delete S.qrl.n[k];qrlTot()}});
+if(!('BarcodeDetector' in window))setTimeout(()=>{try{fetch('lib/jsqr.min.js?v=1').catch(()=>{})}catch(e){}},15000);
 
 /* ---------- sales commission ---------- */
 const sellers=()=>(S.staff||[]).filter(e=>empActive(e)&&nv(e.com)>0);
@@ -5087,7 +5185,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261207-1200';
+const BUILD='20261207-1300';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
