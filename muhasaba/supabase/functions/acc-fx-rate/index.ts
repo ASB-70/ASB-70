@@ -1,6 +1,6 @@
 // acc-fx-rate: يجيب سعر الدولار (سعر المبيع، بالليرة الجديدة) من مصدرين ويحفظه بـ acc_docs/settings/fxauto.
 // البرنامج هو اللي بيقرر يطبّقه أو يستنى تأكيد سام (قاعدة 5%).
-// - LiraScope: مجاني بلا مفتاح، منسأله كل دقيقة (24 ساعة).
+// - LiraScope (سعر المبيع للحساب + الشراء للعرض): مجاني بلا مفتاح، منسأله كل دقيقة (24 ساعة).
 // - الليرة اليوم (sp-today): 100 طلب بالشهر بس، فمنسأله بس إذا سعر LiraScope تغيّر، وبحد أقصى 3 مرات باليوم.
 const SB = Deno.env.get('SUPABASE_URL')!;
 const SK = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -15,9 +15,9 @@ async function lira() {
   const r = await fetch('https://lirascope.syria-cloud.sy/api/v1/rates/latest?currencies=USD&lang=en', { signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error('LiraScope HTTP ' + r.status);
   const j = await r.json(), m = (j.marketRates || []).find((x: any) => x.currency === 'USD');
-  const v = Number(m && m.sell);
+  const v = Number(m && m.sell), b = Number(m && m.buy);
   if (!(v > 50 && v < 5000)) throw new Error('LiraScope: سعر غير منطقي');
-  return { v: r2(v), at: m.timestampUtc || new Date().toISOString() };
+  return { v: r2(v), b: b > 50 && b <= v ? r2(b) : null, at: m.timestampUtc || new Date().toISOString() };
 }
 
 async function sptoday() {
@@ -75,21 +75,21 @@ Deno.serve(async () => {
   if (!L) {
     out.ok = false; out.kind = 'err'; out.note = 'ما قدرنا نجيب السعر: ' + err;
   } else if (spFresh && Math.abs(L.v - out.sp.v) / out.sp.v > AGREE) {
-    out.ok = false; out.kind = 'diff'; out.agreed = false; out.rate = L.v;
+    out.ok = false; out.kind = 'diff'; out.agreed = false; out.rate = L.v; out.buy = L.b;
     out.note = `المصدرين مختلفين: LiraScope ${L.v} والليرة اليوم ${out.sp.v}`;
   } else {
-    out.ok = true; out.kind = 'ok'; out.rate = L.v; out.rateAt = now; out.agreed = !!spFresh;
+    out.ok = true; out.kind = 'ok'; out.rate = L.v; out.buy = L.b; out.rateAt = now; out.agreed = !!spFresh;
     out.note = spFresh ? 'LiraScope والليرة اليوم متطابقين' : 'من LiraScope لحاله';
   }
   // إشعار ntfy لسام لما سعر LiraScope يتغيّر فعلاً (مو كل دقيقة)
   const lastN = prev.ntfV ?? (prev.lira && prev.lira.v);
   if (L && lastN != null && L.v !== lastN) {
     const ask = out.kind !== 'ok' || Math.abs(L.v - lastN) / lastN > 0.05;
-    try { await rpc('acc_fx_notify', { p_old: lastN, p_new: L.v, p_ask: ask, p_note: ask ? out.note : '' }) } catch (_) { /* الإشعار مو أهم من السعر */ }
+    try { await rpc('acc_fx_notify2', { p_old: lastN, p_new: L.v, p_ask: ask, p_note: ask ? out.note : '', p_buy: L.b }) } catch (_) { /* الإشعار مو أهم من السعر */ }
   }
   if (L) out.ntfV = L.v;
   // منكتب بالقاعدة بس إذا شي تغيّر، أو كل 30 دقيقة كإشارة إنو الدالة عايشة (الجدولة صارت كل دقيقة)
-  const sig = (o: any) => JSON.stringify([o.kind, o.rate, o.lira && o.lira.v, o.lira && o.lira.at, o.sp && o.sp.got, o.spErrAt, o.note, o.spN, o.ntfV]);
+  const sig = (o: any) => JSON.stringify([o.kind, o.rate, o.lira && o.lira.v, o.lira && o.lira.b, o.lira && o.lira.at, o.sp && o.sp.got, o.spErrAt, o.note, o.spN, o.ntfV]);
   const stale = !prev.at || Date.now() - Date.parse(prev.at) > 30 * 60e3;
   const changed = sig(out) !== sig(prev);
   if (changed || stale) await putDoc(out);
