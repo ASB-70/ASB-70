@@ -554,7 +554,7 @@ function renderCover(){
     el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><button class="back" type="button" data-view="customers">→ رجوع إلى الزبائن</button>${eyeBtn()}${syncHTML(true)}</div>
       <div><div class="dname">${esc(c.name)}</div><div class="eyebrow">${esc(c.city||'بدون محافظة')} · <span class="num">${esc(c.phone||'لا يوجد رقم')}</span></div></div>
       <div><div class="eyebrow">${typeOf(b)==='credit'?'له عندنا (حساب دائن)':typeOf(b)==='debt'?'لنا عنده (حساب مدين)':'الحساب مسدَّد'}</div><div class="big">${money(Math.abs(b))}</div></div>`;return}
-  const t=totals();const titles={home:'إجمالي ما لنا عند الزبائن',customers:'إجمالي ما لنا عند الزبائن',due:'تذكيرات الدفع',settings:'الإعدادات',reports:'التقارير',sales:'المبيعات',exp:'المصاريف'};
+  const t=totals();const titles={home:'إجمالي ما لنا عند الزبائن',customers:'إجمالي ما لنا عند الزبائن',due:'تذكيرات الدفع',settings:'الإعدادات',reports:'التقارير',sales:'المبيعات',exp:'المصاريف',chat:'💬 الشات'};
   if(S.view==='staff'){const ws=wkStart(today()),A=S.staff.filter(x=>empActive(x)&&!ownerRole(x));let u=0,l=0,done=0;for(const e of A){const r=weekCalc(e,ws);u+=Math.max(r.rem.usd,0);l+=Math.max(r.rem.syp,0);if(r.done)done++}
     el.innerHTML=co+`<div><div class="eyebrow">رواتب هذا الأسبوع المتبقية · ${dmy(ws)} إلى ${dmy(addDays(ws,5))}${hjOn()?' ('+hjS(ws)+' – '+hjS(addDays(ws,5))+')':''}</div><div class="big">${S.staffLoaded?money(r2(u)):'…'}</div></div>
     <div class="trio"><div><span>المتبقي بالليرة</span><b class="num">${sy(r2(l))}</b></div><div><span>الموظفون</span><b class="num">${A.length}</b></div><div><span>قبضوا راتبهم</span><b class="num">${done} / ${A.length}</b></div></div>`;return}
@@ -571,7 +571,7 @@ function renderCover(){
   if(S.view==='stock'){const st=stockTotals(S.stockF.wh);el.innerHTML=co+`<div><div class="eyebrow">رأس مال البضاعة · ${S.stockF.wh==='all'?'كل المستودعات':esc(whName(S.stockF.wh))}</div><div class="big">${S.stockLoaded?money(st.cap):'…'}</div></div>
     <div class="trio"><div><span>قيمتها بسعر البيع</span><b class="num">${money(st.sale)}</b></div><div><span>مواد متوفرة</span><b class="num">${st.inStock} / ${st.n}</b></div><div><span>ربح فواتير الشهر</span><b class="num">${S.invStats?money(S.invStats.profit):'…'}</b></div></div>`;return}
   if(S.view==='exp'){el.innerHTML=co+expCover();return}
-  if(S.view==='due'||S.view==='settings'||S.view==='reports'||S.view==='sales'){el.innerHTML=co+`<div class="dname">${titles[S.view]}</div>`;return}
+  if(S.view==='due'||S.view==='settings'||S.view==='reports'||S.view==='sales'||S.view==='chat'){el.innerHTML=co+`<div class="dname">${titles[S.view]}</div>`;return}
   el.innerHTML=co+`<div><div class="eyebrow">${titles[S.view]}</div><div class="big">${S.loaded?money(t.owed):'…'}</div></div>
     <div class="trio"><div><span>زبائن مدينون</span><b>${S.loaded?t.n:'…'}</b></div><div data-act="cred-open" role="button" tabindex="0" style="cursor:pointer"><span>علينا للزبائن ←</span><b class="num">${S.loaded?money(t.owe):'…'}</b></div><div><span>تذكير مستحق</span><b>${S.customers.filter(isDue).length}</b></div></div>`;
 }
@@ -5168,7 +5168,11 @@ function renderChat(keep){const el=$('#v-chat');if(!el)return;
   el.innerHTML=`<div class="sechead">${chOwner()?'<button class="btn sm" type="button" data-act="ch-back">→ رجوع</button>':''}<h2>💬 ${esc(chOwner()?chName(room):'الإدارة')}</h2><small></small></div>
     <div id="chlist" class="chlist">${L.length?L.map((m,i)=>chBubble(m,L[i-1])).join(''):'<div class="empty" style="margin:auto">ابعت أول رسالة 👋</div>'}</div>
     <form id="chform" class="chform"><textarea id="chin" rows="1" maxlength="1000" placeholder="اكتب رسالة…" aria-label="الرسالة"></textarea><button class="btn primary" type="submit" aria-label="إرسال">إرسال</button></form>`;
-  const nb=$('#chlist'),ni=$('#chin');ni.value=draft;if(had)ni.focus();if(!keep||atEnd)nb.scrollTop=nb.scrollHeight}
+  const nb=$('#chlist'),ni=$('#chin');ni.value=draft;if(had)ni.focus();chFit();if(!keep||atEnd)nb.scrollTop=nb.scrollHeight;setTimeout(chRefit,80)}
+/* list height fits the real screen so the write box always stays above the bottom bar (also when the keyboard opens) */
+function chFit(){const nb=$('#chlist'),f=$('#chform');if(!nb||!f||S.view!=='chat')return;const vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight,nav=document.querySelector('nav'),nh=nav&&getComputedStyle(nav).display!=='none'&&nav.getBoundingClientRect().top<vh?nav.offsetHeight:0,top=nb.getBoundingClientRect().top+window.scrollY;nb.style.minHeight='120px';nb.style.height=Math.max(120,Math.floor(vh-top-f.offsetHeight-nh-24))+'px'}
+function chRefit(){if(S.view!=='chat')return;const b=$('#chlist'),atEnd=!b||b.scrollHeight-b.scrollTop-b.clientHeight<80;chFit();if(b&&atEnd)b.scrollTop=b.scrollHeight}
+window.addEventListener('resize',chRefit);if(window.visualViewport)window.visualViewport.addEventListener('resize',chRefit);
 async function chSend(room,body,bc){return S.db.table('acc_chat','',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify([{room,by:chOwner()?'':room,body,bc:!!bc}])})}
 async function chSubmit(){if(CH.busy)return;const i=$('#chin'),body=(i.value||'').trim(),room=CH.cur;if(!body||!room)return;CH.busy=true;
   try{const a=await chSend(room,body);if(a&&a[0]){CH.msgs[room]=[...(CH.msgs[room]||[]),a[0]];CH.last[room]=a[0]}i.value='';renderChat();}
@@ -5185,7 +5189,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261207-1300';
+const BUILD='20261207-1500';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
