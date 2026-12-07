@@ -7,3 +7,9 @@ select cron.schedule('acc-fx-rate', '* * * * *', $$select net.http_post(
   headers:='{"Content-Type":"application/json","apikey":"sb_publishable_UpaManLT8I-L0lcQi53BaQ_Y52DzNpt","Authorization":"Bearer sb_publishable_UpaManLT8I-L0lcQi53BaQ_Y52DzNpt"}'::jsonb,
   body:='{}'::jsonb, timeout_milliseconds:=60000)$$);
 -- لإيقافه: select cron.unschedule('acc-fx-rate');
+
+-- إشعار ntfy لما سعر LiraScope يتغيّر (2026-12-07). مطبّق على القاعدة؛ القناة (topic) سرّية ومحفوظة بالقاعدة بس، مو هون.
+-- الدالة acc-fx-rate بتنادي public.acc_fx_notify(p_old, p_new, p_ask, p_note) عبر rpc بمفتاح الخدمة.
+-- acc_fx_notify بتبني النص («💵 سعر الصرف: X (نزل/طلع Δ · %)» + «بدّه تأكيدك» إذا لازم) وبتبعته عبر public.acc_ntfy_send
+-- (اللي بيسجّل بـ acc_ntfy_out، والإعادة التلقائية acc-ntfy-retry بتعيد إرسال اللي فشل).
+-- الصلاحية: service_role بس.

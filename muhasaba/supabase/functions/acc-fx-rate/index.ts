@@ -46,6 +46,11 @@ async function putDoc(data: any) {
   if (!r.ok) throw new Error('save HTTP ' + r.status + ' ' + (await r.text()).slice(0, 200));
 }
 
+async function rpc(fn: string, args: any) {
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SK, Authorization: 'Bearer ' + SK, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(fn + ' HTTP ' + r.status);
+}
+
 Deno.serve(async () => {
   const now = new Date().toISOString(), day = dDay();
   const prev: any = await getDoc();
@@ -76,8 +81,15 @@ Deno.serve(async () => {
     out.ok = true; out.kind = 'ok'; out.rate = L.v; out.rateAt = now; out.agreed = !!spFresh;
     out.note = spFresh ? 'LiraScope والليرة اليوم متطابقين' : 'من LiraScope لحاله';
   }
+  // إشعار ntfy لسام لما سعر LiraScope يتغيّر فعلاً (مو كل دقيقة)
+  const lastN = prev.ntfV ?? (prev.lira && prev.lira.v);
+  if (L && lastN != null && L.v !== lastN) {
+    const ask = out.kind !== 'ok' || Math.abs(L.v - lastN) / lastN > 0.05;
+    try { await rpc('acc_fx_notify', { p_old: lastN, p_new: L.v, p_ask: ask, p_note: ask ? out.note : '' }) } catch (_) { /* الإشعار مو أهم من السعر */ }
+  }
+  if (L) out.ntfV = L.v;
   // منكتب بالقاعدة بس إذا شي تغيّر، أو كل 30 دقيقة كإشارة إنو الدالة عايشة (الجدولة صارت كل دقيقة)
-  const sig = (o: any) => JSON.stringify([o.kind, o.rate, o.lira && o.lira.v, o.lira && o.lira.at, o.sp && o.sp.got, o.spErrAt, o.note, o.spN]);
+  const sig = (o: any) => JSON.stringify([o.kind, o.rate, o.lira && o.lira.v, o.lira && o.lira.at, o.sp && o.sp.got, o.spErrAt, o.note, o.spN, o.ntfV]);
   const stale = !prev.at || Date.now() - Date.parse(prev.at) > 30 * 60e3;
   const changed = sig(out) !== sig(prev);
   if (changed || stale) await putDoc(out);
