@@ -1,6 +1,6 @@
 // acc-fx-rate: يجيب سعر الدولار (سعر المبيع، بالليرة الجديدة) من مصدرين ويحفظه بـ acc_docs/settings/fxauto.
 // البرنامج هو اللي بيقرر يطبّقه أو يستنى تأكيد سام (قاعدة 5%).
-// - LiraScope: مجاني بلا مفتاح، منسأله كل مرة.
+// - LiraScope: مجاني بلا مفتاح، منسأله كل دقيقة (24 ساعة).
 // - الليرة اليوم (sp-today): 100 طلب بالشهر بس، فمنسأله بس إذا سعر LiraScope تغيّر، وبحد أقصى 3 مرات باليوم.
 const SB = Deno.env.get('SUPABASE_URL')!;
 const SK = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -76,6 +76,10 @@ Deno.serve(async () => {
     out.ok = true; out.kind = 'ok'; out.rate = L.v; out.rateAt = now; out.agreed = !!spFresh;
     out.note = spFresh ? 'LiraScope والليرة اليوم متطابقين' : 'من LiraScope لحاله';
   }
-  await putDoc(out);
-  return new Response(JSON.stringify({ ok: out.ok, rate: out.rate, note: out.note, spN: out.spN }), { headers: { 'Content-Type': 'application/json' } });
+  // منكتب بالقاعدة بس إذا شي تغيّر، أو كل 30 دقيقة كإشارة إنو الدالة عايشة (الجدولة صارت كل دقيقة)
+  const sig = (o: any) => JSON.stringify([o.kind, o.rate, o.lira && o.lira.v, o.lira && o.lira.at, o.sp && o.sp.got, o.spErrAt, o.note, o.spN]);
+  const stale = !prev.at || Date.now() - Date.parse(prev.at) > 30 * 60e3;
+  const changed = sig(out) !== sig(prev);
+  if (changed || stale) await putDoc(out);
+  return new Response(JSON.stringify({ ok: out.ok, rate: out.rate, note: out.note, spN: out.spN, wrote: changed || stale }), { headers: { 'Content-Type': 'application/json' } });
 });
