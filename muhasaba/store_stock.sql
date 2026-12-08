@@ -1,0 +1,5 @@
+-- Applied live 2026-12-09 (migration store_stock_flags_and_order_draft_link).
+-- pub_stock: public yes/no per item (no quantities). has = not turned off AND total stock in all warehouses > 0.
+-- Rebuilt by trigger acc_pub_stock on acc_docs whenever meta/stock or meta/products change. Rows are never deleted.
+-- orders.acc_no: draft number in the accounting app (claim mark so a store order becomes a draft only once).
+-- See live DB for the exact function bodies: acc_pub_stock_rebuild(), acc_pub_stock_trg().
