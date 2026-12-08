@@ -232,6 +232,7 @@ body.role-view [data-view="settings"]{display:none!important}
   #v-cash{display:grid;grid-template-columns:minmax(340px,420px) minmax(0,1fr);align-items:start;column-gap:22px}
   #cquick{position:sticky;top:16px}
 }
+body.priv #gsres [data-act="rep-inv"] .amt b{font-size:0!important;user-select:none;pointer-events:none}body.priv #gsres [data-act="rep-inv"] .amt b::after{content:'******';font-size:15px;font-family:var(--display);font-weight:700;letter-spacing:.08em}
 /* الضغط المطوّل على صورة مادة ما يفتح قائمة الصورة تبع الموبايل */
 #slist img{-webkit-touch-callout:none;-webkit-user-drag:none}#slist button[data-code]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
@@ -584,6 +585,27 @@ const isDark=()=>{const t=themePref();return t==='dark'||(t==='auto'&&!!(THM&&TH
 function setTheme(t){LS.set('thiqa-theme',t==='auto'?null:t);if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);
   const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',isDark()?'#101D45':'#13265C');renderCover();if(S.view==='settings')renderSettings()}
 if(THM&&THM.addEventListener)THM.addEventListener('change',()=>{if(themePref()==='auto'){try{renderCover()}catch(e){}if(S.view==='settings')renderSettings()}});
+/* بحث عام: مادة أو زبون أو فاتورة من أي شاشة (زر 🔍 فوق، أو Ctrl+F / أي حرف عالكيبورد باللابتوب) */
+const gsBtn=()=>`<button class="eyebtn" type="button" data-act="gs-open" aria-label="بحث بكل البرنامج" title="بحث بكل البرنامج (Ctrl+F)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.500 4.500"/></svg></button>`;
+function gsOpen(pre){if(!$('#lock').hidden)return;if(isOwner()&&repStale())loadReports(true);
+  openSheet(`<div id="gsbox" class="sec" style="gap:10px"><div style="display:flex;gap:8px;align-items:center"><input type="search" id="gsq" placeholder="اكتب اسم مادة أو كود، اسم زبون أو رقمه، أو رقم فاتورة" autocomplete="off" style="flex:1;background:var(--surface);border:2px solid var(--brand);border-radius:12px;padding:12px 14px;font-size:16px"><button class="btn sm" type="button" data-act="close">✕</button></div><div id="gsres"></div></div>`);
+  const i=$('#gsq');i.value=pre||'';gsPaint();setTimeout(()=>{i.focus();const n=i.value.length;try{i.setSelectionRange(n,n)}catch(e){}},30)}
+function gsPaint(){const box=$('#gsres'),i=$('#gsq');if(!box||!i)return;const q=i.value.trim();
+  if(!q){box.innerHTML='<div class="small muted" style="text-align:center;padding:18px 6px">ابحث عن مادة بالاسم أو الكود أو الباركود، أو زبون بالاسم أو المدينة أو الهاتف، أو فاتورة برقمها.<br>باللابتوب: Ctrl+F أو ابدأ اكتب من أي شاشة.</div>';return}
+  const head=(t,n)=>`<div class="sechead" style="margin-top:4px"><h2>${t}</h2><small class="num">${n}</small></div>`,out=[];
+  const P=Object.entries(S.products||{}).filter(([k,p])=>!p.off&&pmatch(k,p,q)).sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'en',{numeric:true}));
+  if(P.length)out.push(head('📦 مواد',P.length)+`<div class="list">${P.slice(0,8).map(([k,p])=>{const im=thumbImg(k),qt=wq(k,'all');return `<button class="row" type="button" ${isSeller()?'':`data-act="prod" data-code="${esc(k)}"`}>${im?`<img src="${im}" alt="" width="40" height="40" style="border-radius:8px;object-fit:contain;background:#fff;flex:none">`:''}<span class="who"><b>${esc(p.name)}</b><small><span class="num">${esc(k)}</span></small></span><span class="amt"><b class="${qt>0?'':'t-debt'}">${f1(qt)}</b><small>${esc(p.unit||'')}</small></span></button>`}).join('')}</div>`);
+  const nq=nrm(q),C=(S.customers||[]).filter(c=>!c.walkin&&nrm((c.name||'')+' '+(c.city||'')+' '+(c.phone||'')).includes(nq));
+  if(C.length)out.push(head('👥 زبائن',C.length)+`<div class="list">${C.slice(0,8).map(c=>`<button class="row" type="button" data-open="${esc(c.id)}"><span class="who"><b>${esc(c.name)}</b><small><span>${esc(c.city||'—')}</span><span class="num" dir="ltr">${esc(c.phone||'')}</span></small></span><span class="amt"><b class="pv ${typeOf(c.balance||0)==='debt'?'t-debt':typeOf(c.balance||0)==='credit'?'t-credit':''}">${money(Math.abs(c.balance||0))}</b></span></button>`).join('')}</div>`);
+  if(isOwner()){if(S.rep.inv){const V=invFilt(q);if(V.length)out.push(head('🧾 فواتير',V.length)+repInvList(V.slice(0,8)))}else out.push('<div class="small muted">جارٍ تحميل الفواتير…</div>')}
+  box.innerHTML=out.join('')||'<div class="empty">ما لقيت شي بهالاسم أو الرقم</div>'}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='gsq')gsPaint()});
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='gsq'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();const f=document.querySelector('#gsres .row');if(f)f.click();return}
+  if(!$('#lock').hidden||document.querySelector('#tripprod,#tripgrp'))return;
+  const t=e.target,inField=t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]'),gsOn=!!$('#gsq');
+  if(((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==='f'||e.key==='F'||e.code==='KeyF'))||e.key==='F3'){if(gsOn){e.preventDefault();$('#gsq').focus();$('#gsq').select();return}if(!$('#scrim').hidden)return;e.preventDefault();gsOpen();return}
+  if(inField||!$('#scrim').hidden||e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1||e.key===' '||!window.matchMedia('(pointer:fine)').matches)return;
+  e.preventDefault();gsOpen(e.key)});
 const themeBtn=()=>`<button class="eyebtn" type="button" data-act="theme-toggle" aria-label="${isDark()?'الوضع الفاتح':'الوضع الغامق'}" title="${isDark()?'الوضع الفاتح':'الوضع الغامق'}">${isDark()?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></svg>':'<svg viewBox="0 0 24 24"><path d="M21 12.800A9 9 0 1 1 11.200 3a7 7 0 0 0 9.800 9.800z"/></svg>'}</button>`;
 const themeCard=()=>{const t=themePref(),b=(v,l)=>`<button class="btn${t===v?' primary':''}" type="button" data-act="theme-set" data-v="${v}" aria-pressed="${t===v}">${l}</button>`;
   return `<div class="card"><b>🎨 شكل البرنامج</b><span class="muted small">اختار الفاتح للمحل والضو القوي، والغامق للمسا. «تلقائي» بيمشي مع إعداد الجوال. الاختيار محفوظ لهالجهاز بس، والطباعة وملفات PDF ما بتتغيّر. ${t==='auto'?'(هلق: '+(isDark()?'غامق':'فاتح')+')':''}</span><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">${b('light','☀️ فاتح')}${b('dark','🌙 غامق')}${b('auto','📱 تلقائي')}</div></div>`};
@@ -598,7 +620,7 @@ async function privReveal(){const bio=BIO.on&&bioKind();
   openSheet(`<h2>أدخل رمز الدخول لإظهار الأرقام</h2><form id="privform"><div class="field"><label for="privpin">رمز الدخول</label><input id="privpin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div><span class="small" id="priverr" style="color:var(--debt)"></span><div class="grid2"><button class="btn primary" type="submit">إظهار</button><button class="btn" type="button" data-act="close">إلغاء</button></div>${bio?'<button class="btn" type="button" data-act="priv-bio">👆 استخدام البصمة</button>':''}</form>`);setTimeout(()=>{const i=$('#privpin');if(i)i.focus()},80)}
 function applyPriv(){document.body.classList.toggle('priv',!!S.priv)}
 function renderCover(){
-  const el=$('#cover');const co=`<div class="brandline"><b style="display:flex;align-items:center;gap:8px;min-width:0"><img src="${LOGO}" alt="" width="34" height="34" style="background:#fff;border-radius:8px;object-fit:contain;padding:2px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(S.settings.company)}</span></b><span style="display:flex;align-items:center;gap:10px">${themeBtn()}${eyeBtn()}${syncHTML(false)}</span></div>`;
+  const el=$('#cover');const co=`<div class="brandline"><b style="display:flex;align-items:center;gap:8px;min-width:0"><img src="${LOGO}" alt="" width="34" height="34" style="background:#fff;border-radius:8px;object-fit:contain;padding:2px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(S.settings.company)}</span></b><span style="display:flex;align-items:center;gap:10px">${gsBtn()}${themeBtn()}${eyeBtn()}${syncHTML(false)}</span></div>`;
   if(S.view==='detail'){const c=cust(S.cid);if(!c){el.innerHTML=co;return}
     const b=c.balance||0;
     el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><button class="back" type="button" data-view="customers">→ رجوع إلى الزبائن</button>${eyeBtn()}${syncHTML(true)}</div>
@@ -3676,6 +3698,7 @@ document.addEventListener('click',e=>{
     S.stmtCv.toBlob(bl=>{if(!bl){toast('تعذّر تجهيز الصورة');return}
       S.dl.save({filename:fileName(S.outName+(S.outNP?' NoPrices':'')+' '+today(),'png'),data:bl}).then(()=>toast('الصورة جاهزة، أرفقها في محادثة الزبون')).catch(er=>{if(er&&er.code!=='declined')toast('تعذّر الحفظ. اضغط مطوّلاً على الصورة لحفظها.')})},'image/png');return}
   if(b.dataset.view){show(b.dataset.view);return}
+  if(b.dataset.act==='gs-open'){gsOpen();return}
   if(b.dataset.open){if(!$('#scrim').hidden)closeSheet();show('detail',b.dataset.open);return}
   if(b.dataset.type&&!b.dataset.act){S.f.type=b.dataset.type;document.querySelectorAll('#typeseg button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderList();return}
   if(b.dataset.quick){const d=new Date();if(b.dataset.quick==='m'){d.setMonth(d.getMonth()+1,1)}else d.setDate(d.getDate()+ +b.dataset.quick);d.setHours(10,0,0,0);$('#r-at').value=localISO(d);return}
@@ -5269,7 +5292,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261208-0300';
+const BUILD='20261208-0400';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
