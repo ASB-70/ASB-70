@@ -197,6 +197,43 @@ pre.msg{white-space:pre-wrap;font-family:var(--body);background:var(--surface);b
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
 
 body.role-view [data-view="settings"]{display:none!important}
+/* ---------- لابتوب وكمبيوتر (شاشة عريضة 1024px وأكتر): الأقسام بشريط جانبي، والمحتوى بياخد عرض الشاشة. الموبايل ما بيتأثر ---------- */
+@media (min-width:1024px){
+  body{padding-right:104px}
+  .wrap{max-width:1480px;padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(28px,env(safe-area-inset-right,0px))}
+  main.wrap{padding-block:20px 40px}
+  nav{top:0;bottom:0;left:auto;right:0;width:104px;border-top:0;border-left:1px solid var(--line);padding:12px 8px;overflow-y:auto;display:flex;flex-direction:column}
+  nav .in,.role-sales nav .in{max-width:none;margin:0;grid-template-columns:1fr;gap:4px;align-content:start}
+  nav button,html:not(.noext) body:not(.role-sales) nav button{font-size:12.5px;letter-spacing:0;padding:10px 2px;gap:4px;white-space:normal;line-height:1.25}
+  nav button svg{width:24px;height:24px}
+  nav button:hover{background:var(--sunk);color:var(--ink)}
+  nav .badge{top:4px}
+  .fab{bottom:24px}.toast{bottom:28px}#peye{bottom:28px;right:120px}#calcbtn{bottom:88px}
+  /* النوافذ (الفواتير، الإدخال…) بنص الشاشة متل نافذة كمبيوتر بدل ما تطلع من تحت */
+  .scrim{align-items:center;padding:24px 24px 24px 128px}
+  .sheet{max-width:780px;max-height:calc(100dvh - 48px);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  #sheet.tfull{max-width:1400px;max-height:calc(100dvh - 48px);height:calc(100dvh - 48px);border-radius:18px}
+  /* القوائم الطويلة عمودين أو أكتر */
+  #clist .list,#slist .list,#v-home .list,#v-due .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr))}
+  #clist .list>.row,#slist .list>.row,#v-home .list>.row,#v-due .list>.row{border-left:1px solid var(--line)}
+  #clist .list>.row:last-child,#slist .list>.row:last-child,#v-home .list>.row:last-child,#v-due .list>.row:last-child{border-bottom:1px solid var(--line)}
+  /* المخزون: أزرار الأدوات جنب بعض */
+  #slist>button.btn.sm[style*="width:100%"]{width:calc((100% - 30px)/3)!important;margin-inline-end:8px}
+  #slist>button.btn.sm[style*="width:100%"]+button.btn.sm[style*="width:100%"]+button.btn.sm[style*="width:100%"]{margin-inline-end:0}
+  /* الرئيسية والتقارير: البطاقات جنب بعض */
+  #v-home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;column-gap:22px}
+  #v-home>:not(.sec){grid-column:1/-1}
+  #v-reports{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;column-gap:16px}
+  #v-reports>:not(.card){grid-column:1/-1}
+  /* الإعدادات: البطاقات بعمودين */
+  #v-settings{display:block;columns:2 440px;column-gap:16px}
+  #v-settings>*{break-inside:avoid;margin-bottom:14px}
+  /* الصندوق: القبض والصرف بجنب، والحركات بالجنب التاني */
+  #v-cash{display:grid;grid-template-columns:minmax(340px,420px) minmax(0,1fr);align-items:start;column-gap:22px}
+  #cquick{position:sticky;top:16px}
+}
+/* الضغط المطوّل على صورة مادة ما يفتح قائمة الصورة تبع الموبايل */
+#slist img{-webkit-touch-callout:none;-webkit-user-drag:none}#slist button[data-code]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 
 <div dir="rtl" lang="ar" id="app">
@@ -4428,7 +4465,7 @@ function finSettingsHTML0(){const lk=lockUpTo(),m=today().slice(0,7),opts=[1,2,3
   ${fyCard()}
   <div class="card"><b>🔍 سجل التعديلات</b><span class="muted small">كل إلغاء أو تعديل على فاتورة أو دفعة أو مصروف أو حركة صندوق بيتسجل هون لحاله: شو صار، وإيمتى، ومن أي جهاز، وليش.</span><button class="btn" type="button" data-act="f-audit">فتح سجل التعديلات</button></div>
   ${EXT?`<div class="card"><b>👥 المستخدمين والصلاحيات</b><span class="muted small">تعطي موظف حساب دخول بصلاحية «بيّاع»: بيعمل فواتير وبيقبض بالصندوق بس. ما بيشوف الأرباح ولا التكاليف ولا المصاريف ولا الموظفين، وما بيقدر يلغي أو يعدّل.</span><button class="btn" type="button" data-act="f-users">إدارة المستخدمين</button></div>`:''}`}
-const AL={'inv-void':'إلغاء فاتورة','inv-add':'فاتورة جديدة','inv-edit':'تعديل فاتورة','led-void':'إلغاء حركة زبون','led-add':'حركة زبون','led-edit':'تعديل حركة زبون','cash-void':'إلغاء حركة صندوق','cash-edit':'تعديل حركة صندوق','exp-add':'مصروف','exp-void':'إلغاء مصروف','exp-cat':'تغيير بند','ret-add':'مرتجع','ret-void':'إلغاء مرتجع','pur-add':'فاتورة شراء','sup-pay':'دفعة لمورد','sup-disc':'حسم مورد','sup-ret':'مرتجع لمورد','sup-void':'إلغاء حركة مورد','acc-mv':'حركة حساب','acc-void':'إلغاء حركة حساب','cust-del':'حذف زبون','prod-del':'حذف مادة','emp-del':'حذف موظف','staff-del':'حذف حركة موظف','ord-del':'حذف مسودة','lock':'إقفال فترة','unlock':'فتح إقفال','fy':'السنة المالية','fy-close':'إقفال سنة','asset':'أصل ثابت','role':'صلاحيات','limit':'سقف دين','price':'تعديل سعر','stock-set':'تصحيح كمية','stock-fix':'تعديل حركة مخزون'};
+const AL={'inv-void':'إلغاء فاتورة','inv-add':'فاتورة جديدة','inv-edit':'تعديل فاتورة','led-void':'إلغاء حركة زبون','led-add':'حركة زبون','led-edit':'تعديل حركة زبون','cash-void':'إلغاء حركة صندوق','cash-edit':'تعديل حركة صندوق','exp-add':'مصروف','exp-void':'إلغاء مصروف','exp-cat':'تغيير بند','ret-add':'مرتجع','ret-void':'إلغاء مرتجع','pur-add':'فاتورة شراء','sup-pay':'دفعة لمورد','sup-disc':'حسم مورد','sup-ret':'مرتجع لمورد','sup-void':'إلغاء حركة مورد','acc-mv':'حركة حساب','acc-void':'إلغاء حركة حساب','cust-del':'حذف زبون','prod-del':'حذف مادة','prod-off':'إخفاء مادة','prod-on':'إرجاع مادة مخفية','emp-del':'حذف موظف','staff-del':'حذف حركة موظف','ord-del':'حذف مسودة','lock':'إقفال فترة','unlock':'فتح إقفال','fy':'السنة المالية','fy-close':'إقفال سنة','asset':'أصل ثابت','role':'صلاحيات','limit':'سقف دين','price':'تعديل سعر','stock-set':'تصحيح كمية','stock-fix':'تعديل حركة مخزون'};
 async function auditSheet(){openSheet('<h2>🔍 سجل التعديلات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('audit').get();L=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.t).localeCompare(String(a.t)))}catch(e){}S.F.al2=L;S.F.alf='all';auditRender()}
 function auditRender(){const f=S.F.alf,L=(S.F.al2||[]).filter(x=>f==='all'||(f==='void'?/void|del/.test(x.act):!/void|del/.test(x.act)));const fmt=v=>typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:2}):esc(String(v));
   const IK={a:'المبلغ',total:'الإجمالي',no:'رقم',c:'الزبون',why:'السبب',n:'البيان',cur:'العملة',d:'التاريخ',day:'اليوم',cat:'البند',from:'من',to:'إلى',ref:'رقم',pay:'الدفع',k:'النوع',refund:'الرد',paid:'المدفوع',items:'مواد',raw:'المبلغ',acc:'الحساب',dir:'الاتجاه',upTo:'لغاية',name:'الاسم',role:'الصلاحية',email:'الإيميل',limit:'السقف',old:'قبل',new:'بعد'};
@@ -5232,7 +5269,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261207-1800';
+const BUILD='20261208-0300';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -5245,6 +5282,35 @@ function doBack(){
     closeSheet();return}
   const p=(S.vh||[]).pop();if(p){S.noPush=true;try{show(p.v,p.v==='emp'?p.eid:(p.cid||undefined))}finally{S.noPush=false}if(p.v!=='customers'&&p.y)setTimeout(()=>window.scrollTo(0,p.y),150);return}
   S.noPush=true;try{show({detail:'customers',emp:'staff'}[S.view]||'home')}finally{S.noPush=false}}
+/* خيارات المادة السريعة: كليك يمين باللابتوب أو ضغط مطوّل بالموبايل على أي مادة بالمخزون */
+function qmOpen(code){const p=S.products[code];if(!p||isSeller())return;if(Date.now()-(S.qmT||0)<800)return;S.qmT=Date.now();S.armed=null;
+  const im=thumbImg(code),q=wq(code,'all'),B=(a,t,cls)=>`<button class="btn ${cls||''}" type="button" data-act="f-qm" data-a="${a}" data-code="${esc(code)}">${t}</button>`;
+  openSheet(`<div style="display:flex;gap:12px;align-items:center">${im?`<img src="${im}" alt="" width="56" height="56" style="border-radius:10px;object-fit:contain;background:#fff;flex:none">`:'<span style="width:56px;height:56px;border-radius:10px;background:var(--sunk);display:flex;align-items:center;justify-content:center;font-size:26px;flex:none">📦</span>'}<div style="min-width:0"><h2 style="margin:0">${esc(p.name)}</h2><span class="small muted"><span class="num">${esc(code)}</span> · الموجود <b class="num">${f1(q)}</b> ${esc(p.unit||'')}</span></div></div>
+   <div class="grid2">${B('in','📥 إدخال بضاعة','primary')}${S.wh.length>1?B('move','🚚 نقل لمستودع تاني'):B('open','📦 فتح المادة')}
+   <button class="btn" type="button" data-act="prod-edit" data-code="${esc(code)}">✎ تعديل المادة</button>${prodImg(code)?B('zoom','🔍 تكبير الصورة'):B('open','📦 فتح المادة')}
+   <button class="btn" type="button" data-act="item-file" data-code="${esc(code)}">📒 ملف الحركة</button>${B('qr','🏷️ ملصق QR')}
+   ${B('sel','☑ تحديد')}${p.off?B('del','👁 رجّع المادة'):B('del','🗑 حذف','danger')}</div>
+   ${p.off?'':'<span class="small muted">الحذف هون ما بيمحي شي: المادة بتنخفى من القوائم وبترجعها من فلتر «🙈 مخفية».</span>'}
+   <button class="btn" type="button" data-act="close">إغلاق</button>`)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="f-qm"]');if(!b)return;const a=b.dataset.a,c=b.dataset.code,p=S.products[c];if(!p)return;
+  if(a==='in'||a==='move'||a==='open'){S.pwKeep=null;S.pmode=a==='move'?'move':'in';prodSheet(c);return}
+  if(a==='zoom'){closeSheet();tripZoom(c,[...document.querySelectorAll('#slist [data-act="f-st-zoom"]')].map(x=>x.dataset.code).filter((x,i,A)=>A.indexOf(x)===i));return}
+  if(a==='qr'){closeSheet();qrlSheet([c]);return}
+  if(a==='sel'){closeSheet();S.sel=new Set([c]);S.armed=null;if(S.view==='stock')renderStock();else show('stock');return}
+  if(a==='del'){if(!p.off&&S.armed!=='qmdel'){S.armed='qmdel';b.textContent='اكبس كمان مرة للتأكيد';return}S.armed=null;
+    try{audit(p.off?'prod-on':'prod-off',p.off?'إرجاع مادة مخفية':'حذف مادة من القوائم (إخفاء)',{name:p.name,ref:c})}catch(err){}
+    closeSheet();fguard(async()=>{const P={...S.products},q={...P[c]};if(q.off)delete q.off;else q.off=1;P[c]=q;await saveProducts(P);toast(q.off?'🗑 انحذفت المادة من القوائم (بترجع من «مخفية»)':'👁 رجعت المادة');refresh()});return}});
+/* كليك يمين (لابتوب) أو ضغط مطوّل (موبايل): على مادة بالمخزون بتطلع خياراتها، على زبون بينفتح حسابه. بخانات الكتابة بيضل كليك يمين العادي */
+const qmItem=t=>{const el=t&&t.closest&&t.closest('#slist [data-act="prod"][data-code]');return el&&S.products[el.dataset.code]&&!isSeller()?el:null};
+document.addEventListener('contextmenu',e=>{const t=e.target;if(!t||!t.closest||t.closest('input,textarea,select,[contenteditable="true"]'))return;
+  const it=qmItem(t);if(it){e.preventDefault();qmOpen(it.dataset.code);return}
+  const el=t.closest('[data-act="prod"],[data-act="sel-toggle"],[data-act="f-trip-open"],[data-act="f-trip-gopen"],[data-open]');if(!el||el.disabled)return;e.preventDefault();if(Date.now()-(S.qmT||0)>800)el.click()});
+{let lp=null;const stop=()=>{if(lp){clearTimeout(lp.t);lp=null}};
+  document.addEventListener('pointerdown',e=>{stop();if(e.pointerType==='mouse')return;const it=qmItem(e.target);if(!it)return;lp={x:e.clientX,y:e.clientY,t:setTimeout(()=>{lp=null;try{navigator.vibrate&&navigator.vibrate(15)}catch(err){}qmOpen(it.dataset.code);S.qmLP=Date.now()},520)}},{passive:true});
+  document.addEventListener('pointermove',e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10)stop()},{passive:true});
+  ['pointerup','pointercancel','scroll'].forEach(n=>document.addEventListener(n,stop,{passive:true,capture:true}));document.addEventListener('pointerup',()=>{if(S.qmLP)setTimeout(()=>{S.qmLP=0},400)},{passive:true});
+  /* بعد الضغط المطوّل ما تنفتح المادة كمان مرة لما ترفع إصبعك */
+  document.addEventListener('click',e=>{if(S.qmLP&&Date.now()-S.qmLP<2500){S.qmLP=0;e.preventDefault();e.stopImmediatePropagation()}},true)}
 function onPop(e){BK.d=(e.state&&e.state.d)||0;if(BK.ignore>0){BK.ignore--;return}BK.pop=true;try{doBack()}finally{BK.pop=false}navSync()}
 function checkUpdate(auto){if(!EXT||BUILD==='dev')return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();if(!t||t===BUILD)return;
   let seen='';try{seen=sessionStorage.getItem('thiqa-upd')||''}catch(e){}
