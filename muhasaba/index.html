@@ -1988,14 +1988,18 @@ const stNorm=c=>String(c||'').replace(/\s+/g,'').toUpperCase();
 const stURL=p=>new URL('../'+p,location.href).href;
 async function storeLoad(){const [a,b]=await Promise.all([fetch(stURL('site.json')+'?'+Date.now(),{cache:'no-store'}),fetch(stURL('imgs.json')+'?'+Date.now(),{cache:'no-store'})]);if(!a.ok||!b.ok)throw new Error('load');return{sj:await a.json(),ims:await b.json()}}
 function storePlan(sj,ims){const P=S.products,rows=sj.rows.map(r=>({...r})),by={};rows.forEach(r=>{(by[stNorm(r.c)]=by[stNorm(r.c)]||[]).push(r)});
-  const act={};for(const k in P){const p=P[k];if(p.off)continue;const pr=effP(p,'price');if(!(pr>0))continue;act[stNorm(k)]={k,p,pr}}
-  const out={upd:0,name:0,price:0,unit:0,pack:0,shown:0,add:[],hide:[],noImg:0},newIms=ims.slice();let maxId=0;rows.forEach(r=>{const n=+String(r.id||'').replace(/\D/g,'');if(n>maxId)maxId=n});
+  /* sold out in all warehouses = hidden from the store too (only when the stock list is loaded) */
+  const stkOn=!!(S.stock&&Object.keys(S.stock).length);let noStk=0;
+  const act={};for(const k in P){const p=P[k];if(p.off)continue;const pr=effP(p,'price');if(!(pr>0))continue;if(stkOn&&!(wq(k,'all')>0)){noStk++;continue}act[stNorm(k)]={k,p,pr}}
+  const out={upd:0,name:0,price:0,unit:0,pack:0,shown:0,img:0,add:[],hide:[],noImg:0},newIms=ims.slice();let maxId=0;rows.forEach(r=>{const n=+String(r.id||'').replace(/\D/g,'');if(n>maxId)maxId=n});
   for(const nk in act){const {k,p,pr}=act[nk],L=by[nk];const nm=String(p.name||'').trim()||k,un=p.unit||'قطعة',pk=nv(p.pack)>0?String(nv(p.pack)):'',ps=pr.toFixed(2);
     if(L){let ch=false;for(const r of L){if(String(r.d||'').trim()!==nm){r.d=nm;out.name++;ch=true}if(Math.abs(nv(r.p)-pr)>0.0001||r.p!==ps){if(Math.abs(nv(r.p)-pr)>0.0001)out.price++;r.p=ps;ch=true}if(String(r.u||'')!==un){r.u=un;out.unit++;ch=true}if(String(r.k||'')!==pk){r.k=pk;out.pack++;ch=true}if(r.h){r.h=0;out.shown++;ch=true}
-        if((r.i===null||r.i===undefined||newIms[r.i]===undefined)&&S.img[k]){newIms.push(String(S.img[k]).split(',')[1]);r.i=newIms.length-1;ch=true}}if(ch)out.upd++}
+        if((r.i===null||r.i===undefined||newIms[r.i]===undefined)&&S.img[k]){newIms.push(String(S.img[k]).split(',')[1]);r.i=newIms.length-1;ch=true}
+        /* a photo changed in the app replaces the store's old one */
+        else if(S.img[k]&&imgOwn(k)){const b=String(S.img[k]).split(',')[1];if(b&&newIms[r.i]!==b){newIms.push(b);r.i=newIms.length-1;out.img++;ch=true}}}if(ch)out.upd++}
     else{let i=null;if(S.img[k]){newIms.push(String(S.img[k]).split(',')[1]);i=newIms.length-1}else out.noImg++;
       const r={id:'p'+(++maxId),c:k,d:nm,p:ps,u:un,k:pk,m:0,n:'',i,cat:stCat(nm),h:0,b:'new'};rows.push(r);out.add.push(r)}}
-  for(const r of rows){if(!act[stNorm(r.c)]&&!r.h){r.h=1;out.hide.push(r)}}
+  for(const r of rows){if(!act[stNorm(r.c)]&&!r.h){r.h=1;out.hide.push(r)}}out.noStk=noStk;
   return{out,sj:{...sj,rows,updated:new Date().toISOString()},ims:newIms,ims0:ims.length}}
 async function storeSheet(){openSheet('<h2>🌐 تحديث المتجر الإلكتروني</h2><div id="stbox" class="empty">جارٍ مقارنة البرنامج بالمتجر…</div><button class="btn" type="button" data-act="close">إغلاق</button>');
   try{await Promise.race([loadImgs(),new Promise(r=>setTimeout(r,8000))])}catch(e){}
@@ -2003,9 +2007,9 @@ async function storeSheet(){openSheet('<h2>🌐 تحديث المتجر الإل
   const pl=S.stPlan=storePlan(cur.sj,cur.ims),o=pl.out,bx=$('#stbox');if(!bx)return;bx.className='sec';
   const li=(arr,f)=>arr.slice(0,60).map(f).join('، ')+(arr.length>60?' …':'');
   bx.innerHTML=`<div class="trio"><div><span>تتحدّث</span><b class="num">${o.upd}</b></div><div><span>جديدة</span><b class="num" style="color:var(--credit)">${o.add.length}</b></div><div><span>تنخفى</span><b class="num" style="color:var(--debt)">${o.hide.length}</b></div></div>
-   <div class="card small" style="gap:4px">${o.upd?`<span>✏️ أسماء: <b class="num">${o.name}</b> · أسعار نصف الجملة: <b class="num">${o.price}</b> · وحدات: <b class="num">${o.unit}</b> · تعبئة: <b class="num">${o.pack}</b>${o.shown?` · رجعت تبين: <b class="num">${o.shown}</b>`:''}</span>`:'<span>ما في تعديلات على المواد الموجودة.</span>'}
+   <div class="card small" style="gap:4px">${o.upd?`<span>✏️ أسماء: <b class="num">${o.name}</b> · أسعار نصف الجملة: <b class="num">${o.price}</b> · وحدات: <b class="num">${o.unit}</b> · تعبئة: <b class="num">${o.pack}</b>${o.img?` · صور تغيّرت: <b class="num">${o.img}</b>`:''}${o.shown?` · رجعت تبين: <b class="num">${o.shown}</b>`:''}</span>`:'<span>ما في تعديلات على المواد الموجودة.</span>'}
    ${o.add.length?`<details><summary>➕ المواد الجديدة (${o.add.length})${o.noImg?` · ${o.noImg} بلا صورة`:''}</summary><span class="muted">${li(o.add,r=>esc(r.c)+' '+esc(r.d))}</span></details>`:''}
-   ${o.hide.length?`<details><summary>🙈 تنخفى من المتجر (${o.hide.length}) · ما بتنمسح</summary><span class="muted">${li(o.hide,r=>esc(r.c)+' '+esc(r.d||''))}</span></details>`:''}</div>
+   ${o.hide.length?`<details><summary>🙈 تنخفى من المتجر (${o.hide.length}) · ما بتنمسح${o.noStk?` · ${o.noStk} خالصة بكل المستودعات`:''}</summary><span class="muted">${li(o.hide,r=>esc(r.c)+' '+esc(r.d||''))}</span></details>`:''}</div>
    ${o.upd||o.add.length||o.hide.length?`<div class="field"><label for="st-pw">كلمة سر لوحة إدارة المتجر</label><input id="st-pw" type="password" autocomplete="off" dir="ltr" placeholder="نفس كلمة سر admin"><span class="small muted">بتنستعمل هلق بس للنشر وما بتنحفظ.</span></div>
    <button class="btn primary" type="button" data-act="f-st-pub">🚀 نشر التحديث على المتجر</button><div id="stlog" class="small"></div>`:'<div class="note">✔ المتجر مطابق للبرنامج، ما في شي ينشر.</div>'}`}
 async function storePublish(btn){const pl=S.stPlan,pwI=$('#st-pw'),log=$('#stlog');if(!pl||!pwI||!log)return;const pw=pwI.value;if(!pw){toast('اكتب كلمة السر');pwI.focus();return}
@@ -5098,12 +5102,24 @@ function webSheet(){const L=S.F.web||[];openSheet(`<h2>🌐 طلبات المو�
 /* a public order's prices come from the visitor's browser: compare them with your own prices so a tampered order is spotted */
 const webPriceDiff=o=>(o.items||[]).filter(it=>{const p=S.products[String(it.c||'').trim()];if(!p)return false;const ok=TIERS.map(t=>effP(p,t[0])).filter(v=>v>0);return ok.length&&!ok.some(v=>Math.abs(v-nv(it.p))<0.006)}).length;
 const webCust=o=>{const n=waNum(o.phone);return n?S.customers.find(c=>waNum(c.phone)===n):null};
-async function webGo(id){const o=(S.F.web||[]).find(x=>String(x.id)===String(id));if(!o)return;let c=webCust(o);
+async function webGo(id){const o=(S.F.web||[]).find(x=>String(x.id)===String(id));if(!o)return;const no=await webMake(o);
+  S.F.web=(S.F.web||[]).filter(x=>x!==o);audit('web','طلب موقع ← مسودة',{name:o.name,no,total:o.total});toast('صار الطلب مسودة رقم '+no+' بدفتر الطلبات');if(S.F.web.length)webSheet();else{closeSheet();S.stab='ord';renderSales()}}
+/* one website order → one draft in the order book (customer matched by phone, or a new customer); returns the draft number */
+async function webMake(o){let c=webCust(o);
   if(!c){const ref=S.db.collection('customers').doc(),data={name:(o.name||'').trim()||('زبون الموقع '+(o.phone||'')),city:o.gov||'',phone:o.phone||'',src:'الموقع',note:'من موقع الكاتالوج',balance:0,dueAt:null,repeat:0,lastSent:null,createdAt:new Date().toISOString()};await ref.set(data);await S.db.doc('ledgers/'+ref.id).set({tx:[]});c={id:ref.id,...data};if(!S.customers.some(x=>x.id===ref.id))S.customers.push(c)}
   const items=(o.items||[]).map(it=>{const k=String(it.c||'').trim(),p=S.products[k]||{};return{code:k,name:it.d||p.name||k,pack:nv(p.pack),qty:nv(it.q),unit:it.u||p.unit||'قطعة',price:nv(it.p)}});
   const no=String(await gMax()+1),od={id:newId(),no,cid:c.id,cname:c.name,at:new Date(o.created_at||Date.now()).toISOString(),due:addDays(today(),2),note:'طلب من الموقع '+(o.inv||'')+(o.pay?' · الدفع: '+o.pay:'')+(webPriceDiff(o)?' · ⚠️ '+webPriceDiff(o)+' مادة سعرها بالطلب مختلف عن لائحتك، راجع الأسعار':''),st:'w',draft:{items,dest:o.gov||c.city||'',phone:o.phone||c.phone||'',shipper:o.ship&&o.ship!=='غير محدد'?String(o.ship).replace(/^شركة\s*/,'').replace(/\s*للشحن$/,''):'',shipFee:'واصل على الزبون',pay:/ضد الدفع/.test(o.pay||'')?'ضد الدفع':/شام/.test(o.pay||'')?'شام كاش':/حوال/.test(o.pay||'')?'حوالة':'آجل',wh:(S.wh.length>1?'':'main'),disc:0}};
-  await ordSave([...(S.orders||[]),od]);try{await S.db.table('orders','?id=eq.'+encodeURIComponent(o.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'done',admin_note:'صار مسودة رقم '+no+' بالمحاسبة'})})}catch(e){}
-  S.F.web=(S.F.web||[]).filter(x=>x!==o);audit('web','طلب موقع ← مسودة',{name:c.name,no,total:o.total});toast('صار الطلب مسودة رقم '+no+' بدفتر الطلبات');if(S.F.web.length)webSheet();else{closeSheet();S.stab='ord';renderSales()}}
+  await ordSave([...(S.orders||[]),od]);try{await S.db.table('orders','?id=eq.'+encodeURIComponent(o.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(o.status==='new'?{status:'done',acc_no:no,admin_note:'صار مسودة رقم '+no+' بالمحاسبة'}:{acc_no:no,admin_note:((o.admin_note?o.admin_note+' · ':'')+'صار مسودة رقم '+no+' بالمحاسبة')})})}catch(e){}return no}
+/* orders you confirm in the store admin («مؤكد» or «قيد التجهيز») become drafts by themselves: the order is claimed first (acc_no) so two open devices never make it twice */
+async function webAuto(){if(!EXT||!S.db||!S.db.table||!S.loaded||!isOwner()||isView()||isSeller()||S.F.webBusy)return;S.F.webBusy=1;const made=[];
+  try{if(!(await ordFresh()))return;const L=await S.db.table('orders','?status=in.(confirmed,prog)&acc_no=is.null&select=*&order=created_at.asc&limit=30')||[];
+    for(const o of L){let cl=null;try{cl=await S.db.table('orders','?id=eq.'+encodeURIComponent(o.id)+'&acc_no=is.null',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({acc_no:'…'})})}catch(e){continue}
+      if(!Array.isArray(cl)||!cl.length)continue;
+      try{const no=await webMake(o);made.push(no);audit('web','طلب موقع مؤكد ← مسودة تلقائياً',{name:o.name,no,total:o.total})}
+      catch(e){try{await S.db.table('orders','?id=eq.'+encodeURIComponent(o.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({acc_no:null})})}catch(e2){}}}}
+  catch(e){}finally{S.F.webBusy=0}
+  if(made.length){toast('🌐 انضافت '+(made.length>1?made.length+' مسودات':'مسودة')+' من المتجر: رقم '+made.join('، '));if(S.view==='sales')try{renderSales()}catch(e){}}}
+setTimeout(()=>{webAuto();setInterval(webAuto,180000)},9000);
 
 /* ---------- price list image for one customer ---------- */
 function plSheet(){const c=cust(S.cid);if(!c)return;S.F.pl={tier:tierOk(c.tier)||'price',q:'',cur:'usd'};plRender()}
@@ -5462,7 +5478,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261208-2300';
+const BUILD='20261209-0100';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}

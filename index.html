@@ -547,8 +547,11 @@ function ingest(sj,im){SET=sj.set;CATS=sj.cats||[];I=im;R=[];sj.rows.forEach(fun
 function livePrices(){var o=(SET&&SET.ord)||{};if(!o.url||!o.key||typeof fetch!=="function")return Promise.resolve();var u=(o.url.match(/^https?:\/\/[^\/\s]+/)||[o.url])[0];
  var t=new Promise(function(r){setTimeout(r,3500)});
  var f=fetch(u+"/rest/v1/pub_prices?select=code,price",{headers:ordH(o.key)}).then(function(r){return r.ok?r.json():null}).then(function(L){if(!L||!L.length)return;var m={};L.forEach(function(x){m[String(x.code).trim()]=+x.price});R.forEach(function(r){var v=m[String(r[0]).trim()];if(v>0)r[2]=v.toFixed(2)})}).catch(function(){});
- var g=fetch(u+"/rest/v1/pub_items?select=code,name,unit,pack,price&show=eq.true",{headers:ordH(o.key)}).then(function(r){return r.ok?r.json():null}).then(function(L){if(!L||!L.length)return;var have={};R.forEach(function(r){have[String(r[0]).trim()]=1});L.forEach(function(x){var c=String(x.code).trim();if(!c||have[c]||!x.name||!(+x.price>0))return;have[c]=1;R.push([c,x.name,(+x.price).toFixed(2),x.unit||"",String(x.pack||""),0,"",null,"",0,"","a_"+c])})}).catch(function(){});
- return Promise.race([Promise.all([f,g]),t])}
+ var g=fetch(u+"/rest/v1/pub_items?select=code,name,unit,pack,price&show=eq.true",{headers:ordH(o.key)}).then(function(r){return r.ok?r.json():null}).then(function(L){if(!L||!L.length)return;var have={};R.forEach(function(r){have[String(r[0]).trim()]=1});L.forEach(function(x){var c=String(x.code).trim();if(!c||have[c]||!x.name||!(+x.price>0))return;if(STK&&STK[c.replace(/\s+/g,"/").toUpperCase()]!==true)return;have[c]=1;R.push([c,x.name,(+x.price).toFixed(2),x.unit||"",String(x.pack||""),0,"",null,"",0,"","a_"+c])})}).catch(function(){});
+ /* stock link: items the accounting app says are sold out (all warehouses) or turned off are hidden; nothing arrives = show as published */
+ var h=fetch(u+"/rest/v1/pub_stock?select=code,has",{headers:ordH(o.key),cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(L){if(L&&L.length&&!BOOTED){var m={};L.forEach(function(x){m[String(x.code)]=x.has===true});STK=m}}).catch(function(){});
+ return Promise.race([Promise.all([f,g,h]),t]).then(function(){if(!STK||BOOTED)return;var nk=function(c){return String(c).trim().replace(/\s+/g,"/").toUpperCase()};R=R.filter(function(r){return STK[nk(r[0])]===true})})}
+var STK=null,BOOTED=false;
 /* product photos coming from the accounting app: photos changed in the app ("!" + code) replace the published ones; others only fill items that have no photo yet */
 function imgSrc(v){v=String(v||"");return /^https?:\/\//.test(v)?v:"data:image/jpeg;base64,"+v}
 function lateImgs(){var o=(SET&&SET.ord)||{};if(!o.url||!o.key||typeof fetch!=="function")return;var u=(o.url.match(/^https?:\/\/[^\/\s]+/)||[o.url])[0];
@@ -692,7 +695,7 @@ $("b-wa").onclick=function(){openSheet("cs")};
 /* ---------- misc ---------- */
 $("b-up").onclick=function(){window.scrollTo({top:0,behavior:"smooth"})};
 window.addEventListener("scroll",function(){$("b-up").classList.toggle("hide",window.scrollY<600)},{passive:true});
-function boot(){buildImgs();loadCart();applySet();
+function boot(){BOOTED=true;buildImgs();loadCart();applySet();
  R.forEach(function(r,i){if(!catImg[r[8]]&&imgU(i))catImg[r[8]]=imgU(i)});
  renderRail();render();bar()}
 
