@@ -2564,8 +2564,8 @@ async function gpPhoto(f){const G=S.gp;if(!G||!f)return;try{G.img=await readPhot
 async function gpSave(){const G=S.gp;if(!G)return;const name=(($('#gp-name')||{}).value||'').trim();if(!name){toast('اكتب اسم للمجموعة');return}
   const isSet=G.kind==='set',gprice=isSet?nv(($('#gp-price')||{}).value):0,code=setCode(G.codes);let gpic=isSet?(G.pic||''):'';if(gpic===G.codes[0])gpic='';
   if(isSet&&G.img){await S.db.doc('pimg/'+imgDocId(code)).set({list:[{c:code,d:G.img}]});S.img[code]=G.img;S.imgSrc=S.imgSrc||{};S.imgSrc[code]=3;gpic='*'}
-  const id='g'+newId(),P={...S.products};for(const k of G.codes)if(P[k]){const q={...P[k],grp:id,gname:name,gkind:G.kind};delete q.gprice;delete q.gpic;if(gprice>0)q.gprice=gprice;if(gpic)q.gpic=gpic;P[k]=q}await saveProducts(P);S.gp=null;S.sel=null;S.armed=null;closeSheet();refresh();toast('🔗 انجمعت '+G.codes.length+' مواد: '+name)}
-async function gpUnlink(codes){const P={...S.products};for(const k of codes)if(P[k]){const q={...P[k]};delete q.grp;delete q.gname;delete q.gkind;delete q.gprice;delete q.gpic;P[k]=q}await saveProducts(P)}
+  const id='g'+newId(),P={...S.products};for(const k of G.codes)if(P[k]){const q={...P[k],grp:id,gname:name,gkind:G.kind};delete q.gprice;delete q.gpic;if(gprice>0)q.gprice=gprice;if(gpic)q.gpic=gpic;P[k]=q}await saveProducts(P);S.gp=null;S.sel=null;S.armed=null;closeSheet();refresh();toast('🔗 انجمعت '+G.codes.length+' مواد: '+name);catPush(null).catch(()=>{})}
+async function gpUnlink(codes){const P={...S.products};for(const k of codes)if(P[k]){const q={...P[k]};delete q.grp;delete q.gname;delete q.gkind;delete q.gprice;delete q.gpic;P[k]=q}await saveProducts(P);catPush(null).catch(()=>{})}
 function tripZoom(k,LL,ed){const L=LL&&LL.includes(k)?LL:S.tripList&&S.tripList.includes(k)?S.tripList:[k];let ix=L.indexOf(k);let ov=document.getElementById('tripzoom');if(ov)ov.remove();
   ov=document.createElement('div');ov.id='tripzoom';ov.setAttribute('role','dialog');ov.style.cssText='position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column;touch-action:none;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)';
   let sc=1,tx=0,ty=0,img,cap;const apply=()=>{if(img)img.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`};
@@ -5354,7 +5354,7 @@ document.addEventListener('submit',e=>{const f=e.target;if(f.id!=='chqform')retu
 const catSync=()=>{const c=FM().catSync||{on:false,tier:'price'};return c.tier==='p2'?{...c,tier:'price'}:c};
 async function catPush(codes){const C=catSync();if(!C.on||!S.db||!S.db.table)return{ok:false};const P=S.products,L=(codes||Object.keys(P)).filter(k=>P[k]).map(k=>({code:k,price:r4(effP(P[k],C.tier))})).filter(x=>x.price>0);
   for(let i=0;i<L.length;i+=400){await S.db.table('pub_prices','?on_conflict=code',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(L.slice(i,i+400))})}
-  try{const IT=(codes||Object.keys(P)).filter(k=>P[k]&&String(k).trim()).map(k=>({code:String(k).trim(),name:P[k].name||'',unit:P[k].unit||'',pack:String(P[k].pack||''),price:r4(effP(P[k],C.tier)),updated_at:new Date().toISOString()}));
+  try{const IT=(codes||Object.keys(P)).filter(k=>P[k]&&String(k).trim()).map(k=>({code:String(k).trim(),name:P[k].name||'',unit:P[k].unit||'',pack:String(P[k].pack||''),price:r4(effP(P[k],C.tier)),grp:grpOf(k)||null,gname:grpOf(k)?(P[k].gname||null):null,gkind:grpOf(k)?(P[k].gkind==='var'?'var':'set'+(nv(P[k].gprice)>0?':'+nv(P[k].gprice):'')):null,updated_at:new Date().toISOString()}));
    for(let i=0;i<IT.length;i+=300){await S.db.table('pub_items','?on_conflict=code',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(IT.slice(i,i+300))})}}catch(e){}
   return{ok:true,n:L.length}}
 const catNk=c=>String(c).trim().replace(/\s+/g,'/').toUpperCase();
@@ -5528,7 +5528,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261209-0400';
+const BUILD='20261209-0500';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
