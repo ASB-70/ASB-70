@@ -5308,7 +5308,7 @@ document.addEventListener('submit',e=>{const f=e.target;if(f.id!=='chqform')retu
 const catSync=()=>{const c=FM().catSync||{on:false,tier:'price'};return c.tier==='p2'?{...c,tier:'price'}:c};
 async function catPush(codes){const C=catSync();if(!C.on||!S.db||!S.db.table)return{ok:false};const P=S.products,L=(codes||Object.keys(P)).filter(k=>P[k]).map(k=>({code:k,price:r4(effP(P[k],C.tier))})).filter(x=>x.price>0);
   for(let i=0;i<L.length;i+=400){await S.db.table('pub_prices','?on_conflict=code',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(L.slice(i,i+400))})}
-  try{const IT=(codes||Object.keys(P)).filter(k=>P[k]&&String(k).trim()).map(k=>({code:String(k).trim(),name:P[k].name||'',unit:P[k].unit||'',pack:String(P[k].pack||''),price:r4(effP(P[k],C.tier)),grp:grpOf(k)||null,gname:grpOf(k)?(P[k].gname||null):null,gkind:grpOf(k)?(P[k].gkind==='var'?'var':'set'):null,updated_at:new Date().toISOString()}));
+  try{const IT=(codes||Object.keys(P)).filter(k=>P[k]&&String(k).trim()).map(k=>({code:String(k).trim(),name:P[k].name||'',unit:P[k].unit||'',pack:String(P[k].pack||''),price:r4(effP(P[k],C.tier)),grp:grpOf(k)||null,gname:grpOf(k)?(P[k].gname||null):null,gkind:grpOf(k)?(P[k].gkind==='var'?'var':'set'+(nv(P[k].gprice)>0?':'+nv(P[k].gprice):'')):null,updated_at:new Date().toISOString()}));
    for(let i=0;i<IT.length;i+=300){await S.db.table('pub_items','?on_conflict=code',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(IT.slice(i,i+300))})}}catch(e){}
   return{ok:true,n:L.length}}
 const catNk=c=>String(c).trim().replace(/\s+/g,'/').toUpperCase();
