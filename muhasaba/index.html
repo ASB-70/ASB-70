@@ -5474,14 +5474,14 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
 /* ---------- 💬 الشات: محادثة خاصة بين صاحب الشركة وكل موظف (جدول acc_chat منفصل، محمي من السيرفر) ---------- */
 const CH={rooms:[],msgs:{},unread:{},last:{},cur:null,t:0,ut:0,busy:false,ok:EXT,pres:{},presOk:true,skew:0,pt:0,pn:0};
-/* 🟢 حالة الاتصال: كل جهاز فاتح التطبيق بيبعت إشارة كل 30 ثانية (جدول acc_presence، كل واحد بيكتب حالته بس) */
+/* 🟢 حالة الاتصال: جهاز كل موظف بيبعت إشارة كل 30 ثانية (جدول acc_presence). صاحب الشركة بس بيشوفها، وحالته هو ما بتنحفظ أبداً (محمي من السيرفر) */
 const chNow=()=>Date.now()+CH.skew;
-async function presPing(chat){if(!CH.presOk||!S.db||(!chOwner()&&!chMe()))return;try{const t=await S.db.table('rpc/acc_presence_ping','',{method:'POST',quiet:true,body:JSON.stringify({p_chat:!!chat})});const ms=Date.parse(t);if(ms)CH.skew=ms-Date.now()}catch(e){if(e&&(e.status===404||e.status===400))CH.presOk=false}}
-async function presLoad(){if(!CH.presOk||!S.db)return false;try{const a=await S.db.table('acc_presence','?select=email,at,chat_at,is_owner')||[];const o={};for(const r of a)o[r.email]=r;const ch=JSON.stringify(o)!==JSON.stringify(CH.pres);CH.pres=o;return ch}catch(e){if(e&&e.status===404)CH.presOk=false;return false}}
-const presOf=room=>chOwner()?CH.pres[room]:Object.values(CH.pres).find(r=>r.is_owner);
+async function presPing(chat){if(!CH.presOk||!S.db||chOwner()||!chMe())return;try{const t=await S.db.table('rpc/acc_presence_ping','',{method:'POST',quiet:true,body:JSON.stringify({p_chat:!!chat})});const ms=Date.parse(t);if(ms)CH.skew=ms-Date.now()}catch(e){if(e&&(e.status===404||e.status===400))CH.presOk=false}}
+async function presLoad(){if(!CH.presOk||!S.db||!chOwner())return false;try{const a=await S.db.table('acc_presence','?select=email,at,chat_at')||[];const o={};for(const r of a)o[r.email]=r;const ch=JSON.stringify(o)!==JSON.stringify(CH.pres);CH.pres=o;return ch}catch(e){if(e&&e.status===404)CH.presOk=false;return false}}
+const presOf=room=>chOwner()?CH.pres[room]:null;
 const presOn=r=>!!r&&chNow()-Date.parse(r.at)<90000;
 function presWhen(a){const d=chD(a),y=(()=>{const x=new Date(chNow());x.setDate(x.getDate()-1);return dmy(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'))})();return (d===y?'مبارح':d)+' '+chT(a)}
-function presHTML(room){if(!CH.presOk)return'';const r=presOf(room);if(!r)return'<small class="muted chpres">ما فتح التطبيق من وقت ما انضافت هالميزة</small>';
+function presHTML(room){if(!CH.presOk||!chOwner())return'';const r=presOf(room);if(!r)return'<small class="muted chpres">ما فتح التطبيق من وقت ما انضافت هالميزة</small>';
   return `<small class="chpres" style="display:block;font-weight:600;color:${presOn(r)?'var(--ok,#1e9e5a)':'var(--muted)'}">${presOn(r)?'🟢 متصل الآن':'⚪ آخر ظهور: '+esc(presWhen(r.at))}</small>${r.chat_at?`<small class="muted chpres" style="display:block">💬 آخر مرة فتح الشات: ${esc(presWhen(r.chat_at))}</small>`:''}`}
 const chOwner=()=>!!S.F&&S.F.role==='owner';
 const chMe=()=>String(LS.get('thiqa-email')||'').toLowerCase();
