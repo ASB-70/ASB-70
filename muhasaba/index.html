@@ -4716,14 +4716,14 @@ const isView=()=>S.F.role==='view';
 function viewLock(){const d=S.db;if(!d||d._vw)return;d._vw=1;let last=0,tap=0;document.addEventListener('pointerdown',()=>{tap=Date.now()},true);
   const rej=()=>{if(Date.now()-tap<4000&&Date.now()-last>3000){last=Date.now();toast('👁 هالحساب للمشاهدة فقط، ما بيقدر يعدّل شي')}return Promise.reject(Object.assign(new Error('view-only'),{code:'view'}))};
   const od=d.doc,oc=d.collection,ot=d.table;d.doc=p=>Object.assign({},od(p),{set:rej,update:rej,delete:rej});d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:rej,doc:p=>Object.assign({},r.doc?r.doc(p):od(c+'/'+p),{set:rej,update:rej,delete:rej})})};
-  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
+  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen|rpc\/acc_presence_ping)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
   try{paintSync()}catch(e){}}
 /* «بيّاع» (e.g. محمد سيف الاسلام): writes only drafts, cash entries and payments waiting for the owner; everything else is refused here and by the database */
 function sellLock(){const d=S.db;if(!d||d._sl)return;d._sl=1;let last=0;const okP=p=>/^(pend|audit|customers|ledgers)\//.test(p)||p==='meta/orders';
   const rej=()=>{if(Date.now()-last>3000){last=Date.now();toast('🔒 ما عندك صلاحية لهالشي')}return Promise.reject(Object.assign(new Error('no-perm'),{code:'perm'}))};
   const od=d.doc,oc=d.collection,ot=d.table,wrap=(p,r)=>okP(p)?r:Object.assign({},r,{set:rej,update:rej,delete:rej});
   d.doc=p=>wrap(p,od(p));d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:okP(c+'/x')?r.add:rej,doc:p=>{const id=p||newId();return wrap(c+'/'+id,r.doc?r.doc(id):od(c+'/'+id))}})};
-  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
+  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen|rpc\/acc_presence_ping)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
   /* the seller reads clean copies made by the database: customer names only (no balances), quantities only (no cost) */
   try{od('sx/customers').onSnapshot(s=>{const L=(s.exists&&s.data().list)||[];S.customers=L.map(c=>({...c,balance:0}));S.loaded=true;refresh()},()=>{})}catch(e){}
   try{od('sx/stock').onSnapshot(s=>{const v=s.exists?s.data():{};S.stock=v.items||{};if(v.wh&&v.wh.length)S.wh=v.wh;S.stockLoaded=true;if(S.view==='stock')refresh()},()=>{})}catch(e){}}
