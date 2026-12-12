@@ -63,6 +63,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset
 .msg{font-size:14px;min-height:1.3em;margin:0}.err{color:var(--warn)}
 [hidden]{display:none!important}
 .foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+#refMsg{margin:8px 0 0;font-size:14px;min-height:1em}
+#refMsg.w,#when.stale{background:#fdecea;color:#a12622;border-radius:10px;padding:8px 10px;font-weight:600}
 .who-pick{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:thin}
 .who-pick button{flex:none;min-height:40px;padding:0 12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);gap:6px;font-size:14px;position:relative}
 .who-pick button[aria-selected=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
@@ -177,6 +179,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset
   <a class="btn ghost" id="toClaude" href="https://claude.ai/artifact/LiPDiQmpg2zD84KePzSQMU" target="_blank" rel="noopener" hidden>افتح المكتب بـClaude (تشغيل الاجتماع)</a>
   <button class="ghost" id="out" hidden>تسجيل خروج</button>
  </div>
+ <p id="refMsg" aria-live="polite"></p>
  </div>
 </main>
 <script>
@@ -284,7 +287,7 @@ function render(){
  if(!REP){$('when').textContent='لسا ما صار ولا اجتماع. أول اجتماع بيصير الصبح الساعة 8:47.';$('sum').textContent='';$('stats').innerHTML='';$('cal').innerHTML='';$('aps').innerHTML='<p class="empty">ما في شي هلق.</p>';$('apn').textContent='';paintBubbles({},[]);renderEmp();return}
  const t=new Date(REP.created_at);
  $('when').textContent='آخر اجتماع: '+t.toLocaleString('ar-SY',{weekday:'long',day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'});
- {const wh=workHrs(t);$('when').textContent+=wh>=30?' · ⚠️ الموظفين ما اجتمعوا من '+Math.round((Date.now()-t)/864e5)+' يوم. يمكن رصيد Claude خلص أو في عطل. برنامج المحاسبة والكتالوج شغّالين عادي، وتقرير الصبح بيوصلك عالموبايل.':''}
+ {const wh=workHrs(t);$('when').classList.toggle('stale',wh>=30);$('when').textContent+=wh>=30?' · ⚠️ الموظفين ما اجتمعوا من '+Math.round((Date.now()-t)/864e5)+' يوم. يمكن رصيد Claude خلص أو في عطل. برنامج المحاسبة والكتالوج شغّالين عادي، وتقرير الصبح بيوصلك عالموبايل.':''}
  $('sum').textContent=r.summary||'';
  const s=r.stats||{},st=(v,l,w)=>`<div class="st${w?' w':''}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
  $('stats').innerHTML=st('$'+num(Math.round(s.owed||0)),'ديون عند '+num(s.debtors)+' زبون')+st(num(s.inv_n)+' / $'+num(s.inv_sum),'فواتير آخر يوم')+st('$'+num(s.cash_usd_in||0)+(s.cash_syp_in?' + '+num(s.cash_syp_in)+' ل.س':''),'دخل الصندوق آخر يوم')+st(num(s.stale!=null?s.stale:s.due),'متأخرين +30 يوم',(s.stale||s.due)>0);
@@ -463,7 +466,12 @@ const webChat={live:false,
 function startWeb(){
  setInterval(()=>{if(!document.hidden&&CIO&&!$('app').hidden)chatLoad()},30000);
  SAVE=async rec=>{const t=await token();const r=await fetch(SB.url+'/rest/v1/office_actions',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify(rec)});if(!r.ok&&r.status!==409)throw new Error('save')};
- $('toClaude').hidden=false;$('out').hidden=false;$('ref').onclick=webLoad;
+ $('toClaude').hidden=false;$('out').hidden=false;$('ref').onclick=async()=>{const b=$('ref'),m=$('refMsg'),old=REP&&REP.id;b.disabled=true;b.textContent='عم يحدّث…';m.className='';m.textContent='';
+  try{await webLoad()}finally{b.disabled=false;b.textContent='تحديث'}
+  if(!REP)return;const d=Math.floor((Date.now()-new Date(REP.created_at))/864e5),hh=new Date().toLocaleTimeString('ar-SY',{hour:'numeric',minute:'2-digit'});
+  if(REP.id!==old){m.textContent='✓ إجا تقرير جديد ('+hh+').'}
+  else if(d>=1){m.className='w';m.textContent='انحدّثت الصفحة '+hh+'، بس ما في اجتماع أجدد. آخر اجتماع من '+d+' يوم، يعني الأرقام والمشاكل فوق قديمة. الشات والقرارات انحدّثوا.'}
+  else{m.textContent='✓ انحدّثت '+hh+'. هاد أحدث تقرير (اجتماع الصبح الجاي 8:47).'}};
  $('login').addEventListener('submit',async ev=>{ev.preventDefault();const b=$('go');b.disabled=true;$('lerr').textContent='';
   try{await auth({email:$('em').value.trim(),password:$('pw').value},'password');$('pw').value='';await webLoad()}
   catch(e){$('lerr').textContent=e.code==='net'?'في مشكلة بالاتصال، جرّب كمان شوي':'الإيميل أو كلمة السر غلط'}finally{b.disabled=false}});
