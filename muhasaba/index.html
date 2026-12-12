@@ -127,6 +127,8 @@ nav .badge{position:absolute;top:2px;inset-inline-start:calc(50% + 6px);backgrou
 .sheet>*,.sheet form>*{flex-shrink:0}
 #sheet.tfull{max-width:1180px;max-height:100%;height:100%;border-radius:0}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:4px}
+.tgrid.tbig{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+#trip-big[aria-pressed="true"]{background:var(--brand);color:#fff;border-color:var(--brand)}
 .ttile{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
 .timg{border:0;padding:0;background:#fff;display:block;width:100%;aspect-ratio:1;position:relative;cursor:pointer;overflow:hidden}
 .timg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
@@ -2209,9 +2211,14 @@ function tripCustPick(){S.tpq='';openSheet(`<h2>🧳 جولة بيع · مين �
   <button class="btn" type="button" data-act="close">إلغاء</button>`);tripCustList()}
 function tripCustList(){const box=$('#trip-cl');if(!box)return;const q=nrm2(S.tpq||'');const L=S.customers.filter(c=>!c.walkin&&(!q||nrm2((c.name||'')+' '+(c.city||'')+' '+(c.phone||'')).includes(q))).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar')).slice(0,40);
   box.innerHTML=L.map(c=>`<button class="row" type="button" data-act="f-trip-c" data-cid="${esc(c.id)}"><span class="who"><b>${esc(c.name)}</b><small>${esc(c.city||'')}</small></span></button>`).join('')||'<div class="empty">ما في زبون بهالاسم. أضفه من «زبون جديد».</div>'}
-const tripPx=p=>S.F&&S.F.role==='sales'?((S.trip&&S.trip.tier==='pt')?(effP(p,'pt')||effP(p,'price')):(effP(p,'price')||effP(p,'pt')))||0:effP(p,'price')||effP(p,'pt')||effP(p,'p2')||0;
+const tripPx=p=>(S.trip&&S.trip.tier==='pt')?(effP(p,'pt')||effP(p,'price')||0):S.F&&S.F.role==='sales'?(effP(p,'price')||effP(p,'pt')||0):effP(p,'price')||effP(p,'pt')||effP(p,'p2')||0;
+/* trip: hide items with nothing available (no stock record, or all warehouses minus open orders <= 0); items already in the order stay */
+const tripHas=k=>{const T=S.trip;if(T&&T.items[k]&&nv(T.items[k].qty)>0)return true;if(!S.stockLoaded||!S.stock)return true;return !!S.stock[k]&&tripAv(k)>0};
+const tripOk=(k,p)=>!!p&&!p.off&&tripPx(p)>0&&tripHas(k);
+const tripTierSeg=()=>{const T=S.trip||{};return `<div class="seg" style="margin-bottom:8px"><button type="button" data-act="f-trip-tier" data-v="" aria-pressed="${T.tier!=='pt'}">نصف جملة</button><button type="button" data-act="f-trip-tier" data-v="pt" aria-pressed="${T.tier==='pt'}">مفرق</button></div>`};
+const tripBig=()=>LS.get('thiqa-tbig')!=='0';
 /* seller: switch the whole order between نصف جملة and مفرق; every price is re-set from the price list */
-function tripTier(t){const T=S.trip;if(!T)return;T.tier=t==='pt'?'pt':'';for(const k in T.items){const it=T.items[k],p=S.products[k]||{};delete it.dp;delete it.lp;it.price=tripPx(p)}T.od=0;tripSave();tripRender()}
+function tripTier(t){const T=S.trip;if(!T)return;T.tier=t==='pt'?'pt':'';if(T.show)LS.set('thiqa-ttier',T.tier);for(const k in T.items){const it=T.items[k],p=S.products[k]||{};delete it.dp;delete it.lp;it.price=tripPx(p)}T.od=0;tripSave();tripRender()}
 const tripUnits=(k,it)=>{const p=S.products[k]||{},pk=nv(p.pack),q=nv(it.qty);return pk>0?`${f1(q/pk)} طرد = ${f1(q)} ${p.unit||'قطعة'}`:`${f1(q)} ${p.unit||'قطعة'}`};
 /* secret stock hint: coloured dot only (no numbers), orange border + short vibration when the order is more than the stock */
 /* vibration through the Android app (works on silent); falls back to the browser */
@@ -2273,14 +2280,14 @@ async function tripQuoteSend(){const c=cust(S.trip.cid);const cv=await tripQuote
 function tripTotals(){const T=S.trip;let n=0,ctn=0,tot=0;for(const k in T.items){const it=T.items[k];if(!(nv(it.qty)>0))continue;n++;const pk=nv((S.products[k]||{}).pack);if(pk>0)ctn+=nv(it.qty)/pk;tot+=nv(it.qty)*nv(it.price)}return{n,ctn:r2(ctn),tot:r2(tot)}}
 function tripOpen(){const T=S.trip,c=cust(T.cid);if(!c&&!T.show){S.trip=null;tripSave();return}
   openSheet(`<div id="trip" style="margin:-4px -4px 0"><div style="position:sticky;top:-16px;z-index:3;background:var(--surface);padding:6px 4px 8px">
-   <div class="sechead"><b style="font-size:16px">${T.show?'👁 عرض الأصناف':`🧳 ${esc(c.name)}${c.city?' · '+esc(c.city):''}`}</b><span style="display:flex;gap:6px">${T.show?'<button class="btn sm" type="button" data-act="f-trip-showx">✕ إغلاق</button>':`<button class="btn sm" type="button" data-act="f-trip-safe">${T.safe?'🙈 وضع الزبون':'👁 وضعي'}</button><button class="btn sm danger" type="button" data-act="f-trip-cancel">${S.armed==='trip'?'تأكيد الإلغاء':'✕ إلغاء'}</button>`}</span></div>
+   <div class="sechead"><b style="font-size:16px">${T.show?'👁 عرض الأصناف':`🧳 ${esc(c.name)}${c.city?' · '+esc(c.city):''}`}</b><span style="display:flex;gap:6px"><button class="btn sm" type="button" id="trip-big" data-act="f-trip-big" aria-pressed="${tripBig()}">🔍 صور كبيرة</button>${T.show?'<button class="btn sm" type="button" data-act="f-trip-showx">✕ إغلاق</button>':`<button class="btn sm" type="button" data-act="f-trip-safe">${T.safe?'🙈 وضع الزبون':'👁 وضعي'}</button><button class="btn sm danger" type="button" data-act="f-trip-cancel">${S.armed==='trip'?'تأكيد الإلغاء':'✕ إلغاء'}</button>`}</span></div>
    <div id="trip-tabs"></div></div><div id="trip-body"></div>
    <div id="trip-bar" style="position:sticky;bottom:-16px;z-index:3;background:var(--surface);padding:8px 4px 12px"></div></div>`);
   tripRender();try{loadImgs().then(()=>{if(S.trip)tripRender()},()=>{})}catch(e){}tripHD();if(!T.show)tripHist(T.cid);
   const sh=$('#sheet');if(sh){if(T.y)setTimeout(()=>{sh.scrollTop=T.y},60);let tm=0;sh.onscroll=()=>{if(!S.trip||S.trip.view!=='browse'||!$('#trip'))return;clearTimeout(tm);tm=setTimeout(()=>{if(S.trip){S.trip.y=sh.scrollTop;tripSave()}},300)}}}
 function tripRender(){const T=S.trip;if(!T||!$('#trip'))return;const tt=tripTotals();
-  $('#trip-bar').innerHTML=T.show?`<button class="btn" type="button" data-act="f-trip-showx" style="width:100%">✕ إغلاق العرض</button>`:T.view==='browse'?`${pcSeg()}${isSeller()?`<div class="seg" style="margin-bottom:8px"><button type="button" data-act="f-trip-tier" data-v="" aria-pressed="${T.tier!=='pt'}">نصف جملة</button><button type="button" data-act="f-trip-tier" data-v="pt" aria-pressed="${T.tier==='pt'}">مفرق</button></div>`:''}<div class="grid2"><button class="btn" type="button" data-act="f-trip-pause">⏸ إيقاف مؤقت</button><button class="btn primary" type="button" data-act="f-trip-review" style="background:#1E7A3F" ${tt.n?'':'disabled'}>🛒 ${tt.n} مادة · ${f1(tt.ctn)} طرد · <span class="num">${dmon(tt.tot)}</span></button></div>`:
-    `${isSeller()?`<div class="seg" style="margin-bottom:8px"><button type="button" data-act="f-trip-tier" data-v="" aria-pressed="${T.tier!=='pt'}">نصف جملة</button><button type="button" data-act="f-trip-tier" data-v="pt" aria-pressed="${T.tier==='pt'}">مفرق</button></div>`:''}<div class="grid2"><button class="btn" type="button" data-act="f-trip-back">→ رجوع للبضاعة</button><button class="btn primary" type="button" data-act="f-trip-save" ${tt.n?'':'disabled'}>💾 حفظ كمسودة طلبية</button></div>`;
+  $('#trip-bar').innerHTML=T.show?`${pcSeg()}${tripTierSeg()}<button class="btn" type="button" data-act="f-trip-showx" style="width:100%">✕ إغلاق العرض</button>`:T.view==='browse'?`${pcSeg()}${tripTierSeg()}<div class="grid2"><button class="btn" type="button" data-act="f-trip-pause">⏸ إيقاف مؤقت</button><button class="btn primary" type="button" data-act="f-trip-review" style="background:#1E7A3F" ${tt.n?'':'disabled'}>🛒 ${tt.n} مادة · ${f1(tt.ctn)} طرد · <span class="num">${dmon(tt.tot)}</span></button></div>`:
+    `${tripTierSeg()}<div class="grid2"><button class="btn" type="button" data-act="f-trip-back">→ رجوع للبضاعة</button><button class="btn primary" type="button" data-act="f-trip-save" ${tt.n?'':'disabled'}>💾 حفظ كمسودة طلبية</button></div>`;
   if(T.view==='review'){$('#trip-tabs').innerHTML='<b>مراجعة الطلبية</b>';
     const L=Object.entries(T.items).filter(([k,it])=>nv(it.qty)>0),Q=tripQuote();
     $('#trip-body').innerHTML=`<div class="list">${L.map(([k,it])=>{const p=S.products[k]||{};return `<div class="row" style="gap:8px;align-items:flex-start">${tripImg(k)?`<img src="${tripImg(k)}" alt="" width="56" height="56" style="border-radius:8px;object-fit:contain;background:#fff;flex:none">`:''}<span class="who"><b>${esc(p.name||k)}</b><small><span class="num">${esc(k)}</span><span>${tripUnits(k,it)}</span><span>× <span class="num">${pr(nv(it.price))}</span>${nv(it.dp)>0?` <span class="t-debt">(بدل ${pr(nv(it.lp))} حسم ${f1(nv(it.dp))}%)</span>`:''}</span></small>
@@ -2293,7 +2300,7 @@ function tripRender(){const T=S.trip;if(!T||!$('#trip'))return;const tt=tripTota
       <div class="sechead" style="font-size:18px"><b>المجموع</b><b class="num">${money(Q.tot)}</b></div></div>
      <button class="btn wa" type="button" data-act="f-trip-quote" style="width:100%">📤 عرض سعر للزبون عالواتساب (صورة)</button>
      <div class="field"><label for="trip-note">ملاحظة للطلبية (اختياري)</label><input id="trip-note" value="${esc(T.note||'')}" placeholder="مثلاً: تسليم الأسبوع الجاي"></div>`;return}
-  const P=Object.entries(S.products).filter(([k,p])=>!p.off&&tripPx(p)>0),G=taxGroup(P);
+  const P=Object.entries(S.products).filter(([k,p])=>tripOk(k,p)),G=taxGroup(P);
   const H=S.th&&S.th.cid===T.cid?S.th:null,FL=S.hdFlag||{},SP=[['all','📋 كل المنتجات']];if(H&&Object.keys(H.m).length)SP.push(['buy','⭐ بياخدها عادة']);if(Object.values(FL).includes('new'))SP.push(['new','🆕 جديد']);if(Object.values(FL).includes('offer'))SP.push(['offer','🔥 عروض']);
   const spOn=SP.some(x=>x[0]===T.dep);let d=spOn?T.dep:G.some(g=>g.d===T.dep)?T.dep:(G[0]&&G[0].d);const g=spOn?null:G.find(x=>x.d===d),cat=g&&g.cats.some(x=>x.c===T.cat)?T.cat:'';
   const chip=(on,a,attr,t)=>`<button type="button" data-act="${a}" ${attr} style="flex:none;padding:7px 13px;border-radius:999px;border:1px solid ${on?'var(--brand)':'var(--line)'};background:${on?'var(--brand)':'transparent'};color:${on?'#fff':'var(--ink)'};font:inherit;font-size:14px;cursor:pointer;white-space:nowrap">${t}</button>`;
@@ -2305,7 +2312,7 @@ function tripRender(){const T=S.trip;if(!T||!$('#trip'))return;const tt=tripTota
   else if(d==='new'||d==='offer')L=P.filter(([k])=>FL[k]===d);
   else if(d==='all')L=P.slice().sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'en',{numeric:true}));
   else L=g?(cat?g.cats.find(x=>x.c===cat).L:g.cats.flatMap(x=>x.L)):[];S.tripList=(()=>{const out=[],seen=new Set();for(const [k] of L){const g=grpOf(k),gm=g?tripGM(g):[];for(const c of (gm.length>1?gm:[k]))if(!seen.has(c)){seen.add(c);out.push(c)}}return out})();
-  T.mode=T.mode||{};$('#trip-body').innerHTML=(T.safe||T.q?'':tripCustCard())+(d==='buy'&&!T.q?'<div class="small muted" style="margin:4px">المواد اللي اشتراها قبل. اللي لسا ما طلبها هالمرة طالعين أول.</div>':'')+(L.length?`<div class="tgrid">${tripTiles(L)}</div>`:'<div class="empty">ما في مواد هون.</div>');const pv=document.getElementById('tripprod');if(pv&&pv.dataset.code)tripProdDraw();if(document.getElementById('tripgrp'))tripGDraw()}
+  T.mode=T.mode||{};$('#trip-body').innerHTML=(T.safe||T.q?'':tripCustCard())+(d==='buy'&&!T.q?'<div class="small muted" style="margin:4px">المواد اللي اشتراها قبل. اللي لسا ما طلبها هالمرة طالعين أول.</div>':'')+(L.length?`<div class="tgrid${tripBig()?' tbig':''}">${tripTiles(L)}</div>`:'<div class="empty">ما في مواد هون.</div>');const pv=document.getElementById('tripprod');if(pv&&pv.dataset.code)tripProdDraw();if(document.getElementById('tripgrp'))tripGDraw()}
 function tripTile(k,p){const T=S.trip,it=T.items[k]||{},q=nv(it.qty),pk=nv(p.pack),px=nv(it.price)||tripPx(p),pc=!(pk>0)||(T.mode||{})[k]==='pc',FL=S.hdFlag||{},lv=tripLevel(k,q),H=S.th&&S.th.cid===T.cid?S.th:null,src=tripImg(k),av=tripAv(k);
   return `<div class="ttile" data-code="${esc(k)}" style="${q>0?'border:'+tripBorder(k,q):''}"><button type="button" class="timg" data-act="f-trip-open" data-code="${esc(k)}" aria-label="${esc(p.name)}">${src?`<span class="tpbg" style="background-image:url('${src}')"></span><img src="${src}" alt="" loading="lazy">`:'<span class="tnoimg">📦</span>'}${FL[k]?`<span class="chip ${FL[k]==='offer'?'c-debt':'c-credit'} tflag">${FL[k]==='offer'?'🔥 عرض':'🆕 جديد'}</span>`:''}${lv?`<span class="tdot" data-code="${esc(k)}" aria-hidden="true" style="background:${TDOT[lv]}"></span>`:''}</button>
    <div class="tbody"><button type="button" class="tname" data-act="f-trip-open" data-code="${esc(k)}">${esc(p.name)}</button><span class="tmeta">${q>0?`<b style="color:#1E7A3F">${tripUnits(k,it)} · <span class="num">${money(r2(q*px))}</span></b>`:`${esc(p.unit||'قطعة')}${pk>0?' · الطرد '+f1(pk):''}${!T.safe&&av!==null?' · متاح '+f1(av):''}${!T.safe&&H&&H.m[k]?' · ⭐':''}`}</span>
@@ -2533,7 +2540,7 @@ async function tripSaveOrder(){const T=S.trip,c=cust(T&&T.cid);if(!T||!c)return;
   const id=newId(),no=String(await gMax()+1),o={id,no,cid:c.id,cname:c.name,at:new Date().toISOString(),due:'',note:((T.note||'').trim()+' (جولة بيع'+(isSeller()?(T.tier==='pt'?' · مفرق':' · نصف جملة'):'')+')').trim(),st:'w',...(isSeller()?{by:LS.get('thiqa-email')||'',byName:S.F.rname||''}:{}),draft:{items,dest:c.city||'',phone:c.phone||'',shipper:'',shipFee:'',pay:'آجل',wh:(S.wh.length>1?'':'main'),disc:Math.min(100,Math.max(0,nv(T.od)))}};
   await ordSave([...(S.orders||[]),o]);audit('trip-order','طلبية جولة بيع رقم '+no,{no,c:c.name,total:tripQuote().tot});S.trip=null;tripSave();closeSheet();toast(isSeller()?'✓ انبعتت الطلبية رقم '+no+' للمدير للتأكيد':'حُفظت الطلبية رقم '+no+' لـ'+c.name+' بدفتر الطلبات');S.stab='ord';S.ost='w';show('sales')}
 /* ===== product groups in the trip / display mode: one card per group, a screen with all its pieces ===== */
-const tripGM=g=>grpInfo(g).L.filter(k=>tripPx(S.products[k])>0);
+const tripGM=g=>grpInfo(g).L.filter(k=>tripOk(k,S.products[k]));
 function tripTiles(L){const seen=new Set();return L.map(([k,p])=>{const g=grpOf(k);if(!g||tripGM(g).length<2)return tripTile(k,p);if(seen.has(g))return'';seen.add(g);return tripGTile(g)}).join('')}
 function tripGPics(M){const S4=M.length>4?M.slice(0,3):M.slice(0,4);return `<span class="tgpics" style="grid-template-rows:${M.length>2?'1fr 1fr':'1fr'}">${S4.map(k=>`<span>${tripImg(k)?`<img src="${tripImg(k)}" alt="" loading="lazy">`:'📦'}</span>`).join('')}${M.length>4?`<span class="num">+${M.length-3}</span>`:''}</span>`}
 function tripGSum(g){const T=S.trip,M=tripGM(g),inQ=M.filter(k=>nv((T.items[k]||{}).qty)>0);return{M,inQ,tot:r2(M.reduce((a,k)=>a+tripPx(S.products[k]),0)),mn:Math.min(...M.map(k=>tripPx(S.products[k]))),sub:r2(inQ.reduce((a,k)=>a+nv(T.items[k].qty)*nv(T.items[k].price),0)),u:(S.products[M[0]]||{}).unit||'قطعة'}}
@@ -4888,9 +4895,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]
   if(a==='f-lbl-mig'){fguard(lblMigrate);return}
   if(a==='f-buzz-test'){const hasB=window.Android&&typeof window.Android.vibrate==='function';const ok=buzz();toast(!window.Android?'هالتجربة بتشتغل بتطبيق الأندرويد':!hasB?'تطبيق الأندرويد عندك قديم. نزّل الجديد من الرابط وثبّته فوق القديم':ok?'إذا هزّ الموبايل هلق، يعني الهزّة شغّالة ✅':'الموبايل ما سمح بالهزّة. شوف إعدادات الاهتزاز بالموبايل');return}
   if(a==='f-trip'){tripStart(D.cid||'');return}
-  if(a==='f-trip-show'){S.trip={show:true,cid:'',items:{},mode:{},dep:null,cat:'',q:'',safe:true,view:'browse',note:''};tripOpen();return}
+  if(a==='f-trip-show'){S.trip={show:true,cid:'',items:{},mode:{},dep:null,cat:'',q:'',safe:true,view:'browse',note:'',tier:LS.get('thiqa-ttier')==='pt'?'pt':''};tripOpen();return}
   if(a==='f-trip-showx'){S.trip=null;closeSheet();return}
-  if(a==='f-trip-tier'){if(isSeller())tripTier(D.v);return}
+  if(a==='f-trip-tier'){tripTier(D.v);return}
+  if(a==='f-trip-big'){LS.set('thiqa-tbig',tripBig()?'0':'1');const b=$('#trip-big');if(b)b.setAttribute('aria-pressed',String(tripBig()));tripRender();return}
   if(a==='f-trip-c'){S.trip={cid:D.cid,items:{},mode:{},dep:null,cat:'',q:'',safe:true,view:'browse',note:''};tripSave();tripOpen();return}
   if(a==='f-trip-new'){const nm=($('#trip-nn').value||'').trim();if(!nm){toast('اكتب اسم الزبون');return}fguard(async()=>{await custCreate({name:nm,phone:$('#trip-np').value,city:($('#trip-nc').value||'').trim()});const c=S.customers.find(x=>x.name===wkKey(nm))||S.customers.find(x=>x.name===nm);if(!c){toast('تعذّر إضافة الزبون');return}S.trip={cid:c.id,items:{},mode:{},dep:null,cat:'',q:'',safe:true,view:'browse',note:''};tripSave();tripOpen()});return}
   if(a==='f-trip-dep'){S.trip.dep=/^\d+$/.test(D.d)?+D.d:D.d;S.trip.cat='';tripRender();$('#sheet').scrollTop=0;return}
@@ -5546,7 +5554,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261212-2000';
+const BUILD='20261212-2100';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
