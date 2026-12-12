@@ -1,7 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://ecvzyptrpekgsouhgbdb.supabase.co; connect-src 'self' https://ecvzyptrpekgsouhgbdb.supabase.co https://o4512499923746816.ingest.de.sentry.io https://api.github.com data: blob:; worker-src 'self'; manifest-src 'self'; media-src 'self' data: blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'self'"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#13265C"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>try{var t=localStorage.getItem('thiqa-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
 <title>محاسبة شركة الثقة</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lib/fonts/fonts.css">
 <style>#calcbtn{position:fixed;bottom:calc(146px + env(safe-area-inset-bottom,0px));left:max(12px,env(safe-area-inset-left,0px));z-index:9650;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface,#fff);font-size:20px;box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer;padding:0}body:has(#lock:not([hidden])) #calcbtn{display:none}@media print{#calcbtn{display:none}}.imgfind summary::-webkit-details-marker{display:none}.imgfind[open]{flex-basis:100%}
 /* Layout: a ledger you operate with one thumb. Navy "cover" band carries the one number that matters, flat ruled rows below, fixed tab bar. */
 :root{
@@ -443,7 +443,12 @@ function makeSbDb(stat){stat=stat||(()=>{});
   function enqueue(path,col,op,data,base){const prev=pend.get(path);pend.delete(path);pend.set(path,{path,col,op,data:data===undefined?null:data,base:prev?prev.base:base,ts:Date.now()});persist();qn();if(Date.now()-qToast>60000){qToast=Date.now();toast('غير متصل: حُفظ التعديل على جهازك وسيُرفع تلقائياً عند عودة الإنترنت.')}}
   const ovDoc=(id,o,c)=>snapDoc(id,o.op==='set'?{data:o.data}:null,c);
   const overlay=(col,r)=>{let any=false;for(const e of pend.values())if(e.col===col){any=true;break}if(!any)return r;const rows=r.rows.filter(x=>!pend.has(x.path));for(const e of pend.values())if(e.col===col&&e.op==='set')rows.push({path:e.path,data:e.data});rows.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);return{rows,cached:r.cached}};
-  const upsert=(path,col,data)=>rq('?on_conflict=path',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{path,col,data}])});
+  /* سرعة: السيرفر بيرجّع وقت الحفظ، فالبرنامج بيعرف إنو هالتعديل منّو وما بيرجع ينزّل القائمة كلها */
+  const upsert=(path,col,data)=>rq('?on_conflict=path&select=updated_at',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify([{path,col,data}])}).then(a=>{const u=a&&a[0]&&a[0].updated_at;if(u)seenAt.set(path,u);return a});
+  /* آخر نسخة نزلت من كل قائمة (mem) وآخر شي انكتب من هالجهاز لكل ملف (dmem): بعد الحفظ بتتحدّث عالجهاز بلا ما تنزل من جديد */
+  const mem=new Map(),dmem=new Map(),cl=v=>v==null?v:JSON.parse(JSON.stringify(v));
+  function memPut(path,data){dmem.set(path,cl(data));const col=path.slice(0,path.lastIndexOf('/')),R=mem.get(col);if(!R)return;const i=R.findIndex(r=>r.path===path);
+    if(data==null){if(i>=0)R.splice(i,1);return}const row={path,data:cl(data)};if(i>=0){R[i]=row;return}let j=R.findIndex(r=>r.path>path);if(j<0)j=R.length;R.splice(j,0,row)}
   async function flush(){await ready;if(flushing||!pend.size||!refresh)return;flushing=true;let done=0,conf=0;
     try{for(const e of [...pend.values()]){
       try{
@@ -452,7 +457,7 @@ function makeSbDb(stat){stat=stat||(()=>{});
             await upsert('conflicts/c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),'conflicts',{path:e.path,op:e.op,local:e.data,server:row?row.data:null,at:new Date().toISOString()});
             pend.delete(e.path);persist();qn();KV.set('d:'+e.path,{v:row?row.data:null});poke(e.path);conf++;continue}}
         if(e.op==='set')await upsert(e.path,e.col,e.data);else await rq('?path=eq.'+enc(e.path),{method:'DELETE',headers:{Prefer:'return=minimal'}});
-        KV.set('d:'+e.path,{v:e.op==='set'?e.data:null});pend.delete(e.path);persist();qn();poke(e.path);done++
+        KV.set('d:'+e.path,{v:e.op==='set'?e.data:null});memPut(e.path,e.op==='set'?e.data:null);pend.delete(e.path);persist();qn();poke(e.path,true);done++
       }catch(x){break}}}
     finally{flushing=false}
     if(conf)toast('رُفعت التعديلات، لكن '+conf+' منها تعارضت مع تعديل من جهاز آخر فبقيت نسخة الخادم وحُفظت نسختك في سجل التعارضات.');
@@ -470,25 +475,25 @@ function makeSbDb(stat){stat=stat||(()=>{});
     if(ch&&!ch.size)return;const cols=ch?new Set([...ch].map(colOf)):null;
     for(const x of subs){if(!ch||(x.path&&ch.has(x.path))||(x.col&&cols.has(x.col)))x.run()}};
   let paused=false;
-  function poke(path){if(paused)return;const col=path.slice(0,path.lastIndexOf('/'));for(const x of subs)if(x.path===path||x.col===col)x.run()}
+  function poke(path,loc){if(paused)return;const col=path.slice(0,path.lastIndexOf('/'));for(const x of subs)if(x.path===path||x.col===col)x.run(loc)}
   function sub(o){subs.add(o);o.run();return()=>subs.delete(o)}
   setInterval(runAll,12000);document.addEventListener('visibilitychange',()=>runAll());window.addEventListener('focus',()=>runAll());window.addEventListener('online',()=>setTimeout(()=>runAll(true),2500));
-  function watcher(key,fetcher,sig,next,err){let busy=false,again=false,last;const o={...key,run:async()=>{if(busy){again=true;return}busy=true;try{do{again=false;const v=await fetcher(),j=sig(v);if(j!==last){last=j;next(v)}}while(again)}catch(e){if(e.code==='auth'&&err)err(e)}busy=false}};return sub(o)}
-  async function fetchAll(col){await ready;return fetchAll0(col).then(r=>overlay(col,r))}
-  async function fetchAll0(col){try{const out=[];for(let off=0;;off+=1000){const a=await rq('?col=eq.'+enc(col)+'&select=path,data&order=path&limit=1000&offset='+off)||[];out.push(...a);if(a.length<1000)break}KV.set('c:'+col,out);return{rows:out,cached:false}}
+  function watcher(key,fetcher,sig,next,err){let busy=false,again=false,last;const o={...key,run:async loc=>{if(busy){again=true;return}busy=true;try{do{const l=loc&&!again;again=false;loc=false;const v=await fetcher(l),j=sig(v);if(j!==last){last=j;next(v)}}while(again)}catch(e){if(e.code==='auth'&&err)err(e)}busy=false}};return sub(o)}
+  async function fetchAll(col,loc){await ready;if(loc&&mem.has(col))return overlay(col,{rows:mem.get(col).slice(),cached:false});return fetchAll0(col).then(r=>overlay(col,r))}
+  async function fetchAll0(col){try{const out=[];for(let off=0;;off+=1000){const a=await rq('?col=eq.'+enc(col)+'&select=path,data&order=path&limit=1000&offset='+off)||[];out.push(...a);if(a.length<1000)break}KV.set('c:'+col,out);mem.set(col,out.slice());return{rows:out,cached:false}}
     catch(e){if(e.code==='unavailable'){const c=await KV.get('c:'+col);if(c)return{rows:c,cached:true}}throw e}}
   function docRef(path){const cut=path.lastIndexOf('/'),id=path.slice(cut+1),col=path.slice(0,cut);
-    const get=async()=>{await ready;const o=pend.get(path);try{const a=await rq('?path=eq.'+enc(path)+'&select=data'),row=a&&a[0];KV.set('d:'+path,{v:row?row.data:null});return o?ovDoc(id,o):snapDoc(id,row)}catch(e){if(e.code==='unavailable'){if(o)return ovDoc(id,o,true);const c=await KV.get('d:'+path);if(c)return snapDoc(id,c.v?{data:c.v}:null,true)}throw e}};
-    const set=async data=>{await ready;try{await upsert(path,col,data);KV.set('d:'+path,{v:data});if(pend.delete(path)){persist();qn()}}catch(e){if(!isNet(e))throw e;const c=await KV.get('d:'+path);enqueue(path,col,'set',data,pend.has(path)?undefined:(c?JSON.stringify(c.v):undefined))}poke(path)};
+    const get=async loc=>{await ready;const o=pend.get(path);if(loc===true&&!o&&dmem.has(path)){const v=dmem.get(path);return snapDoc(id,v==null?null:{data:cl(v)})}try{const a=await rq('?path=eq.'+enc(path)+'&select=data'),row=a&&a[0];KV.set('d:'+path,{v:row?row.data:null});return o?ovDoc(id,o):snapDoc(id,row)}catch(e){if(e.code==='unavailable'){if(o)return ovDoc(id,o,true);const c=await KV.get('d:'+path);if(c)return snapDoc(id,c.v?{data:c.v}:null,true)}throw e}};
+    const set=async data=>{await ready;let ok=false;try{await upsert(path,col,data);ok=true;KV.set('d:'+path,{v:data});memPut(path,data);if(pend.delete(path)){persist();qn()}}catch(e){if(!isNet(e))throw e;const c=await KV.get('d:'+path);enqueue(path,col,'set',data,pend.has(path)?undefined:(c?JSON.stringify(c.v):undefined))}poke(path,ok)};
     return{id,path,get,set,update:async patch=>{const x=await get();if(!x.exists)throw Object.assign(new Error('missing'),{code:'invalid_argument'});await set({...x.data(),...patch})},
-      delete:async()=>{await ready;try{await rq('?path=eq.'+enc(path),{method:'DELETE',headers:{Prefer:'return=minimal'}});KV.set('d:'+path,{v:null});if(pend.delete(path)){persist();qn()}}catch(e){if(!isNet(e))throw e;const c=await KV.get('d:'+path);enqueue(path,col,'delete',null,pend.has(path)?undefined:(c?JSON.stringify(c.v):undefined))}poke(path)},
+      delete:async()=>{await ready;let ok=false;try{await rq('?path=eq.'+enc(path),{method:'DELETE',headers:{Prefer:'return=minimal'}});ok=true;KV.set('d:'+path,{v:null});memPut(path,null);if(pend.delete(path)){persist();qn()}}catch(e){if(!isNet(e))throw e;const c=await KV.get('d:'+path);enqueue(path,col,'delete',null,pend.has(path)?undefined:(c?JSON.stringify(c.v):undefined))}poke(path,ok)},
       onSnapshot:(next,err)=>watcher({path},get,v=>JSON.stringify(v.data()??null),next,err),collection:c=>colRef(path+'/'+c)}}
   function colRef(col,q){q=q||{w:[],o:null,l:0};
     const apply=({rows,cached})=>{let L=rows.map(r=>({id:r.path.slice(r.path.lastIndexOf('/')+1),data:r.data}));
       for(const [f,op,v] of q.w)L=L.filter(x=>{const a=x.data[f];return op==='=='?a===v:op==='!='?a!==v:op==='<'?a<v:op==='<='?a<=v:op==='>'?a>v:op==='>='?a>=v:true});
       if(q.o){const [f,d]=q.o;L.sort((a,b)=>(a.data[f]>b.data[f]?1:a.data[f]<b.data[f]?-1:0)*(d==='desc'?-1:1))}
       if(q.l)L=L.slice(0,q.l);const docs=L.map(x=>snapDoc(x.id,x,cached));return{docs,size:docs.length,empty:!docs.length,metadata:meta(cached)}};
-    const get=async()=>apply(await fetchAll(col));
+    const get=async loc=>apply(await fetchAll(col,loc===true));
     return{path:col,where:(f,op,v)=>colRef(col,{...q,w:[...q.w,[f,op,v]]}),orderBy:(f,d)=>colRef(col,{...q,o:[f,d]}),limit:n=>colRef(col,{...q,l:n}),get,
       doc:id=>docRef(col+'/'+(id||newId())),add:async data=>{const r=docRef(col+'/'+newId());await r.set(data);return r},
       onSnapshot:(next,err)=>watcher({col},get,v=>JSON.stringify(v.docs.map(d=>[d.id,d.data()])),next,err)}}
@@ -983,7 +988,7 @@ function stmtPDF(cv){ // A4 pages
   obj(1,()=>push('<</Type/Catalog/Pages 2 0 R>>'));
   obj(2,()=>push('<</Type/Pages/Count '+N+'/Kids['+cuts.map((_,i)=>(3+i*3)+' 0 R').join(' ')+']>>'));
   PG.forEach((pc,i)=>{const h=pc.height;
-    const bin=atob(pc.toDataURL('image/jpeg',0.96).split(',')[1]),jpg=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)jpg[k]=bin.charCodeAt(k);
+    const bin=atob(pc.toDataURL('image/jpeg',0.88).split(',')[1]),jpg=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)jpg[k]=bin.charCodeAt(k);
     const p=3+i*3,hh=h*PW/W,cs='q '+PW+' 0 0 '+hh.toFixed(2)+' 0 '+(PT-hh).toFixed(2)+' cm /Im0 Do Q';
     obj(p,()=>push('<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+PW+' '+PT+']/Resources<</XObject<</Im0 '+(p+2)+' 0 R>>>>/Contents '+(p+1)+' 0 R>>'));
     obj(p+1,()=>push('<</Length '+cs.length+'>>\nstream\n'+cs+'\nendstream'));
@@ -1057,7 +1062,10 @@ const f1=n=>(Math.round(n*10)/10).toLocaleString('en-US',{maximumFractionDigits:
 /* one global invoice sequence for ALL customers (walk-in included) + numbers reserved by drafts in the order book */
 const numOf=v=>{v=String(v==null?'':v).trim();return /^\d+$/.test(v)?+v:0};
 function localMax(){let m=S.gmax||0;for(const v of S.rep.inv||[])m=Math.max(m,numOf(v.no));for(const o of S.orders||[])m=Math.max(m,numOf(o.no),numOf(o.invNo));for(const t of S.ledger||[])if(t.k==='inv'&&t.inv)m=Math.max(m,numOf(t.ref));return m}
-async function allInvs(){const sn=await S.db.collection('invoices').get();return sn.docs.map(d=>({id:d.id,no:String((d.data()||{}).no||'').trim()}))}
+async function allInvs(){
+  /* سرعة: بيسأل السيرفر عن أرقام الفواتير بس (بدل ما ينزّل كل الفواتير كاملة). بلا نت أو بتعديلات لسا ما انرفعت: الطريقة القديمة */
+  if(EXT&&S.db&&S.db.table&&!(S.db.pending&&S.db.pending())){try{const out=[];for(let off=0;;off+=1000){const a=await S.db.table('acc_docs','?col=eq.invoices&select=path,no:data->>no&order=path&limit=1000&offset='+off)||[];for(const r of a)out.push({id:r.path.slice(r.path.lastIndexOf('/')+1),no:String(r.no==null?'':r.no).trim()});if(a.length<1000)break}return out}catch(e){}}
+  const sn=await S.db.collection('invoices').get();return sn.docs.map(d=>({id:d.id,no:String((d.data()||{}).no||'').trim()}))}
 async function gMax(){let m=0;try{for(const v of await allInvs())m=Math.max(m,numOf(v.no));S.gmax=Math.max(S.gmax||0,m)}catch(e){}const r=await ordFresh();if(r)for(const o of r)m=Math.max(m,numOf(o.no),numOf(o.invNo));return Math.max(m,localMax())}
 function nextNo(){return String(localMax()+1)}
 /* invoices saved without internet: after reconnecting, give a new number to any whose number was also used by another device */
@@ -1305,11 +1313,13 @@ async function saveInvoice(){
   const noStk=!stkOn(d.date||today());
   const ref=d.id?S.db.doc('invoices/'+d.id):d.nid?S.db.doc('invoices/'+d.nid):S.db.collection('invoices').doc(),id=ref.id,no=String(d.no).trim();
   /* duplicate protection */
+  /* سرعة: الكشف وأرقام الفواتير والمسودات بينطلبوا سوا بنفس اللحظة */
+  const pNo=!d.id&&no?Promise.all([allInvs(),ordFresh()]).catch(()=>null):null;
   {let L=S.ledger;try{const f=await freshDoc('ledgers/'+c.id);if(f.ok&&f.v)L=f.v.tx||[]}catch(e){}
    const inv=L.filter(t=>t.k==='inv'&&t.inv&&t.inv!==id);
    if(no&&!c.walkin&&inv.some(t=>String(t.ref||'').trim()===no)){const nums=inv.map(t=>+t.ref).filter(x=>x>0),nn=String(Math.max(0,...nums)+1);d.no=nn;const e=$('#in-no');if(e)e.value=nn;S.simOK=null;
      setTimeout(()=>toast('رقم الفاتورة '+no+' كان مستخدم لهالزبون، فانحفظت برقم '+nn),300);return saveInvoice()}
-   if(!d.id&&no){try{const all=await allInvs(),rem=await ordFresh()||S.orders||[];
+   if(!d.id&&no){try{const pr=await pNo;if(!pr)throw 0;const all=pr[0],rem=pr[1]||S.orders||[];
      const taken=all.some(v=>v.id!==id&&v.no===no)||rem.some(o=>o.id!==d.fromOrd&&!o.invNo&&o.st!=='d'&&String(o.no||'').trim()===no);
      if(taken){let m=0;for(const v of all)m=Math.max(m,numOf(v.no));for(const o of rem)m=Math.max(m,numOf(o.no),numOf(o.invNo));S.gmax=Math.max(S.gmax||0,m);const nn=String(Math.max(m,localMax())+1);d.no=nn;const e=$('#in-no');if(e)e.value=nn;S.simOK=null;
        setTimeout(()=>toast('رقم الفاتورة '+no+' مستخدم بفاتورة أو مسودة تانية، فانحفظت برقم '+nn),300);return saveInvoice()}}catch(e){}}
@@ -1325,22 +1335,24 @@ async function saveInvoice(){
   if(PAID.includes(d.pay))lines.push({id:newId(),k:'pay',a:total,d:d.date||today(),ref:no,n:d.pay,inv:id,...(d.pay==='نقدي'&&!d.lnk?{cash:d.date||today()}:{}),...(d.pay==='شام كاش'?{via:'sham'}:{})});
   const at=S.ledger.findIndex(t=>t.inv===id),rest=S.ledger.filter(t=>t.inv!==id);
   if(at<0)rest.push(...lines);else rest.splice(Math.min(at,rest.length),0,...lines);
-  await saveLedger(rest);
+  /* سرعة: الكشف والصندوق والمخزون والمواد بينحفظوا كلهن بنفس اللحظة بدل وحدة ورا التانية (كل وحدة بملف مستقل) */
+  const jobs=[];S.invStats=null;markDirty();
+  jobs.push((async()=>{await saveLedger(rest);
   if(d.fromOrd&&(S.ledger||[]).some(t=>t.inv===id&&t.k==='inv')){let ok=false;for(let k=0;k<3&&!ok;k++){try{ok=await ordPatch(d.fromOrd,{invNo:no,invId:id,st:'d',doneAt:today()});if(!ok)break}catch(e){await new Promise(r=>setTimeout(r,1500))}}
-    if(!ok)setTimeout(()=>toast('انحفظت الفاتورة، بس ما قدرت أنقل المسودة لـ«المسلّمة». افتحها وكبس «تم التسليم».'),2500)}
-  try{const sh=(d.shipper||'').trim();if(sh&&d.dest!==MYCITY&&!shipList().includes(sh)){const st={...S.settings,ships:[...(S.settings.ships||[]),sh]};await S.db.doc('settings/main').set(setGuard(st));S.settings=st}}catch(e){}
-  for(const o of oldCash)await cashRemove(o.cash,e=>e.ltx===o.id);
+    if(!ok)setTimeout(()=>toast('انحفظت الفاتورة، بس ما قدرت أنقل المسودة لـ«المسلّمة». افتحها وكبس «تم التسليم».'),2500)}})());
+  jobs.push((async()=>{try{const sh=(d.shipper||'').trim();if(sh&&d.dest!==MYCITY&&!shipList().includes(sh)){const st={...S.settings,ships:[...(S.settings.ships||[]),sh]};await S.db.doc('settings/main').set(setGuard(st));S.settings=st}}catch(e){}})());
+  jobs.push((async()=>{for(const o of oldCash)await cashRemove(o.cash,e=>e.ltx===o.id);
   if(d.lnk){if(!await ncLink(d.lnk,{cid:c.id,cname:nmShown,ltx:lines[1].id,invoice:id,no}))toast('⚠️ انحفظت الفاتورة بس ما لقيت حركة الصندوق لربطها');else if(!(S.curInv&&S.curInv.id===id))audit('inv-add','ربط مبيع نقدي بفاتورة '+no,{n:d.lnk.n,day:d.lnk.day})}
-  else if(d.pay==='نقدي')await cashAdd(lines[1].cash,CP.list.map(e=>({id:newId(),t:new Date().toISOString(),dir:'in',cur:e.cur,a:e.a,n:'فاتورة نقدية '+no+' · '+nmShown+(e.cur==='syp'?' (على سعر '+CP.rate.toLocaleString('en-US')+')':''),cid:c.id,cname:nmShown,ltx:lines[1].id,usd:e.usd,invoice:id})));
+  else if(d.pay==='نقدي')await cashAdd(lines[1].cash,CP.list.map(e=>({id:newId(),t:new Date().toISOString(),dir:'in',cur:e.cur,a:e.a,n:'فاتورة نقدية '+no+' · '+nmShown+(e.cur==='syp'?' (على سعر '+CP.rate.toLocaleString('en-US')+')':''),cid:c.id,cname:nmShown,ltx:lines[1].id,usd:e.usd,invoice:id})));})());
   {normOld(d);const nm=noStk?{}:whMap(items,d.wh||'main'),om=d.old||{},st={...S.stock};let chg=false;const tr=k=>S.products[k]||st[k];
    for(const w in om)for(const k in om[w]||{})if(om[w][k]&&tr(k)){addW(st,k,w,om[w][k]);chg=true}
    for(const w in nm)for(const k in nm[w])if(nm[w][k]&&tr(k)){addW(st,k,w,-nm[w][k]);chg=true}
-   if(chg)await saveStock(st);d.old=nm;d.oldWh=d.wh||'main'}
-  S.invStats=null;markDirty();
+   if(chg)jobs.push(saveStock(st).then(()=>{d.old=nm;d.oldWh=d.wh||'main'}));else{d.old=nm;d.oldWh=d.wh||'main'}}
   let ch=false;const P={...S.products};for(const it of items)if(it.code&&!it.set){const p={name:it.name,pack:it.pack,unit:it.unit,price:it.price};if(!P[it.code]){P[it.code]=p;ch=true}}
-  if(ch){try{await saveProducts(P)}catch(e){S.products=P}}
+  if(ch)jobs.push(saveProducts(P).catch(()=>{S.products=P}));
   const wasSham=S.curInv&&S.curInv.id===id&&S.curInv.pay==='شام كاش';
-  if(d.pay==='شام كاش'){try{if(wasSham)await maccVoidLink('inv:'+id,'تعديل الفاتورة');await maccAdd({acc:'sham',date:d.date||today(),dir:'in',cur:'usd',a:total,n:'فاتورة '+no+' · '+nmShown,link:'inv:'+id})}catch(e){}}else if(wasSham){try{await maccVoidLink('inv:'+id,'تغيّرت طريقة الدفع')}catch(e){}}
+  jobs.push((async()=>{if(d.pay==='شام كاش'){try{if(wasSham)await maccVoidLink('inv:'+id,'تعديل الفاتورة');await maccAdd({acc:'sham',date:d.date||today(),dir:'in',cur:'usd',a:total,n:'فاتورة '+no+' · '+nmShown,link:'inv:'+id})}catch(e){}}else if(wasSham){try{await maccVoidLink('inv:'+id,'تغيّرت طريقة الدفع')}catch(e){}}})());
+  {const rs=await Promise.allSettled(jobs),bad=rs.find(r=>r.status==='rejected');if(bad)throw bad.reason}
   if(d.seller)LS.set('thiqa-seller',d.seller);
   if(d.pfix)await fixInvDone(d.pfix,id);audit(S.curInv&&S.curInv.id===id?'inv-edit':'inv-add',(S.curInv&&S.curInv.id===id?'تعديل':'فاتورة')+' رقم '+no,{no,c:nmShown,total,pay:d.pay});S.limOK=null;
   wipClear(d);S.draft=null;S.lpx=null;if(S.batch){S.batchOk={id,no,total};return}if(d.qs){closeSheet();S.ntL=null;show('sales');toast(d.pay==='نثريات'?'✓ انسجّلت نثريات على «'+nmShown+'» '+money(total)+' · بتلاقيها بلائحة «نثريات ما انسدّت»':'✓ انباعت ونزلت من المخزون ودخلت الصندوق · فاتورة '+no+' · '+(d.cashCur==='syp'&&nv(d.cashSyp)>0?nv(d.cashSyp).toLocaleString('en-US')+' ل.س':d.cashCur==='mix'?money(nv(d.cashUsd))+(nv(d.cashSyp)>0?' + '+nv(d.cashSyp).toLocaleString('en-US')+' ل.س':''):money(total)));return}toast(wasOff?'حُفظت الفاتورة على جهازك (بدون نت). إذا طلع رقمها '+no+' مكرر مع جهاز تاني، البرنامج بيعطيها رقم جديد لحاله لما يرجع النت':(noStk?'حُفظت الفاتورة. تاريخها قبل بداية الجرد فما نزلت من المخزون':d.lnk?'حُفظت الفاتورة وانربطت بحركة الصندوق ونزلت من المخزون':'حُفظت الفاتورة: أُضيفت إلى الذمة ونزلت من المخزون'));invView(id);
@@ -3538,9 +3550,9 @@ function bookImages(X,u8,si,items){const out={};try{
 function thumbOf(bytes,mime){return new Promise(res=>{const u=URL.createObjectURL(new Blob([bytes],{type:mime})),im=new Image();
   im.onload=()=>{const sc=Math.min(1,128/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*sc));c.height=Math.max(1,Math.round(im.naturalHeight*sc));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.72))};
   im.onerror=()=>{URL.revokeObjectURL(u);res(null)};im.src=u})}
-function loadXLSX(){if(window.XLSX)return Promise.resolve();if(!S.xp)S.xp=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>res();sc.onerror=()=>{S.xp=null;rej(new Error('lib'))};document.head.appendChild(sc)});return S.xp}
+function loadXLSX(){if(window.XLSX)return Promise.resolve();if(!S.xp)S.xp=new Promise((res,rej)=>{/* سرعة: المكتبة محفوظة جوّا البرنامج، وإذا ما لقاها بيجيبها من النت متل قبل */const add=(u,bad)=>{const sc=document.createElement('script');sc.src=u;sc.onload=()=>res();sc.onerror=bad;document.head.appendChild(sc)};add('lib/xlsx.full.min.js',()=>add('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',()=>{S.xp=null;rej(new Error('lib'))}))});return S.xp}
 /* ===== professional Excel (ExcelJS): navy banner + logo, real Tables with filters, frozen header, number formats, totals (SUBTOTAL), data bars, RTL, photos in cells via IMAGE() ===== */
-function loadExcelJS(){if(window.ExcelJS)return Promise.resolve();if(!S.ejp)S.ejp=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';sc.onload=()=>res();sc.onerror=()=>{S.ejp=null;rej(new Error('lib'))};document.head.appendChild(sc)});return S.ejp}
+function loadExcelJS(){if(window.ExcelJS)return Promise.resolve();if(!S.ejp)S.ejp=new Promise((res,rej)=>{/* سرعة: المكتبة محفوظة جوّا البرنامج، وإذا ما لقاها بيجيبها من النت متل قبل */const add=(u,bad)=>{const sc=document.createElement('script');sc.src=u;sc.onload=()=>res();sc.onerror=bad;document.head.appendChild(sc)};add('lib/exceljs.min.js',()=>add('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js',()=>{S.ejp=null;rej(new Error('lib'))}))});return S.ejp}
 const XNAVY='FF13265C',XMIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',XFMT={usd:'"$"#,##0.00;[Red]-"$"#,##0.00;"–"',cny:'"¥"#,##0.00;[Red]-"¥"#,##0.00;"–"',qty:'#,##0;[Red]-#,##0;"–"',dec:'General;[Red]-General;"–"',syp:'#,##0" ل.س";[Red]-#,##0" ل.س";"–"',int:'0',pct:'0"%"',p100:'0.0%',date:'dd/mm/yyyy'};
 const xCol=n=>{let s='';n++;while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-m-1)/26)}return s};
 const xDate=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v==null?'':v).slice(0,10));return m&&String(v).length<=10?new Date(Date.UTC(+m[1],+m[2]-1,+m[3])):v};
@@ -3587,7 +3599,7 @@ async function proBook(sheets){await loadExcelJS();const E=window.ExcelJS,wb=new
   const b64=sheets.some(s=>s.title)?await xLogo():null,logo=b64?wb.addImage({base64:b64,extension:'png'}):null;sheets.forEach((s,i)=>proSheet(wb,s,i,logo));
   let buf=await wb.xlsx.writeBuffer();if(wb._pics&&wb._pics.length)buf=await xEmbedPics(buf,wb);
   return new Blob([buf],{type:XMIME})}
-function loadJSZip(){if(window.JSZip)return Promise.resolve();if(!S.jzp)S.jzp=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=()=>res();sc.onerror=()=>{S.jzp=null;rej(new Error('lib'))};document.head.appendChild(sc)});return S.jzp}
+function loadJSZip(){if(window.JSZip)return Promise.resolve();if(!S.jzp)S.jzp=new Promise((res,rej)=>{/* سرعة: المكتبة محفوظة جوّا البرنامج، وإذا ما لقاها بيجيبها من النت متل قبل */const add=(u,bad)=>{const sc=document.createElement('script');sc.src=u;sc.onload=()=>res();sc.onerror=bad;document.head.appendChild(sc)};add('lib/jszip.min.js',()=>add('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>{S.jzp=null;rej(new Error('lib'))}))});return S.jzp}
 /* product photos as real in-cell pictures (stored inside the file: no internet, never blocked) */
 async function xPics(codes,msg){const out={},q=codes.filter(k=>prodImg(k)||S.img[k]);let n=0;
   const run=async()=>{while(q.length){const k=q.shift();try{let im=await loadPic(k,15000);if(!im||!im.naturalWidth)im=await loadPic(k,15000);if(im&&im.naturalWidth){const s=Math.min(1,320/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));if(b)out[k]=new Uint8Array(await b.arrayBuffer())}}catch(e){}n++;if(msg&&n%10===0)msg('جارٍ تجهيز الصور… '+n)}};
@@ -3786,8 +3798,10 @@ async function doCustImport(){const R=S.imp;if(!R||!R.cust)return;const msg=t=>{
 /* ---------- writes ---------- */
 async function guard(fn){if(S.busy||!S.db)return;S.busy=true;try{await fn()}catch(e){fail(e)}finally{S.busy=false}}
 async function saveLedger(tx){
-  const id=S.cid,f=await freshDoc('ledgers/'+id);if(f.ok)tx=mergeById(S.ledger||[],tx,f.v?(f.v.tx||[]):[]);const C=custCache(tx);
-  await S.db.doc('ledgers/'+id).set({tx});await S.db.doc('customers/'+id).update(C);S.ledger=tx;{const cc=S.customers.find(x=>x.id===id);if(cc)Object.assign(cc,C)}}
+  /* سرعة: قراءة الكشف وبطاقة الزبون سوا، وكتابتهن سوا */
+  const id=S.cid,cr=S.db.doc('customers/'+id),[f,cs]=await Promise.all([freshDoc('ledgers/'+id),cr.get().then(x=>({x}),e=>({e}))]);if(f.ok)tx=mergeById(S.ledger||[],tx,f.v?(f.v.tx||[]):[]);const C=custCache(tx);
+  const wl=S.db.doc('ledgers/'+id).set({tx}),wc=cs.e?Promise.reject(cs.e):!cs.x.exists?Promise.reject(Object.assign(new Error('missing'),{code:'invalid_argument'})):cr.set({...cs.x.data(),...C});
+  {const rs=await Promise.allSettled([wl,wc]),bad=rs.find(r=>r.status==='rejected');if(bad)throw bad.reason}S.ledger=tx;{const cc=S.customers.find(x=>x.id===id);if(cc)Object.assign(cc,C)}}
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
@@ -5561,7 +5575,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261212-2330';
+const BUILD='20261213-0215';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
