@@ -860,8 +860,10 @@ function renderSettings(){
 }
 
 /* ---------- sheets ---------- */
-function openSheet(html){$('#sheet').innerHTML=html;$('#sheet').classList.toggle('tfull',html.indexOf('id="trip"')>=0);if(html.indexOf('id="trip"')<0){tripProdClose();const gv=document.getElementById('tripgrp');if(gv)gv.remove()}$('#scrim').hidden=false;const f=$('#sheet input,#sheet select');if(f)f.focus()}
-function closeSheet(){{const gv=document.getElementById('tripgrp');if(gv)gv.remove()}$('#scrim').hidden=true;$('#sheet').innerHTML='';S.draft=null;S.count=null;S.imp=null}
+function openSheet(html){S.shcBack=false;$('#sheet').innerHTML=html;$('#sheet').classList.toggle('tfull',html.indexOf('id="trip"')>=0);if(html.indexOf('id="trip"')<0){tripProdClose();const gv=document.getElementById('tripgrp');if(gv)gv.remove()}$('#scrim').hidden=false;const f=$('#sheet input,#sheet select');if(f)f.focus()}
+function closeSheet(){{const gv=document.getElementById('tripgrp');if(gv)gv.remove()}$('#scrim').hidden=true;$('#sheet').innerHTML='';S.draft=null;S.count=null;S.imp=null;
+  /* came from «إرسال للزبون» to edit an item → go back there with the same items */
+  if(S.shcBack){S.shcBack=false;if(S.shc)setTimeout(()=>{shcPaint();$('#sheet').scrollTop=S.shcSt||0},0)}}
 const canPick=()=>!!window.Android||!!(navigator.contacts&&navigator.contacts.select);
 function fillContact(name,tel){const ph=$('#c-phone'),nm=$('#c-name');if(!ph)return;let t=String(tel||'').replace(/[\s\-().]/g,'');if(t.startsWith('+'))t='00'+t.slice(1);if(t)ph.value=t;if(nm&&!nm.value.trim()&&name)nm.value=name;toast(t?'أُضيف الرقم من جهات الاتصال':'جهة الاتصال بلا رقم')}
 function pickContact(){if(window.Android){if(typeof window.Android.pickContact!=='function'){toast('حدّث التطبيق إلى الإصدار 1.5 ليعمل اختيار جهات الاتصال');return}window.__contact=fillContact;window.Android.pickContact();return}
@@ -1740,7 +1742,10 @@ const shcPx=p=>effP(p,'price')||effP(p,'pt')||effP(p,'p2')||0;
 function shcSheet(codes){codes=[...new Set(codes||[])].filter(k=>S.products[k]);if(!codes.length){toast('حدّد مواد أول');return}
   const P0=S.shc||{};const O=S.shc={codes,mode:P0.mode||'card',cur:P0.cur||'usd',tier:P0.tier||'price',tpl:P0.tpl||'classic',px:P0.px||'on'};shcPaint()}
 function shcPaint(){const O=S.shc;if(!O)return;const codes=O.codes,sg=(k,v,l)=>`<button type="button" data-act="f-shc" data-k="${k}" data-v="${v}" aria-pressed="${O[k]===v}">${l}</button>`;
-  const noP=codes.filter(k=>!(effP(S.products[k],O.tier)||shcPx(S.products[k]))).length,noI=codes.filter(k=>!prodImg(k)).length,noK=codes.filter(k=>!(nv(S.products[k].pack)>0)).length;
+  const LP=codes.filter(k=>!(effP(S.products[k],O.tier)||shcPx(S.products[k]))),LI=codes.filter(k=>!prodImg(k)),LK=codes.filter(k=>!(nv(S.products[k].pack)>0)),noP=LP.length,noI=LI.length,noK=LK.length;
+  /* each warning line opens the list of those items; tap one → edit it, then come back here (Sam 2026-12-12) */
+  const FL={p:LP,i:LI,k:LK},fo=FL[O.flt]&&FL[O.flt].length?O.flt:null,fb=(f,t)=>`<button type="button" data-act="f-shc-flt" data-f="${f}" aria-expanded="${fo===f}" style="all:unset;cursor:pointer;display:block;text-decoration:underline;text-underline-offset:3px">${t} ${fo===f?'▴':'▾'}</button>`,
+    fl=fo?`<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${FL[fo].map(k=>{const p=S.products[k],t=thumbImg(k);return `<button class="row" type="button" data-act="f-shc-ed" data-code="${esc(k)}">${t?`<img src="${t}" alt="" width="40" height="40" loading="lazy" style="border-radius:8px;object-fit:contain;background:#fff;flex:none">`:''}<span class="who"><b>${esc(p.name)}</b><small><span class="num">${esc(k)}</span></small></span><span class="small" style="flex:none">✎ تعديل</span></button>`}).join('')}</div>`:'';
   openSheet(`<h2>📤 إرسال للزبون</h2>
    <div style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px">${codes.slice(0,30).map(k=>{const t=thumbImg(k);return t?`<img src="${t}" alt="" width="52" height="52" title="${esc(S.products[k].name)}" style="flex:none;border-radius:8px;object-fit:contain;background:#fff;border:1px solid var(--line)">`:`<span title="${esc(S.products[k].name)}" style="flex:none;width:52px;height:52px;border-radius:8px;background:var(--sunk);display:flex;align-items:center;justify-content:center;font-size:11px" class="num">${esc(k)}</span>`}).join('')}${codes.length>30?`<span class="small muted" style="align-self:center;flex:none">+${codes.length-30}</span>`:''}</div>
    <span class="small muted"><b class="num">${codes.length}</b> مادة محددة</span>
@@ -1748,7 +1753,7 @@ function shcPaint(){const O=S.shc;if(!O)return;const codes=O.codes,sg=(k,v,l)=>`
    ${O.mode==='card'?`<div class="field"><label>شكل الكرت</label><div class="seg">${SHC_TPL.map(t=>sg('tpl',t[0],t[1])).join('')}</div><span class="small muted">${{classic:'الكرت الأصلي: اسم الشركة والواتس فوق. بيليق بكل الصور، حتى صور المحل.',orange:'للتجار عالواتس، مع السعر.',navy:'فخم، للأطقم والأصناف الغالية.',white:'للنشر عالنت والإنستا. بدون سعر، وفيه «جملة فقط».',story:'صورة طويلة لستوري الإنستا والواتس.'}[O.tpl]||''}</span><div class="seg">${sg('px','on','💲 مع السعر')}${sg('px','off','🚫 بدون سعر')}</div></div>`:''}
    <div class="field"><label>العملة</label><div class="seg">${sg('cur','usd','دولار $')}${sg('cur','syp','ليرة سورية')}</div>${O.cur==='syp'?`<span class="small muted">${nlr(curRate())>0?'كل سعر = الدولار × سعر الصرف '+nlr(curRate()).toLocaleString('en-US')+' (ليرة جديدة)':'⚠️ ما في سعر صرف مسجّل'}</span>`:''}</div>
    <div class="field"><label>السعر اللي بيطلع</label><div class="seg">${sg('tier','price','نصف جملة')}${sg('tier','pt','مفرق')}</div></div>
-   ${noP||noI||noK?`<div class="note small">${noP?`⚠️ ${noP} مادة بدون سعر (بيطلع مكانه «—»).<br>`:''}${noI?`📷 ${noI} مادة بدون صورة.<br>`:''}${noK?`📦 ${noK} مادة بدون تعبئة.`:''}</div>`:''}
+   ${noP||noI||noK?`<div class="note small">${noP?fb('p',`⚠️ ${noP} مادة بدون سعر (بيطلع مكانه «—»).`):''}${noI?fb('i',`📷 ${noI} مادة بدون صورة.`):''}${noK?fb('k',`📦 ${noK} مادة بدون تعبئة.`):''}${fl}</div>`:''}
    <button class="btn primary" type="button" data-act="f-shc-go">${O.mode==='card'?'🖼 تجهيز الصور':'📄 تجهيز الصفحة'}</button><div id="bltbox"></div>
    <button class="btn" type="button" data-act="close">إغلاق</button>`)}
 /* one card image per item, 5 looks (Sam's pick 2026-12-08): classic (the original card, default) · orange (WhatsApp, default) · navy (luxury) · white (online posts, price off by default) · story (1080×1920) */
@@ -4972,6 +4977,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]
   if(a==='f-blt-open'){bulletinSheet();return}
   if(a==='f-shc-sel'){shcSheet(S.sel?[...S.sel]:[]);return}
   if(a==='f-shc'){const O=S.shc;if(!O)return;if(D.k==='cur'&&D.v==='syp'&&!(nlr(curRate())>0)){toast('ما في سعر صرف مسجّل');return}O[D.k]=D.v;if(D.k==='tpl')O.px=D.v==='white'?'off':'on';const st=$('#sheet').scrollTop;shcPaint();$('#sheet').scrollTop=st;return}
+  if(a==='f-shc-flt'){const O=S.shc;if(!O)return;O.flt=O.flt===D.f?null:D.f;const st=$('#sheet').scrollTop;shcPaint();$('#sheet').scrollTop=st;return}
+  if(a==='f-shc-ed'){if(!S.shc||!S.products[D.code])return;S.shcSt=$('#sheet').scrollTop;prodForm(D.code);S.shcBack=true;return}
   if(a==='f-shc-go'){b.disabled=true;shcGo().finally(()=>{b.disabled=false});return}
   if(a==='f-blt'){const B=S.blt;if(!B)return;const m=$('#bl-m'),ph=$('#bl-ph'),ad=$('#bl-ad');if(m)B.margin=nv(m.value);if(ph)B.phone=ph.value;if(ad)B.addr=ad.value;B[D.k]=D.v==='true'?true:D.v==='false'?false:D.v;if(D.k==='kind')B.hideOut=D.v==='cust';bulletinSheet();return}
   if(a==='f-blt-go'){b.disabled=true;bulletinGo().finally(()=>{b.disabled=false});return}
@@ -5554,7 +5561,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261212-2300';
+const BUILD='20261212-2330';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
