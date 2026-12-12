@@ -167,7 +167,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset
   <ul class="cal" id="cal"></ul>
  </section>
 
- <section class="card" aria-labelledby="ah">
+ <section class="card" id="apCard" aria-labelledby="ah">
   <h2 id="ah">بدو موافقتك <span class="meta" id="apn"></span></h2>
   <div id="aps"></div>
  </section>
@@ -295,7 +295,7 @@ function render(){
  $('cal').innerHTML=arr(r.calendar).map(c=>`<li><time>${esc(c.time)}</time><span>${esc(c.title)}</span></li>`).join('');
  const A=r.agents||{},list=[];
  TEAM.forEach(m=>arr(A[m.k]&&A[m.k].approve).forEach((a,idx)=>list.push({m,a,idx})));
- $('apn').textContent=list.length?'('+list.length+')':'';
+ $('apn').textContent=list.length?'('+list.length+')':'';{const c=$('apCard');if(c)c.hidden=!list.length}
  $('aps').innerHTML=list.length?list.map(({m,a,idx},i)=>{const w=waNum(a.phone),ty=kind(a),act=ACTS.find(x=>x.agent===m.k&&+x.idx===idx);
   const lab={whatsapp:'رسالة واتساب',calendar:'موعد بالكالندر',post:'بوست',ad:'إعلان (تجهيز بس)',task:'مهمة إلك'}[ty];
   let st='';if(act){st=act.decision==='rejected'?'<span class="badge no">رفضت</span>':act.status==='pending'?'<span class="badge wait">وافقت · عم يتنفّذ…</span>':act.status==='failed'?'<span class="badge no">ما زبط</span>':'<span class="badge ok">وافقت ✓</span>';if(act.result)st+=`<div class="res">${linkify(act.result)}</div>`}
@@ -322,7 +322,7 @@ function renderEmp(){
  if(m.f){let n=0;TEAM.forEach(t=>n+=arr(A[t.k]&&A[t.k].approve).length);
   $('emp').innerHTML=head+`<p class="sum" style="margin:0 0 8px">هاد مكتبك. الفريق بيشتغل، والقرار إلك.</p><p class="meta">${REP?(n?`عندك ${n} شي بدهن قرارك، تحت «بدو موافقتك».`:'ما في شي بدو قرارك هلق.'):'بس يصير أول اجتماع بتطلع قراراتك هون.'}</p>${REP&&REP.data.summary?`<div class="say">«${esc(REP.data.summary)}» <span class="meta">— مازن</span></div>`:''}`;return}
  const col=(h,v)=>`<div class="col"><h3>${h}</h3>${arr(v).length?'<ul>'+arr(v).map(x=>`<li>${esc(typeof x==='string'?x:x.title||JSON.stringify(x))}</li>`).join('')+'</ul>':'<p class="empty">ما في</p>'}</div>`;
- $('emp').innerHTML=head+(REP&&A[SEL]?`${a.say?`<div class="say">«${esc(a.say)}»</div>`:''}<div class="cols">${col('شو عملت مبارح',a.done)}${col('شو لازم ينعمل اليوم',a.today)}${col('المشاكل',a.issues)}</div>${a.plan?`<h3 style="font-size:15px;margin:14px 0 6px;color:var(--mut)">خطة الأسبوع</h3><pre style="white-space:pre-wrap;font:15px/1.6 Cairo,sans-serif;margin:0">${esc(a.plan)}</pre>`:''}`:'<p class="empty">بيطلع شغله هون من أول اجتماع للفريق الجديد.</p>');
+ $('emp').innerHTML=head+(REP&&A[SEL]?`${a.say?`<div class="say">«${esc(a.say)}»</div>`:''}<div class="cols">${arr(a.done).length?col('شو عملت مبارح',a.done):''}${col('شو لازم ينعمل اليوم',a.today)}${arr(a.issues).length?col('المشاكل',a.issues):''}</div>${a.plan?`<h3 style="font-size:15px;margin:14px 0 6px;color:var(--mut)">خطة الأسبوع</h3><pre style="white-space:pre-wrap;font:15px/1.6 Cairo,sans-serif;margin:0">${esc(a.plan)}</pre>`:''}`:'<p class="empty">بيطلع شغله هون من أول اجتماع للفريق الجديد.</p>');
 }
 async function copy(t,b){try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy')}catch(_){}x.remove()}const o=b.textContent;b.textContent='انتسخ ✓';setTimeout(()=>b.textContent=o,1500)}
 function ok(t){$('dot').classList.add('on');$('state').textContent=t}
