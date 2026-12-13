@@ -265,6 +265,13 @@ public class MainActivity extends Activity {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
         }
 
+        /* attendance without internet: time since the phone started (the user cannot change it, unlike the clock) + boot number, so a restart is detected */
+        @JavascriptInterface public String clock() {
+            int boot = -1;
+            try { if (Build.VERSION.SDK_INT >= 24) boot = android.provider.Settings.Global.getInt(getContentResolver(), android.provider.Settings.Global.BOOT_COUNT, -1); } catch (Exception e) { boot = -1; }
+            return android.os.SystemClock.elapsedRealtime() + "," + boot;
+        }
+
         /* is there any screen lock on the phone at all (pattern, PIN, password, fingerprint, face) */
         @JavascriptInterface public boolean devSecure() {
             try {
