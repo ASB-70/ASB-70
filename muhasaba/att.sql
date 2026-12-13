@@ -16,3 +16,7 @@ create policy acc_att_select on public.acc_att for select to authenticated
 -- (claim = وقت كتبه الموظف بإيدو بيستنى موافقة، off = وقت بصمة بلا نت من عدّاد الجوال، trust = العدّاد مزبوط فبينقبل لحالو)،
 -- acc_att_decide(email, day, kind, ok) لصاحب الشركة بس. acc_att_mark و acc_att_mark2 القدام مسكّرين (revoke).
 -- الحساب لازم يكون عليه roles/<email>.att = true (من البرنامج: الإعدادات ← المستخدمين).
+
+-- 2026-12-13 مساءً (بعد نسخة #66): الموقع صار إجباري. acc_att_mark4(kind, lat, lng, acc, claim, note, off, trust, mock):
+-- من دون lat/lng بيرفض ('no loc'). عمود mock = الجوال كشف برنامج موقع مزيّف (بيطلع للمدير 🚨). acc_att_mark3 بيتسكّر بعد الدمج.
+alter table public.acc_att add column if not exists mock boolean;

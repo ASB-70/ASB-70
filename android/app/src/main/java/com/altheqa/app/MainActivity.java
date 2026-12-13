@@ -265,6 +265,36 @@ public class MainActivity extends Activity {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
         }
 
+        /* attendance: is location switched on, open its settings, and was the last fix from a fake-location app */
+        @JavascriptInterface public boolean locOn() {
+            try {
+                android.location.LocationManager lm = (android.location.LocationManager) getSystemService(LOCATION_SERVICE);
+                if (Build.VERSION.SDK_INT >= 28) return lm.isLocationEnabled();
+                return lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) || lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER);
+            } catch (Exception e) { return true; }
+        }
+        @JavascriptInterface public void openLoc() {
+            runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)); } catch (Exception e) { } });
+        }
+        @JavascriptInterface public void openAppSet() {
+            runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { } });
+        }
+        @SuppressWarnings({"deprecation", "MissingPermission"})
+        @JavascriptInterface public String locMock() {
+            try {
+                if (!has(android.Manifest.permission.ACCESS_FINE_LOCATION) && !has(android.Manifest.permission.ACCESS_COARSE_LOCATION)) return "";
+                android.location.LocationManager lm = (android.location.LocationManager) getSystemService(LOCATION_SERVICE);
+                android.location.Location best = null;
+                for (String pr : lm.getProviders(true)) {
+                    android.location.Location l = lm.getLastKnownLocation(pr);
+                    if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
+                }
+                if (best == null || System.currentTimeMillis() - best.getTime() > 180000) return "";
+                boolean mock = Build.VERSION.SDK_INT >= 31 ? best.isMock() : best.isFromMockProvider();
+                return mock ? "1" : "0";
+            } catch (Exception e) { return ""; }
+        }
+
         /* attendance without internet: time since the phone started (the user cannot change it, unlike the clock) + boot number, so a restart is detected */
         @JavascriptInterface public String clock() {
             int boot = -1;

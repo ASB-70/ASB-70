@@ -413,12 +413,12 @@ function noLockRetry(){if(!S.noLock)return;if(bioKind()){S.noLock=false;sellBio(
 /* tell the owner (Settings ← users) whether this staff device is protected: on / none / old / web */
 async function presSec(v){if(!S.db||S.secSent===v)return;S.secSent=v;try{await S.db.table('rpc/acc_presence_sec','',{method:'POST',quiet:true,body:JSON.stringify({p_sec:v})})}catch(e){}}
 /* the Android app: version check, so old installs are asked to update */
-const APK_NEED=15;
+const APK_NEED=16;
 function apkVer(){const A=window.Android;if(!A)return -1;try{return typeof A.appVer==='function'?(+A.appVer()||0):0}catch(e){return 0}}
 function apkNew(){const A=window.Android;return !!(A&&typeof A.devSecure==='function')}
 function apkUpd(){const v=apkVer();if(v<0||v>=APK_NEED||S.updAsked)return;S.updAsked=true;
   const staff=isSeller()||isView(),u=$('#lockupd');if(staff&&!bioKind()&&u){/* old app and no fingerprint: nothing protects it, so the lock screen only offers the update */S.noLock=true;LK.open=false;$('#lock').hidden=false;$('#loginform').hidden=true;$('#lockform').hidden=true;$('#lockhelp').hidden=true;$('#lockbio').hidden=true;$('#lockchk').hidden=true;$('#lockmsg').textContent='📲 لازم تحدّث تطبيق المحاسبة لتقدر تفتحو. اكبس الزر تحت، وبعد ما يخلص التنزيل اكبس على إشارة «اكتمل التنزيل» واختار «تحديث».';u.hidden=false;return}
-  setTimeout(()=>{if(!$('#scrim').hidden)return;openSheet(`<h2>📲 في نسخة جديدة من تطبيق المحاسبة</h2><div class="note small" style="line-height:2">النسخة الجديدة فيها قفل أقوى للبرنامج (بصمة الإصبع أو الوجه أو قفل الجوال)، وبصمة الدوام صارت تشتغل حتى بلا نت. البيانات ما بتروح.<br><b>طريقة التحديث:</b><br>١. اكبس «تنزيل النسخة الجديدة» تحت.<br>٢. استنى لتطلع إشارة «اكتمل التنزيل» فوق بالشاشة واكبس عليها (أو افتح ملف <span dir="ltr">muhasaba.apk</span> من «التنزيلات»).<br>٣. اكبس «تحديث» أو «تثبيت». إذا سألك الجوال عن السماح بتثبيت التطبيقات، اكبس «الإعدادات» وفعّل السماح وارجع.<br>٤. افتح التطبيق من جديد، وخلص.</div><a class="btn primary" href="../apk/muhasaba.apk">📲 تنزيل النسخة الجديدة</a><button class="btn" type="button" data-act="close">بعدين</button>`)},2500)}
+  setTimeout(()=>{if(!$('#scrim').hidden)return;openSheet(`<h2>📲 في نسخة جديدة من تطبيق المحاسبة</h2><div class="note small" style="line-height:2">النسخة الجديدة فيها قفل أقوى للبرنامج (بصمة الإصبع أو الوجه أو قفل الجوال)، وبصمة الدوام صارت تشتغل حتى بلا نت، وفيها زر بيفتح الموقع. البيانات ما بتروح.<br><b>طريقة التحديث:</b><br>١. اكبس «تنزيل النسخة الجديدة» تحت.<br>٢. استنى لتطلع إشارة «اكتمل التنزيل» فوق بالشاشة واكبس عليها (أو افتح ملف <span dir="ltr">muhasaba.apk</span> من «التنزيلات»).<br>٣. اكبس «تحديث» أو «تثبيت». إذا سألك الجوال عن السماح بتثبيت التطبيقات، اكبس «الإعدادات» وفعّل السماح وارجع.<br>٤. افتح التطبيق من جديد، وخلص.</div><a class="btn primary" href="../apk/muhasaba.apk">📲 تنزيل النسخة الجديدة</a><button class="btn" type="button" data-act="close">بعدين</button>`)},2500)}
 function bioLock(){if(!BIO.on||!bioKind()||S.loginRes)return;S.noLock=false;S.bioWait=true;lockXtra();LK.open=false;$('#lock').hidden=false;$('#loginform').hidden=true;$('#lockform').hidden=true;$('#lockhelp').hidden=true;$('#lockerr').textContent='';$('#lockmsg').textContent='افتح بالبصمة';$('#lockbio').hidden=false;setTimeout(async()=>{await tryBio();if($('#lock').hidden)S.bioOk=true},350)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.noLock&&!$('#lockchk').hidden){noLockRetry();return}if(!document.hidden&&S.F&&(S.F.role==='sales'||S.F.role==='view')&&BIO.on&&LK.hid&&Date.now()-LK.hid>60000&&$('#lock').hidden){S.bioOk=false;bioLock()}});
 async function tryBio(){if(BIO.busy||!BIO.on||!bioKind()||$('#lock').hidden||S.loginRes)return;BIO.busy=true;let ok=false;try{ok=await bioAuth()}finally{BIO.busy=false}if(ok&&!$('#lock').hidden&&!S.loginRes){LK.tries=0;S.bioOk=true;S.bioWait=false;lockHide()}}
@@ -4980,14 +4980,14 @@ const isView=()=>S.F.role==='view';
 function viewLock(){const d=S.db;if(!d||d._vw)return;d._vw=1;let last=0,tap=0;document.addEventListener('pointerdown',()=>{tap=Date.now()},true);
   const rej=()=>{if(Date.now()-tap<4000&&Date.now()-last>3000){last=Date.now();toast('👁 هالحساب للمشاهدة فقط، ما بيقدر يعدّل شي')}return Promise.reject(Object.assign(new Error('view-only'),{code:'view'}))};
   const od=d.doc,oc=d.collection,ot=d.table;d.doc=p=>Object.assign({},od(p),{set:rej,update:rej,delete:rej});d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:rej,doc:p=>Object.assign({},r.doc?r.doc(p):od(c+'/'+p),{set:rej,update:rej,delete:rej})})};
-  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen|rpc\/acc_presence_ping|rpc\/acc_presence_sec|rpc\/acc_att_mark3|rpc\/acc_now)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
+  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen|rpc\/acc_presence_ping|rpc\/acc_presence_sec|rpc\/acc_att_mark4|rpc\/acc_now)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
   try{paintSync()}catch(e){}}
 /* «بيّاع» (e.g. محمد سيف الاسلام): writes only drafts, cash entries and payments waiting for the owner; everything else is refused here and by the database */
 function sellLock(){const d=S.db;if(!d||d._sl)return;d._sl=1;let last=0;const okP=p=>/^(pend|audit|customers|ledgers)\//.test(p)||p==='meta/orders';
   const rej=()=>{if(Date.now()-last>3000){last=Date.now();toast('🔒 ما عندك صلاحية لهالشي')}return Promise.reject(Object.assign(new Error('no-perm'),{code:'perm'}))};
   const od=d.doc,oc=d.collection,ot=d.table,wrap=(p,r)=>okP(p)?r:Object.assign({},r,{set:rej,update:rej,delete:rej});
   d.doc=p=>wrap(p,od(p));d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:okP(c+'/x')?r.add:rej,doc:p=>{const id=p||newId();return wrap(c+'/'+id,r.doc?r.doc(id):od(c+'/'+id))}})};
-  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen|rpc\/acc_presence_ping|rpc\/acc_presence_sec|rpc\/acc_att_mark3|rpc\/acc_now)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
+  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen|rpc\/acc_presence_ping|rpc\/acc_presence_sec|rpc\/acc_att_mark4|rpc\/acc_now)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
   /* the seller reads clean copies made by the database: customer names only (no balances), quantities only (no cost) */
   try{od('sx/customers').onSnapshot(s=>{const L=(s.exists&&s.data().list)||[];S.customers=L.map(c=>({...c,balance:0}));S.loaded=true;refresh()},()=>{})}catch(e){}
   try{od('sx/stock').onSnapshot(s=>{const v=s.exists?s.data():{};S.stock=v.items||{};if(v.wh&&v.wh.length)S.wh=v.wh;S.stockLoaded=true;if(S.view==='stock')refresh()},()=>{})}catch(e){}}
@@ -5767,11 +5767,25 @@ const atH12v=v=>{if(!v)return'';let [h,m]=v.split(':').map(Number);const pm=h>=1
 /* the time the employee wrote when he could not fingerprint on time (no internet): waiting / accepted / refused */
 const atClaimTxt=r=>!r||!r.claim?'':r.off_at?(r.ok==='y'?`<span class="chip c-credit">📴 بصم بلا نت ${atH12v(r.claim)} ✅</span>`:r.ok==='n'?`<span class="chip c-debt">📴 بلا نت ${atH12v(r.claim)}: رفضته</span>`:`<span class="chip c-due">📴 بصم بلا نت ${atH12v(r.claim)} بساعة الموبايل (ما فينا نتأكد)</span>`):r.ok==='y'?`<span class="chip c-credit">✔️ قبلت ${atH12v(r.claim)}</span>`:r.ok==='n'?`<span class="chip c-debt">✖ رفضت ${atH12v(r.claim)}</span>`:`<span class="chip c-due">⏳ كاتب إنو ${r.kind==='out'?'طلع':'وصل'} ${atH12v(r.claim)}</span>`;
 const atMin=m=>m>=60?Math.floor(m/60)+' س'+(m%60?' و'+(m%60)+' د':''):m+' د';
-function atPos(){return new Promise(res=>{if(!navigator.geolocation){res(null);return}let done=false;const fin=v=>{if(!done){done=true;res(v)}};setTimeout(()=>fin(null),15000);
-  try{navigator.geolocation.getCurrentPosition(p=>fin({lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy||0)}),()=>fin(null),{enableHighAccuracy:true,timeout:14000,maximumAge:0})}catch(e){fin(null)}})}
+/* location is a must for attendance: precise first, then the rough one (towers/wifi) if GPS is weak indoors. AT.posErr = perm (no permission) / off (location switched off) / fail */
+function atPos1(o){return new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v)}};setTimeout(()=>fin({err:3}),(o.timeout||14000)+1500);
+  try{navigator.geolocation.getCurrentPosition(p=>fin({lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy||0)}),e=>fin({err:e&&e.code||2}),o)}catch(e){fin({err:2})}})}
+async function atPos(){AT.posErr='';if(!navigator.geolocation){AT.posErr='fail';return null}const A=window.Android;
+  if(A&&typeof A.locOn==='function'){try{if(!A.locOn()){AT.posErr='off';return null}}catch(e){}}
+  let r=await atPos1({enableHighAccuracy:true,timeout:14000,maximumAge:0});if(r.err===1){AT.posErr='perm';return null}
+  if(r.err)r=await atPos1({enableHighAccuracy:false,timeout:14000,maximumAge:120000});if(r.err===1){AT.posErr='perm';return null}
+  if(r.err){let off=false;try{off=A&&typeof A.locOn==='function'&&!A.locOn()}catch(e){}AT.posErr=off?'off':'fail';return null}
+  try{if(A&&typeof A.locMock==='function'){const m=String(A.locMock());r.mock=m==='1'?true:m==='0'?false:null}}catch(e){}return r}
+/* no location = no fingerprint: tell him what to do, with a button to the phone settings */
+function atLocHelp(kind){const A=window.Android||{},w=AT.posErr,btn=(act,t)=>`<button class="btn sm primary" type="button" data-act="${act}" style="margin:4px">${t}</button>`;
+  const h=(w==='off'?'📍 <b>الموقع مسكّر بجوالك.</b> لازم تفتحه لتسجّل دوامك، والبصمة ما بتنسجّل من دونه.<br>'+(typeof A.openLoc==='function'?btn('at-openloc','📍 افتح الموقع'):'نزّل الشريط من فوق الشاشة واكبس على «الموقع» أو «GPS» لحتى يشتغل.<br>')
+    :w==='perm'?'📍 <b>التطبيق ما عنده إذن للموقع.</b> لازم تسمحله لتسجّل دوامك.<br>'+(typeof A.openAppSet==='function'?btn('at-appset','⚙️ افتح إعدادات التطبيق')+'<br><small>اكبس «الأذونات» ← «الموقع» ← «السماح أثناء استخدام التطبيق».</small><br>':'افتح إعدادات الجوال ← التطبيقات ← المحاسبة ← الأذونات ← الموقع ← اسمح.<br>')
+    :'📍 <b>ما قدرنا نلقط موقعك.</b> قرّب من الباب أو الشباك وجرّب مرة تانية.<br>')+btn(kind==='out'?'at-out':'at-in','👆 جرّب مرة تانية');
+  let m=$('#atmsg');if(!m||(($('#attgate').hidden)&&!S.F.sheetAt)){S.F.sheetAt=1;openSheet(`<h2>${kind==='out'?'👋 الانصراف':'👆 الحضور'}</h2><div class="small" id="atmsg"></div><button class="btn" type="button" data-act="close">إغلاق</button>`);m=$('#atmsg')}
+  if(m)m.innerHTML=`<div style="line-height:1.9">${h}</div>`}
 function atDist(a,b){const R=6371000,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))}
 /* where was the fingerprint: ok near a shop, ⚠️ far / no location; tap the pin to open the map */
-function atWhere(r){if(!r)return'';if(r.lat==null)return'<span class="chip c-debt">⚠️ بلا موقع</span>';const map=`<a href="https://maps.google.com/?q=${r.lat},${r.lng}" target="_blank" rel="noopener" class="chip c-zero" style="text-decoration:none">📍 الخريطة</a>`;
+function atWhere(r){if(!r)return'';if(r.mock)return'<span class="chip c-debt">🚨 موقع مزيّف (برنامج تزوير موقع)</span>'+atWhere({...r,mock:false});if(r.lat==null)return'<span class="chip c-debt">⚠️ بلا موقع</span>';const map=`<a href="https://maps.google.com/?q=${r.lat},${r.lng}" target="_blank" rel="noopener" class="chip c-zero" style="text-decoration:none">📍 الخريطة</a>`;
   const P=(AT.places||[]).filter(p=>p&&p.lat!=null);if(!P.length)return map;let best=null;for(const p of P){const d=atDist(r,p);if(!best||d<best.d)best={d,n:p.n}}
   const lim=150+Math.min(Number(r.acc)||0,300);return(best.d<=lim?`<span class="chip c-credit">✅ ${esc(best.n||'بالمحل')}</span>`:`<span class="chip c-debt">⚠️ برّا المحل (${best.d>=1000?(best.d/1000).toFixed(1)+' كم':best.d+' م'})</span>`)+map}
 
@@ -5786,7 +5800,7 @@ const atQ=()=>{try{return JSON.parse(LS.get('thiqa-att-q')||'[]')}catch(e){retur
 const atDayOf=t=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:atTZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t))}catch(e){return today()}};
 async function atFlush(){const L=atQ();if(!L.length||atOffline()||AT.flushing||!atOn())return;AT.flushing=true;let n=0;
   try{while(true){const L2=atQ();if(!L2.length)break;const x=L2[0];
-    try{await S.db.table('rpc/acc_att_mark3','',{method:'POST',body:JSON.stringify({p_kind:x.kind,p_lat:x.lat,p_lng:x.lng,p_acc:x.acc,p_off:new Date(x.t).toISOString(),p_trust:!!x.trust})});n++}
+    try{await S.db.table('rpc/acc_att_mark4','',{method:'POST',body:JSON.stringify({p_kind:x.kind,p_lat:x.lat,p_lng:x.lng,p_acc:x.acc,p_off:new Date(x.t).toISOString(),p_trust:!!x.trust,p_mock:x.mock==null?null:x.mock})});n++}
     catch(e){if(e&&e.code==='unavailable')break;/* refused by the server (too old / account off): drop it, nothing to retry */}
     atQset(atQ().slice(1))}}finally{AT.flushing=false}
   if(n){await atMine(true);atBar();toast('📤 انرفعت '+(n>1?n+' بصمات':'بصمتك')+' اللي انعملت بلا نت')}}
@@ -5816,18 +5830,20 @@ function atGate(msg){const g=$('#attgate');if(!g)return;const nm=S.F.rname||'';c
 async function atMark(kind,cl,nt){if(AT.busy)return;const msg=t=>{const m=$('#atmsg');if(m&&(!$('#attgate').hidden||S.F.sheetAt))m.textContent=t;else toast(t)};
   AT.busy=true;try{let k=bioKind();if(k==='web'&&!LS.get('thiqa-bio-id')){if(await bioEnroll()){BIO.on=true;LS.set('thiqa-bio','1')}}
     if(!bioKind()){msg('جهازك ما فيه بصمة أو قفل. سجّل من تطبيق الجوال');return}
+    if(window.Android&&typeof window.Android.locOn==='function'){let on=true;try{on=window.Android.locOn()}catch(e){}if(!on){AT.posErr='off';atLocHelp(kind);return}}
     msg('حط بصمتك…');S.bioWait=true;let ok=false;try{ok=await bioAuth()}finally{S.bioWait=false}if(!ok){msg('ما زبطت البصمة، جرّب مرة تانية');return}
-    const now=atNowSafe();msg('عم ناخد موقعك…');const p=await atPos();msg('عم نسجّل…');
-    const offSave=()=>{atQset([...atQ().filter(x=>!(x.kind==='out'&&kind==='out'&&atDayOf(x.t)===atDayOf(now.t))),{kind,t:now.t,trust:now.trust,lat:p?p.lat:null,lng:p?p.lng:null,acc:p?p.acc:null}]);atMerge(AT.me&&AT.meDay===today()?AT.me:{});$('#attgate').hidden=true;if(S.F.sheetAt)closeSheet();S.F.sheetAt=0;atBar();
+    const now=atNowSafe();msg('عم ناخد موقعك…');const p=await atPos();if(!p){atLocHelp(kind);return}msg('عم نسجّل…');
+    const offSave=()=>{atQset([...atQ().filter(x=>!(x.kind==='out'&&kind==='out'&&atDayOf(x.t)===atDayOf(now.t))),{kind,t:now.t,trust:now.trust,lat:p.lat,lng:p.lng,acc:p.acc,mock:p.mock}]);atMerge(AT.me&&AT.meDay===today()?AT.me:{});$('#attgate').hidden=true;if(S.F.sheetAt)closeSheet();S.F.sheetAt=0;atBar();
       toast('📴 ما في نت: انحفظت بصمتك عالجوال '+atH12(now.t)+'، وبتنرفع لحالها لما يرجع النت')};
     if(atOffline()&&!cl){offSave();return}let at;
-    try{at=await S.db.table('rpc/acc_att_mark3','',{method:'POST',body:JSON.stringify({p_kind:kind,p_lat:p?p.lat:null,p_lng:p?p.lng:null,p_acc:p?p.acc:null,p_claim:cl||null,p_note:nt||null})})}catch(e){if(e&&e.code==='unavailable'&&!cl){offSave();return}throw e}if(S.F.sheetAt)closeSheet();S.F.sheetAt=0;
-    await atMine(true);$('#attgate').hidden=true;atBar();toast((kind==='in'?'✅ انسجّل حضورك ':'👋 انسجّل انصرافك ')+atH12(at||Date.now())+(cl?' · وكتبت '+atH12v(cl)+'، ناطر موافقة المدير':'')+(p?'':' (بلا موقع: شغّل الموقع بالجوال)'))}
+    try{at=await S.db.table('rpc/acc_att_mark4','',{method:'POST',body:JSON.stringify({p_kind:kind,p_lat:p.lat,p_lng:p.lng,p_acc:p.acc,p_claim:cl||null,p_note:nt||null,p_mock:p.mock==null?null:p.mock})})}catch(e){if(e&&e.code==='unavailable'&&!cl){offSave();return}throw e}if(S.F.sheetAt)closeSheet();S.F.sheetAt=0;
+    await atMine(true);$('#attgate').hidden=true;atBar();toast((kind==='in'?'✅ انسجّل حضورك ':'👋 انسجّل انصرافك ')+atH12(at||Date.now())+(cl?' · وكتبت '+atH12v(cl)+'، ناطر موافقة المدير':''))}
   catch(e){console.error(e);msg(e&&e.status===400?(cl?'الساعة اللي كتبتها لازم تكون قبل هلق':'تسجيل الدوام مو مفعّل لحسابك، احكي المدير'):'ما انسجّل، جرّب مرة تانية')}finally{AT.busy=false}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="at-"]');if(!b)return;const a=b.dataset.act,D=b.dataset;e.preventDefault();e.stopPropagation();
   if(a==='at-in'){const box=$('#atcl'),cl=box&&!box.hidden?(($('#at-cl')||{}).value||''):'',nt=box&&!box.hidden?(($('#at-nt')||{}).value||'').trim():'';if(box&&!box.hidden&&!cl){const m=$('#atmsg');if(m)m.textContent='اكتب الساعة اللي وصلت فيها';return}atMark('in',cl,nt);return}
   if(a==='at-gate'){AT.skip=false;atGate();return}if(a==='at-clt'){const x=$('#atcl');if(x)x.hidden=!x.hidden;return}
   if(a==='at-out'){atMark('out');return}
+  if(a==='at-openloc'){try{window.Android.openLoc()}catch(er){}return}if(a==='at-appset'){try{window.Android.openAppSet()}catch(er){}return}
   if(a==='at-late'){S.F.sheetAt=1;openSheet(`<h2>👋 انصراف متأخر بالتسجيل</h2><span class="small muted">إذا طلعت من الشغل وما قدرت تبصم وقتها، اكتب الساعة اللي طلعت فيها. البصمة بتنسجّل هلق بوقتها الحقيقي، والمدير بيوافق على الوقت اللي كتبته أو لأ.</span><div class="field"><label for="at-ocl">الساعة اللي طلعت فيها</label><input type="time" id="at-ocl"></div><div class="field"><label for="at-ont">شو صار؟</label><input id="at-ont" placeholder="مثلاً ما كان في نت"></div><button class="btn primary" type="button" data-act="at-out-cl">👆 بصمة الانصراف</button><div class="small" id="atmsg"></div><button class="btn" type="button" data-act="close">إلغاء</button>`);return}
   if(a==='at-out-cl'){const cl=(($('#at-ocl')||{}).value||'');if(!cl){toast('اكتب الساعة اللي طلعت فيها');return}atMark('out',cl,(($('#at-ont')||{}).value||'').trim());return}
   if(a==='at-dec'){atDecide(D.e,D.d,D.k,D.v==='1');return}if(a==='at-skip'){AT.skip=true;$('#attgate').hidden=true;return}
@@ -5842,7 +5858,7 @@ setInterval(()=>{try{attTick()}catch(e){}},30000);document.addEventListener('vis
 async function atRoles(force){if(!force&&AT.roles.length&&Date.now()-AT.rolesAt<120000)return AT.roles;try{const s=await S.db.collection('roles').get();AT.roles=s.docs.map(d=>({id:d.id,...d.data()}));AT.rolesAt=Date.now()}catch(e){}return AT.roles}
 async function atPlaces(force){if(AT.places&&!force)return AT.places;try{const s=await S.db.doc('meta/att').get();AT.places=(s.exists&&s.data().places)||[]}catch(e){AT.places=AT.places||[]}return AT.places}
 async function atLoad(day,force){if(!atOwner())return false;if(!force&&AT.load[day]&&Date.now()-AT.load[day]<60000)return false;AT.load[day]=Date.now();
-  await Promise.all([atRoles(),atPlaces()]);let a;try{a=await S.db.table('acc_att','?select=email,day,kind,at,lat,lng,acc,claim,note,ok,off_at,trust&day=eq.'+day,{quiet:true})||[]}catch(e){return false}
+  await Promise.all([atRoles(),atPlaces()]);let a;try{a=await S.db.table('acc_att','?select=email,day,kind,at,lat,lng,acc,claim,note,ok,off_at,trust,mock&day=eq.'+day,{quiet:true})||[]}catch(e){return false}
   const o={};for(const r of a){(o[r.email]=o[r.email]||{})[r.kind]=r}const ch=JSON.stringify(o)!==JSON.stringify(AT.rows[day]||{});AT.rows[day]=o;return ch}
 const atEmail=id=>{const u=AT.roles.find(r=>r.emp===id);return u?String(u.id).toLowerCase():''};
 /* for the attendance book: fingerprint times of one staff member on one day */
@@ -5941,7 +5957,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261213-1400';
+const BUILD='20261213-2000';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
