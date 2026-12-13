@@ -171,6 +171,36 @@ public class MainActivity extends Activity {
         } catch (Exception e) { toast("تعذر فتح الرابط"); }
     }
 
+    private static final int REQ_LOCK = 13;
+    private static final int BIO_OR_LOCK = 0x00FF | 0x8000; /* BIOMETRIC_WEAK | DEVICE_CREDENTIAL */
+
+    private android.hardware.biometrics.BiometricPrompt.AuthenticationCallback bioCb() {
+        return new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+            @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult r) { bioResult(true); }
+            @Override public void onAuthenticationError(int code, CharSequence msg) { bioResult(false); }
+        };
+    }
+
+    @SuppressWarnings("deprecation")
+    private boolean hasFinger() {
+        try {
+            android.hardware.fingerprint.FingerprintManager fm =
+                (android.hardware.fingerprint.FingerprintManager) getSystemService(FINGERPRINT_SERVICE);
+            return fm != null && fm.isHardwareDetected() && fm.hasEnrolledFingerprints();
+        } catch (Exception e) { return false; }
+    }
+
+    /* older phones: the phone's own lock screen (pattern / PIN) */
+    @SuppressWarnings("deprecation")
+    private void lockScreenAuth(String title) {
+        try {
+            android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+            Intent i = km == null ? null : km.createConfirmDeviceCredentialIntent(title, null);
+            if (i == null) { bioResult(false); return; }
+            startActivityForResult(i, REQ_LOCK);
+        } catch (Exception e) { bioResult(false); }
+    }
+
     private void bioResult(boolean ok) {
         ui.post(() -> wv.evaluateJavascript("window.__bio&&window.__bio(" + ok + ")", null));
     }
@@ -211,36 +241,59 @@ public class MainActivity extends Activity {
             });
         }
 
+        /* fingerprint, face or iris (whatever the phone lets apps use); if none is set up, the phone's own screen lock (pattern / PIN) */
         @JavascriptInterface public boolean bioAvailable() {
             try {
-                if (Build.VERSION.SDK_INT >= 29) {
+                if (Build.VERSION.SDK_INT >= 30) {
                     android.hardware.biometrics.BiometricManager bm =
                         (android.hardware.biometrics.BiometricManager) getSystemService(BIOMETRIC_SERVICE);
-                    return bm != null && bm.canAuthenticate() == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS;
+                    return bm != null && bm.canAuthenticate(BIO_OR_LOCK) == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS;
                 }
-                if (Build.VERSION.SDK_INT == 28) {
-                    android.hardware.fingerprint.FingerprintManager fm =
-                        (android.hardware.fingerprint.FingerprintManager) getSystemService(FINGERPRINT_SERVICE);
-                    return fm != null && fm.isHardwareDetected() && fm.hasEnrolledFingerprints();
+                if (Build.VERSION.SDK_INT == 29) {
+                    android.hardware.biometrics.BiometricManager bm =
+                        (android.hardware.biometrics.BiometricManager) getSystemService(BIOMETRIC_SERVICE);
+                    return (bm != null && bm.canAuthenticate() == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS) || devSecure();
                 }
+                if (Build.VERSION.SDK_INT == 28) return hasFinger() || devSecure();
+                return devSecure();
             } catch (Exception e) { return false; }
-            return false;
+        }
+
+        /* app version number, so the page can ask old installs to update */
+        @SuppressWarnings("deprecation")
+        @JavascriptInterface public int appVer() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
+        }
+
+        /* is there any screen lock on the phone at all (pattern, PIN, password, fingerprint, face) */
+        @JavascriptInterface public boolean devSecure() {
+            try {
+                android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+                return km != null && km.isDeviceSecure();
+            } catch (Exception e) { return false; }
         }
 
         @JavascriptInterface public void bioAuth(String title) {
             ui.post(() -> {
-                if (Build.VERSION.SDK_INT < 28) { bioResult(false); return; }
+                String t = title == null || title.isEmpty() ? getString(R.string.app_name) : title;
                 try {
-                    android.hardware.biometrics.BiometricPrompt p =
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        android.hardware.biometrics.BiometricPrompt.Builder b =
+                            new android.hardware.biometrics.BiometricPrompt.Builder(MainActivity.this).setTitle(t);
+                        if (Build.VERSION.SDK_INT >= 30) b.setAllowedAuthenticators(BIO_OR_LOCK);
+                        else b.setDeviceCredentialAllowed(true);
+                        b.build().authenticate(new android.os.CancellationSignal(), getMainExecutor(), bioCb());
+                        return;
+                    }
+                    if (Build.VERSION.SDK_INT == 28 && hasFinger()) {
                         new android.hardware.biometrics.BiometricPrompt.Builder(MainActivity.this)
-                            .setTitle(title == null || title.isEmpty() ? getString(R.string.app_name) : title)
+                            .setTitle(t)
                             .setNegativeButton("إلغاء", getMainExecutor(), (d, w) -> bioResult(false))
-                            .build();
-                    p.authenticate(new android.os.CancellationSignal(), getMainExecutor(),
-                        new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
-                            @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult r) { bioResult(true); }
-                            @Override public void onAuthenticationError(int code, CharSequence msg) { bioResult(false); }
-                        });
+                            .build()
+                            .authenticate(new android.os.CancellationSignal(), getMainExecutor(), bioCb());
+                        return;
+                    }
+                    lockScreenAuth(t);
                 } catch (Exception e) { bioResult(false); }
             });
         }
@@ -419,7 +472,9 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(code, perms, res);
     }
     @Override protected void onActivityResult(int req, int res, Intent data) {
-        if (req == REQ_FILE && fileCb != null) {
+        if (req == REQ_LOCK) {
+            bioResult(res == RESULT_OK);
+        } else if (req == REQ_FILE && fileCb != null) {
             fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
             fileCb = null;
         } else if (req == REQ_CONTACT) {
