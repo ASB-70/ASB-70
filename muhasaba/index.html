@@ -313,6 +313,7 @@ body.priv #gsres [data-act="rep-inv"] .amt b{font-size:0!important;user-select:n
       <input id="lg-pass" type="password" autocomplete="current-password" placeholder="كلمة السر" aria-label="كلمة السر" dir="ltr" style="border-radius:12px;border:2px solid var(--on-cover-muted);background:rgba(255,255,255,.08);color:var(--on-cover);padding:12px;width:100%;text-align:center" required><button class="btn primary" type="submit">تسجيل الدخول</button></form>
     <form id="lockform" hidden><input id="lockpin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="رمز الدخول"><button class="btn primary" type="submit">دخول</button></form>
     <button class="btn" id="lockbio" type="button" data-act="bio-unlock" hidden>الدخول بالبصمة</button>
+    <button class="btn" id="lockchk" type="button" data-act="lock-chk" hidden>حطّيت قفل، جرّب هلق</button><a class="btn primary" id="lockupd" href="../apk/muhasaba.apk" hidden>📲 تنزيل النسخة الجديدة</a>
     <span id="lockerr" class="small" style="color:var(--on-cover);min-height:1.5em"></span><span id="lockhelp" class="small" style="color:var(--on-cover-muted)" hidden>نسيت الرمز؟ بتلغيه من Supabase، الطريقة بدليل الطوارئ.</span></div>
 </div>
 
@@ -384,7 +385,7 @@ async function pinCheck(p,stored){stored=stored||LK.pin;if(!stored)return false;
 const noPinMine=()=>{const f=LS.get('thiqa-view'),em=String(LS.get('thiqa-email')||'').toLowerCase();return !!f&&!!em&&String(f).toLowerCase()===em};
 const noPin=()=>(S.F&&(S.F.role==='view'||S.F.role==='sales'))||noPinMine();
 const LK={pin:noPinMine()?'':(LS.get('thiqa-pin')||''),open:false,tries:0,until:0,hid:0};
-function lockShow(){$('#lock').hidden=false;$('#loginform').hidden=true;$('#lockmsg').textContent='أدخل رمز الدخول';$('#lockform').hidden=false;$('#lockhelp').hidden=false;$('#lockerr').textContent='';$('#lockbio').hidden=!(BIO.on&&bioKind());if(BIO.on)setTimeout(tryBio,350);const i=$('#lockpin');i.value='';setTimeout(()=>i.focus(),50)}
+function lockShow(){$('#lock').hidden=false;lockXtra();$('#loginform').hidden=true;$('#lockmsg').textContent='أدخل رمز الدخول';$('#lockform').hidden=false;$('#lockhelp').hidden=false;$('#lockerr').textContent='';$('#lockbio').hidden=!(BIO.on&&bioKind());if(BIO.on)setTimeout(tryBio,350);const i=$('#lockpin');i.value='';setTimeout(()=>i.focus(),50)}
 function lockHide(){if(S.loginRes)return;$('#lock').hidden=true;LK.open=true}
 /* fingerprint / face unlock: native prompt inside the Android app, Windows Hello or the phone's screen lock in a browser */
 const BIO={on:LS.get('thiqa-bio')==='1',busy:false};
@@ -399,13 +400,29 @@ async function bioEnroll(){const k=bioKind();if(k==='native')return bioAuth();if
     const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'محاسبة شركة الثقة'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'owner',displayName:'صاحب الحساب'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
     if(!c)return false;LS.set('thiqa-bio-id',btoa(String.fromCharCode(...new Uint8Array(c.rawId))));return true}catch(e){return false}}
 /* seller: opens with his own fingerprint (Android app), on start and after a minute away; no PIN at all */
-function sellBio(){if(!bioKind())return;if(bioKind()==='native'&&!BIO.on){BIO.on=true;LS.set('thiqa-bio','1')}if(!BIO.on||S.bioOk)return;bioLock()}
-function bioLock(){if(!BIO.on||!bioKind()||S.loginRes)return;LK.open=false;$('#lock').hidden=false;$('#loginform').hidden=true;$('#lockform').hidden=true;$('#lockhelp').hidden=true;$('#lockerr').textContent='';$('#lockmsg').textContent='افتح بالبصمة';$('#lockbio').hidden=false;setTimeout(async()=>{await tryBio();if($('#lock').hidden)S.bioOk=true},350)}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.F&&S.F.role==='sales'&&BIO.on&&LK.hid&&Date.now()-LK.hid>60000&&$('#lock').hidden){S.bioOk=false;bioLock()}});
-async function tryBio(){if(BIO.busy||!BIO.on||!bioKind()||$('#lock').hidden||S.loginRes)return;BIO.busy=true;let ok=false;try{ok=await bioAuth()}finally{BIO.busy=false}if(ok&&!$('#lock').hidden&&!S.loginRes){LK.tries=0;S.bioOk=true;lockHide()}}
+function sellBio(){const k=bioKind(),A=window.Android;
+  if(!k){if(apkNew()){presSec('none');noLockShow()}else presSec(A?'old':'web');return}
+  if(k==='native'&&!BIO.on){BIO.on=true;LS.set('thiqa-bio','1')}presSec(BIO.on?'on':'web');if(!BIO.on||S.bioOk)return;bioLock()}
+/* staff phone with no lock at all (no fingerprint, face, pattern or PIN): the app stays shut until the phone gets a lock */
+function lockXtra(){const c=$('#lockchk'),u=$('#lockupd');if(c)c.hidden=true;if(u)u.hidden=true}
+function noLockShow(){if(S.loginRes)return;S.noLock=true;LK.open=false;$('#lock').hidden=false;$('#loginform').hidden=true;$('#lockform').hidden=true;$('#lockhelp').hidden=true;$('#lockbio').hidden=true;$('#lockerr').textContent='';
+  $('#lockmsg').textContent='🔒 جوالك ما عليه قفل، فالبرنامج ما بيفتح لحماية بيانات الشركة. روح لإعدادات الجوال ← الأمان (أو قفل الشاشة) وحط بصمة أو نقش أو رمز، وبعدين ارجع لهون.';lockXtra();$('#lockchk').hidden=false}
+function noLockRetry(){if(!S.noLock)return;if(bioKind()){S.noLock=false;sellBio()}else toast('لسا الجوال بلا قفل')}
+/* tell the owner (Settings ← users) whether this staff device is protected: on / none / old / web */
+async function presSec(v){if(!S.db||S.secSent===v)return;S.secSent=v;try{await S.db.table('rpc/acc_presence_sec','',{method:'POST',quiet:true,body:JSON.stringify({p_sec:v})})}catch(e){}}
+/* the Android app: version check, so old installs are asked to update */
+const APK_NEED=14;
+function apkVer(){const A=window.Android;if(!A)return -1;try{return typeof A.appVer==='function'?(+A.appVer()||0):0}catch(e){return 0}}
+function apkNew(){const A=window.Android;return !!(A&&typeof A.devSecure==='function')}
+function apkUpd(){const v=apkVer();if(v<0||v>=APK_NEED||S.updAsked)return;S.updAsked=true;
+  const staff=isSeller()||isView(),u=$('#lockupd');if(staff&&!bioKind()&&u){/* old app and no fingerprint: nothing protects it, so the lock screen only offers the update */S.noLock=true;LK.open=false;$('#lock').hidden=false;$('#loginform').hidden=true;$('#lockform').hidden=true;$('#lockhelp').hidden=true;$('#lockbio').hidden=true;$('#lockchk').hidden=true;$('#lockmsg').textContent='📲 لازم تحدّث تطبيق المحاسبة لتقدر تفتحو. اكبس الزر تحت، وبعد ما يخلص التنزيل اكبس على إشارة «اكتمل التنزيل» واختار «تحديث».';u.hidden=false;return}
+  setTimeout(()=>{if(!$('#scrim').hidden)return;openSheet(`<h2>📲 في نسخة جديدة من تطبيق المحاسبة</h2><div class="note small" style="line-height:2">النسخة الجديدة فيها قفل أقوى للبرنامج (بصمة الإصبع أو الوجه أو قفل الجوال). البيانات ما بتروح.<br><b>طريقة التحديث:</b><br>١. اكبس «تنزيل النسخة الجديدة» تحت.<br>٢. استنى لتطلع إشارة «اكتمل التنزيل» فوق بالشاشة واكبس عليها (أو افتح ملف <span dir="ltr">muhasaba.apk</span> من «التنزيلات»).<br>٣. اكبس «تحديث» أو «تثبيت». إذا سألك الجوال عن السماح بتثبيت التطبيقات، اكبس «الإعدادات» وفعّل السماح وارجع.<br>٤. افتح التطبيق من جديد، وخلص.</div><a class="btn primary" href="../apk/muhasaba.apk">📲 تنزيل النسخة الجديدة</a><button class="btn" type="button" data-act="close">بعدين</button>`)},2500)}
+function bioLock(){if(!BIO.on||!bioKind()||S.loginRes)return;S.noLock=false;S.bioWait=true;lockXtra();LK.open=false;$('#lock').hidden=false;$('#loginform').hidden=true;$('#lockform').hidden=true;$('#lockhelp').hidden=true;$('#lockerr').textContent='';$('#lockmsg').textContent='افتح بالبصمة';$('#lockbio').hidden=false;setTimeout(async()=>{await tryBio();if($('#lock').hidden)S.bioOk=true},350)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.noLock&&!$('#lockchk').hidden){noLockRetry();return}if(!document.hidden&&S.F&&(S.F.role==='sales'||S.F.role==='view')&&BIO.on&&LK.hid&&Date.now()-LK.hid>60000&&$('#lock').hidden){S.bioOk=false;bioLock()}});
+async function tryBio(){if(BIO.busy||!BIO.on||!bioKind()||$('#lock').hidden||S.loginRes)return;BIO.busy=true;let ok=false;try{ok=await bioAuth()}finally{BIO.busy=false}if(ok&&!$('#lock').hidden&&!S.loginRes){LK.tries=0;S.bioOk=true;S.bioWait=false;lockHide()}}
 /* never write the settings before they were read from the server (a write with defaults wiped the PIN and the rate once) */
 function setGuard(v){if(!S.setOK)throw Object.assign(new Error('settings not loaded'),{code:'unavailable'});return v}
-function lockSync(pin){if(noPin()){LK.pin='';lockHide();return}LK.pin=pin||'';LS.set('thiqa-pin',LK.pin||null);if(!LK.pin)lockHide();else if(!LK.open)lockShow()}
+function lockSync(pin){if(noPin()){LK.pin='';if(!S.noLock&&!S.bioWait)lockHide();return}LK.pin=pin||'';LS.set('thiqa-pin',LK.pin||null);if(!LK.pin)lockHide();else if(!LK.open)lockShow()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)LK.hid=Date.now();else if(LK.pin&&LK.open&&LK.hid&&Date.now()-LK.hid>60000){LK.open=false;lockShow()}});
 /* ---------- Supabase backend: used when the page runs outside Claude (GitHub Pages) ---------- */
 const KV=(()=>{let p=null;const open=()=>p||(p=new Promise(res=>{try{const r=indexedDB.open('thiqa-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}}));
@@ -4022,6 +4039,7 @@ document.addEventListener('click',e=>{
   if(a==='restore'){if(S.armed!=='rest'){S.armed='rest';b.textContent='اضغط ثانية للتأكيد: سيُكتب فوق البيانات الحالية';return}b.disabled=true;guard(doRestore);return}
   if(a==='lock-now'){LK.open=false;lockShow();return}
   if(a==='bio-unlock'){tryBio();return}
+  if(a==='lock-chk'){noLockRetry();return}
   if(a==='bio-on'){b.disabled=true;bioEnroll().then(ok=>{if(ok){BIO.on=true;LS.set('thiqa-bio','1');toast('فُعّل الدخول بالبصمة على هذا الجهاز')}else toast('لم تُفعَّل البصمة. تأكد أن في الجهاز بصمة مسجّلة وحاول ثانية.');renderSettings()});return}
   if(a==='bio-off'){BIO.on=false;LS.set('thiqa-bio',null);LS.set('thiqa-bio-id',null);renderSettings();toast('أُوقف الدخول بالبصمة');return}
   if(a==='q-cash'){quickCash(b.dataset.dir,b.dataset.cur);return}
@@ -4960,14 +4978,14 @@ const isView=()=>S.F.role==='view';
 function viewLock(){const d=S.db;if(!d||d._vw)return;d._vw=1;let last=0,tap=0;document.addEventListener('pointerdown',()=>{tap=Date.now()},true);
   const rej=()=>{if(Date.now()-tap<4000&&Date.now()-last>3000){last=Date.now();toast('👁 هالحساب للمشاهدة فقط، ما بيقدر يعدّل شي')}return Promise.reject(Object.assign(new Error('view-only'),{code:'view'}))};
   const od=d.doc,oc=d.collection,ot=d.table;d.doc=p=>Object.assign({},od(p),{set:rej,update:rej,delete:rej});d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:rej,doc:p=>Object.assign({},r.doc?r.doc(p):od(c+'/'+p),{set:rej,update:rej,delete:rej})})};
-  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen|rpc\/acc_presence_ping)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
+  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen|rpc\/acc_presence_ping|rpc\/acc_presence_sec)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
   try{paintSync()}catch(e){}}
 /* «بيّاع» (e.g. محمد سيف الاسلام): writes only drafts, cash entries and payments waiting for the owner; everything else is refused here and by the database */
 function sellLock(){const d=S.db;if(!d||d._sl)return;d._sl=1;let last=0;const okP=p=>/^(pend|audit|customers|ledgers)\//.test(p)||p==='meta/orders';
   const rej=()=>{if(Date.now()-last>3000){last=Date.now();toast('🔒 ما عندك صلاحية لهالشي')}return Promise.reject(Object.assign(new Error('no-perm'),{code:'perm'}))};
   const od=d.doc,oc=d.collection,ot=d.table,wrap=(p,r)=>okP(p)?r:Object.assign({},r,{set:rej,update:rej,delete:rej});
   d.doc=p=>wrap(p,od(p));d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:okP(c+'/x')?r.add:rej,doc:p=>{const id=p||newId();return wrap(c+'/'+id,r.doc?r.doc(id):od(c+'/'+id))}})};
-  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen|rpc\/acc_presence_ping)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
+  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen|rpc\/acc_presence_ping|rpc\/acc_presence_sec)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
   /* the seller reads clean copies made by the database: customer names only (no balances), quantities only (no cost) */
   try{od('sx/customers').onSnapshot(s=>{const L=(s.exists&&s.data().list)||[];S.customers=L.map(c=>({...c,balance:0}));S.loaded=true;refresh()},()=>{})}catch(e){}
   try{od('sx/stock').onSnapshot(s=>{const v=s.exists?s.data():{};S.stock=v.items||{};if(v.wh&&v.wh.length)S.wh=v.wh;S.stockLoaded=true;if(S.view==='stock')refresh()},()=>{})}catch(e){}}
@@ -5045,10 +5063,12 @@ function pendSheet(){const P=S.apq||[],D=pendDrafts();openSheet(`<h2>📥 بان
   ${!P.length&&!D.length?'<div class="empty">✓ ما في شي بانتظارك</div>':''}<button class="btn" type="button" data-act="close">إغلاق</button>`)}
 async function pendApply(p){if(p.kind==='fix')return fixApply(p);const ref=await pendPost(p);await pendMark(p.id,{st:'ok',okAt:new Date().toISOString(),ref});return true}
 function roleApply(){setTimeout(pendLoad,1500);chatInit();document.body.classList.toggle('role-view',isView());if(isSeller()){LS.set('thiqa-view',String(LS.get('thiqa-email')||'x').toLowerCase());LK.pin='';sellBio();setTimeout(()=>{S.spl=0;sellPendLoad()},2000)}
-  if(isView()){if(S.view==='settings')show('home');LS.set('thiqa-view',String(LS.get('thiqa-email')||'x').toLowerCase());LK.pin='';try{lockHide()}catch(e){}viewLock()}else if(!isSeller()){LS.set('thiqa-view',null);/* owner: bring the PIN back if a staff login on this phone had hidden it */const sp=(S.settings||{}).pin;if(sp&&!LK.pin){LK.pin=sp;LS.set('thiqa-pin',sp)}}const sales=!isOwner();document.body.classList.toggle('role-sales',sales);if(sales){S.settings={...S.settings,pmode:S.settings.pmode==='num'?'star':S.settings.pmode};S.pshow=false;if(sellLock(),!['sales','cash','customers','detail','stock'].includes(S.view))show('sales')}}
+  if(isView()){if(S.view==='settings')show('home');LS.set('thiqa-view',String(LS.get('thiqa-email')||'x').toLowerCase());LK.pin='';try{lockHide()}catch(e){}viewLock();sellBio()}else if(!isSeller()){LS.set('thiqa-view',null);/* owner: bring the PIN back if a staff login on this phone had hidden it */const sp=(S.settings||{}).pin;if(sp&&!LK.pin){LK.pin=sp;LS.set('thiqa-pin',sp)}}const sales=!isOwner();document.body.classList.toggle('role-sales',sales);if(sales){S.settings={...S.settings,pmode:S.settings.pmode==='num'?'star':S.settings.pmode};S.pshow=false;if(sellLock(),!['sales','cash','customers','detail','stock'].includes(S.view))show('sales')}try{apkUpd()}catch(e){}}
 async function usersSheet(){openSheet('<h2>👥 المستخدمين والصلاحيات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('roles').get();L=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){}
+  let SEC={};try{for(const r of (await S.db.table('acc_presence','?select=email,sec',{quiet:true})||[]))SEC[String(r.email||'').toLowerCase()]=r.sec}catch(e){}
+  const secH=e=>{const v=SEC[String(e).toLowerCase()];return v==='on'?'<span class="chip c-credit">🔒 جهازو محمي</span>':v==='none'?'<span class="chip c-debt">⚠️ جوالو بلا قفل (البرنامج مسكّر عليه)</span>':v==='old'?'<span class="chip c-debt">⚠️ تطبيق أندرويد قديم</span>':v==='web'?'<span class="chip c-zero">💻 بيفوت من المتصفح أو اللابتوب بلا بصمة</span>':''};
   openSheet(`<h2>👥 المستخدمين والصلاحيات</h2><div class="note small" style="line-height:1.9"><b>طريقة إضافة موظف:</b><br>١. من Supabase ← Authentication ← Add user: اكتب إيميله وكلمة سر وفعّل Auto Confirm. لاسم مستخدم بدل إيميل (مثلاً ASB70) اكتب بـ Supabase: <span dir="ltr">asb70@thiqa.local</span>.<br>٢. اكتب هون الإيميل أو اسم المستخدم (ASB70) واكبس «إضافة».<br>٣. بيفتح البرنامج وبيدخل بإيميله. «بيّاع» بيكتب فواتير (ما بتنزل إلا بعد تأكيدك)، بيسجّل مقبوضات ومصاريف، وبيسجّل دفعات زبائن (ما بتنحسب إلا بعد تأكيدك)، وبيشوف الكميات بس، وما بيشوف أرصدة ولا أرباح ولا الإعدادات، و«👁 مشاهدة فقط» بيشوف كل شي متلك وما بيقدر يغيّر ولا شي (محمي من السيرفر كمان).<br><b>مرة وحدة بس:</b> شغّل ملف <span dir="ltr">roles.sql</span> بـ Supabase ← SQL Editor حتى تنحمى البيانات من السيرفر كمان.</div>
-   ${L.length?`<div class="list">${L.map(u=>`<div class="row"><span class="who"><b dir="ltr" style="text-align:right">${esc(String(u.id).replace(/@thiqa\.local$/,''))}</b><small><span class="chip c-zero">${u.role==='sales'?'بيّاع':u.role==='view'?'👁 مشاهدة فقط':esc(u.role)}</span>${u.name?`<span>${esc(u.name)}</span>`:''}</small></span><button class="btn sm danger" type="button" data-act="f-user-del" data-id="${esc(u.id)}">${S.armed==='ud'+u.id?'تأكيد':'إزالة'}</button></div>`).join('')}</div>`:'<span class="small muted">ما في موظفين بحسابات بعد.</span>'}
+   ${L.length?`<div class="list">${L.map(u=>`<div class="row"><span class="who"><b dir="ltr" style="text-align:right">${esc(String(u.id).replace(/@thiqa\.local$/,''))}</b><small><span class="chip c-zero">${u.role==='sales'?'بيّاع':u.role==='view'?'👁 مشاهدة فقط':esc(u.role)}</span>${u.name?`<span>${esc(u.name)}</span>`:''}${secH(u.id)}</small></span><button class="btn sm danger" type="button" data-act="f-user-del" data-id="${esc(u.id)}">${S.armed==='ud'+u.id?'تأكيد':'إزالة'}</button></div>`).join('')}</div>`:'<span class="small muted">ما في موظفين بحسابات بعد.</span>'}
    <form id="userform" class="card"><b>إضافة مستخدم</b><div class="grid2"><div class="field"><label for="us-e">الإيميل أو اسم المستخدم</label><input id="us-e" type="text" autocapitalize="none" dir="ltr" required></div><div class="field"><label for="us-n">الاسم</label><input id="us-n"></div></div>
     <div class="field"><label>الصلاحية</label><div class="seg"><button type="button" data-act="f-urole" data-v="sales" aria-pressed="${(S.F.urole||'sales')==='sales'}">بيّاع: يكتب وإنت بتأكد</button><button type="button" data-act="f-urole" data-v="view" aria-pressed="${S.F.urole==='view'}">👁 مشاهدة فقط: بيشوف كل شي وما بيعدّل</button></div></div><button class="btn primary" type="submit">إضافة</button></form>
    <button class="btn" type="button" data-act="close">إغلاق</button>`)}
@@ -5795,7 +5815,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261213-1100';
+const BUILD='20261213-1300';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -5890,7 +5910,7 @@ if(!navRestore())show('cash');document.addEventListener('visibilitychange',()=>{
   setTimeout(pendLoad,2500);setInterval(()=>{if(!document.hidden)pendLoad()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pendLoad()});
   /* debt ages get older every day: refresh the cached age on each customer once a day */
   setTimeout(()=>{if(isOwner()&&LS.get('thiqa-age')!==today()&&S.loaded){LS.set('thiqa-age',today());agingLoad()}},6000);
-  db.doc('settings/main').get().then(s=>{S.setOK=true;if(s.exists){S.settings={...DEF,...s.data()};renderCover();if(S.view==='settings')renderSettings();if(S.view==='home')refresh()}lockSync(S.settings.pin);try{arCheck()}catch(e){}}).catch(()=>{if(LK.pin)lockShow();else lockHide()});
+  db.doc('settings/main').get().then(s=>{S.setOK=true;if(s.exists){S.settings={...DEF,...s.data()};renderCover();if(S.view==='settings')renderSettings();if(S.view==='home')refresh()}lockSync(S.settings.pin);try{arCheck()}catch(e){}}).catch(()=>{if(LK.pin)lockShow();else if(!S.noLock&&!S.bioWait)lockHide()});
   setInterval(()=>{if($('#scrim').hidden&&S.askSent===null&&S.view!=='settings'&&S.view!=='customers')refresh()},60000);
 })();
 setInterval(()=>{if(!$('#lock').hidden&&S.pshow){S.pshow=false}},1000);

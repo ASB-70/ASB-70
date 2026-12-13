@@ -6,8 +6,8 @@ android {
     defaultConfig {
         minSdk 24
         targetSdk 34
-        versionCode 13
-        versionName "1.12"
+        versionCode 14
+        versionName "1.13"
     }
     buildFeatures { buildConfig true }
     // مفاتيح التوقيع ما عادت بالملفات: بتجي من سر GitHub اسمه SIGNING_PACK وقت البناء
