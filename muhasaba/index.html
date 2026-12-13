@@ -239,9 +239,11 @@ body.priv #gsres [data-act="rep-inv"] .amt b{font-size:0!important;user-select:n
 #slist img{-webkit-touch-callout:none;-webkit-user-drag:none}#slist button[data-code]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 
+<div id="attgate" hidden dir="rtl" lang="ar" style="position:fixed;inset:0;z-index:95;background:linear-gradient(160deg,var(--cover),var(--cover-2));color:var(--on-cover);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center"></div>
 <div dir="rtl" lang="ar" id="app">
   <header class="cover"><div class="wrap" id="cover"></div></header>
   <main class="wrap">
+    <div id="attbar" class="note" hidden style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between"></div>
     <div id="notice" class="note" hidden></div>
     <section id="v-home" class="sec" style="gap:18px"></section>
     <section id="v-customers" class="sec" hidden>
@@ -411,12 +413,12 @@ function noLockRetry(){if(!S.noLock)return;if(bioKind()){S.noLock=false;sellBio(
 /* tell the owner (Settings ← users) whether this staff device is protected: on / none / old / web */
 async function presSec(v){if(!S.db||S.secSent===v)return;S.secSent=v;try{await S.db.table('rpc/acc_presence_sec','',{method:'POST',quiet:true,body:JSON.stringify({p_sec:v})})}catch(e){}}
 /* the Android app: version check, so old installs are asked to update */
-const APK_NEED=14;
+const APK_NEED=15;
 function apkVer(){const A=window.Android;if(!A)return -1;try{return typeof A.appVer==='function'?(+A.appVer()||0):0}catch(e){return 0}}
 function apkNew(){const A=window.Android;return !!(A&&typeof A.devSecure==='function')}
 function apkUpd(){const v=apkVer();if(v<0||v>=APK_NEED||S.updAsked)return;S.updAsked=true;
   const staff=isSeller()||isView(),u=$('#lockupd');if(staff&&!bioKind()&&u){/* old app and no fingerprint: nothing protects it, so the lock screen only offers the update */S.noLock=true;LK.open=false;$('#lock').hidden=false;$('#loginform').hidden=true;$('#lockform').hidden=true;$('#lockhelp').hidden=true;$('#lockbio').hidden=true;$('#lockchk').hidden=true;$('#lockmsg').textContent='📲 لازم تحدّث تطبيق المحاسبة لتقدر تفتحو. اكبس الزر تحت، وبعد ما يخلص التنزيل اكبس على إشارة «اكتمل التنزيل» واختار «تحديث».';u.hidden=false;return}
-  setTimeout(()=>{if(!$('#scrim').hidden)return;openSheet(`<h2>📲 في نسخة جديدة من تطبيق المحاسبة</h2><div class="note small" style="line-height:2">النسخة الجديدة فيها قفل أقوى للبرنامج (بصمة الإصبع أو الوجه أو قفل الجوال). البيانات ما بتروح.<br><b>طريقة التحديث:</b><br>١. اكبس «تنزيل النسخة الجديدة» تحت.<br>٢. استنى لتطلع إشارة «اكتمل التنزيل» فوق بالشاشة واكبس عليها (أو افتح ملف <span dir="ltr">muhasaba.apk</span> من «التنزيلات»).<br>٣. اكبس «تحديث» أو «تثبيت». إذا سألك الجوال عن السماح بتثبيت التطبيقات، اكبس «الإعدادات» وفعّل السماح وارجع.<br>٤. افتح التطبيق من جديد، وخلص.</div><a class="btn primary" href="../apk/muhasaba.apk">📲 تنزيل النسخة الجديدة</a><button class="btn" type="button" data-act="close">بعدين</button>`)},2500)}
+  setTimeout(()=>{if(!$('#scrim').hidden)return;openSheet(`<h2>📲 في نسخة جديدة من تطبيق المحاسبة</h2><div class="note small" style="line-height:2">النسخة الجديدة فيها قفل أقوى للبرنامج (بصمة الإصبع أو الوجه أو قفل الجوال)، وبصمة الدوام صارت تشتغل حتى بلا نت. البيانات ما بتروح.<br><b>طريقة التحديث:</b><br>١. اكبس «تنزيل النسخة الجديدة» تحت.<br>٢. استنى لتطلع إشارة «اكتمل التنزيل» فوق بالشاشة واكبس عليها (أو افتح ملف <span dir="ltr">muhasaba.apk</span> من «التنزيلات»).<br>٣. اكبس «تحديث» أو «تثبيت». إذا سألك الجوال عن السماح بتثبيت التطبيقات، اكبس «الإعدادات» وفعّل السماح وارجع.<br>٤. افتح التطبيق من جديد، وخلص.</div><a class="btn primary" href="../apk/muhasaba.apk">📲 تنزيل النسخة الجديدة</a><button class="btn" type="button" data-act="close">بعدين</button>`)},2500)}
 function bioLock(){if(!BIO.on||!bioKind()||S.loginRes)return;S.noLock=false;S.bioWait=true;lockXtra();LK.open=false;$('#lock').hidden=false;$('#loginform').hidden=true;$('#lockform').hidden=true;$('#lockhelp').hidden=true;$('#lockerr').textContent='';$('#lockmsg').textContent='افتح بالبصمة';$('#lockbio').hidden=false;setTimeout(async()=>{await tryBio();if($('#lock').hidden)S.bioOk=true},350)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.noLock&&!$('#lockchk').hidden){noLockRetry();return}if(!document.hidden&&S.F&&(S.F.role==='sales'||S.F.role==='view')&&BIO.on&&LK.hid&&Date.now()-LK.hid>60000&&$('#lock').hidden){S.bioOk=false;bioLock()}});
 async function tryBio(){if(BIO.busy||!BIO.on||!bioKind()||$('#lock').hidden||S.loginRes)return;BIO.busy=true;let ok=false;try{ok=await bioAuth()}finally{BIO.busy=false}if(ok&&!$('#lock').hidden&&!S.loginRes){LK.tries=0;S.bioOk=true;S.bioWait=false;lockHide()}}
@@ -4972,20 +4974,20 @@ function auditRender(){const f=S.F.alf,L=(S.F.al2||[]).filter(x=>f==='all'||(f==
    ${L.length?`<div class="list">${L.slice(0,300).map(x=>`<div class="row" style="align-items:flex-start"><span class="who"><b>${esc(AL[x.act]||x.act)}${x.what&&x.what!==AL[x.act]?' · '+esc(x.what):''}</b><small><span class="num">${new Date(x.t).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit',hour12:true}).replace(/\s?am$/i,' ص').replace(/\s?pm$/i,' م')}</span><span>${esc(x.dev||'')}</span>${x.who?`<span dir="ltr">${esc(x.who)}</span>`:''}</small><small>${Object.entries(x.info||{}).filter(([k,v])=>v!==''&&v!=null).map(([k,v])=>`<span>${esc(IK[k]||k)}: <b>${fmt(v)}</b></span>`).join('')}</small></span></div>`).join('')}</div>`:'<div class="empty">ما في تعديلات مسجلة بعد.</div>'}
    <button class="btn" type="button" data-act="close">إغلاق</button>`)}
 /* roles: the owner adds a staff e-mail with role «sales»; the database rules (roles.sql) enforce it on the server */
-async function roleLoad(){if(!EXT||!S.db)return;const em=(LS.get('thiqa-email')||'').toLowerCase();if(!em){/* جهاز المدير بلا إيميل محفوظ: بيضل مدير متل قبل */S.F.roleOK=true;try{arCheck()}catch(e){}return}try{const s=await S.db.doc('roles/'+em).get();const rl=s.exists?s.data().role:'';S.F.role=rl==='sales'?'sales':rl==='view'?'view':'owner';S.F.rname=s.exists?(s.data().name||''):''}catch(e){}S.F.roleOK=true;roleApply();try{arCheck()}catch(e){}}
+async function roleLoad(){if(!EXT||!S.db)return;const em=(LS.get('thiqa-email')||'').toLowerCase();if(!em){/* جهاز المدير بلا إيميل محفوظ: بيضل مدير متل قبل */S.F.roleOK=true;try{arCheck()}catch(e){}return}try{const s=await S.db.doc('roles/'+em).get();const rl=s.exists?s.data().role:'';S.F.role=rl==='sales'?'sales':rl==='view'?'view':'owner';S.F.rname=s.exists?(s.data().name||''):'';S.F.rdoc=s.exists?s.data():{}}catch(e){}S.F.roleOK=true;roleApply();try{attTick()}catch(e){}try{arCheck()}catch(e){}}
 /* «👁 مشاهدة فقط»: sees everything like the owner, can change nothing (blocked here and by the database rules) */
 const isView=()=>S.F.role==='view';
 function viewLock(){const d=S.db;if(!d||d._vw)return;d._vw=1;let last=0,tap=0;document.addEventListener('pointerdown',()=>{tap=Date.now()},true);
   const rej=()=>{if(Date.now()-tap<4000&&Date.now()-last>3000){last=Date.now();toast('👁 هالحساب للمشاهدة فقط، ما بيقدر يعدّل شي')}return Promise.reject(Object.assign(new Error('view-only'),{code:'view'}))};
   const od=d.doc,oc=d.collection,ot=d.table;d.doc=p=>Object.assign({},od(p),{set:rej,update:rej,delete:rej});d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:rej,doc:p=>Object.assign({},r.doc?r.doc(p):od(c+'/'+p),{set:rej,update:rej,delete:rej})})};
-  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen|rpc\/acc_presence_ping|rpc\/acc_presence_sec)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
+  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen|rpc\/acc_presence_ping|rpc\/acc_presence_sec|rpc\/acc_att_mark3|rpc\/acc_now)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
   try{paintSync()}catch(e){}}
 /* «بيّاع» (e.g. محمد سيف الاسلام): writes only drafts, cash entries and payments waiting for the owner; everything else is refused here and by the database */
 function sellLock(){const d=S.db;if(!d||d._sl)return;d._sl=1;let last=0;const okP=p=>/^(pend|audit|customers|ledgers)\//.test(p)||p==='meta/orders';
   const rej=()=>{if(Date.now()-last>3000){last=Date.now();toast('🔒 ما عندك صلاحية لهالشي')}return Promise.reject(Object.assign(new Error('no-perm'),{code:'perm'}))};
   const od=d.doc,oc=d.collection,ot=d.table,wrap=(p,r)=>okP(p)?r:Object.assign({},r,{set:rej,update:rej,delete:rej});
   d.doc=p=>wrap(p,od(p));d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:okP(c+'/x')?r.add:rej,doc:p=>{const id=p||newId();return wrap(c+'/'+id,r.doc?r.doc(id):od(c+'/'+id))}})};
-  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen|rpc\/acc_presence_ping|rpc\/acc_presence_sec)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
+  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!/^(acc_chat|rpc\/acc_chat_seen|rpc\/acc_presence_ping|rpc\/acc_presence_sec|rpc\/acc_att_mark3|rpc\/acc_now)$/.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
   /* the seller reads clean copies made by the database: customer names only (no balances), quantities only (no cost) */
   try{od('sx/customers').onSnapshot(s=>{const L=(s.exists&&s.data().list)||[];S.customers=L.map(c=>({...c,balance:0}));S.loaded=true;refresh()},()=>{})}catch(e){}
   try{od('sx/stock').onSnapshot(s=>{const v=s.exists?s.data():{};S.stock=v.items||{};if(v.wh&&v.wh.length)S.wh=v.wh;S.stockLoaded=true;if(S.view==='stock')refresh()},()=>{})}catch(e){}}
@@ -5064,11 +5066,15 @@ function pendSheet(){const P=S.apq||[],D=pendDrafts();openSheet(`<h2>📥 بان
 async function pendApply(p){if(p.kind==='fix')return fixApply(p);const ref=await pendPost(p);await pendMark(p.id,{st:'ok',okAt:new Date().toISOString(),ref});return true}
 function roleApply(){setTimeout(pendLoad,1500);chatInit();document.body.classList.toggle('role-view',isView());if(isSeller()){LS.set('thiqa-view',String(LS.get('thiqa-email')||'x').toLowerCase());LK.pin='';sellBio();setTimeout(()=>{S.spl=0;sellPendLoad()},2000)}
   if(isView()){if(S.view==='settings')show('home');LS.set('thiqa-view',String(LS.get('thiqa-email')||'x').toLowerCase());LK.pin='';try{lockHide()}catch(e){}viewLock();sellBio()}else if(!isSeller()){LS.set('thiqa-view',null);/* owner: bring the PIN back if a staff login on this phone had hidden it */const sp=(S.settings||{}).pin;if(sp&&!LK.pin){LK.pin=sp;LS.set('thiqa-pin',sp)}}const sales=!isOwner();document.body.classList.toggle('role-sales',sales);if(sales){S.settings={...S.settings,pmode:S.settings.pmode==='num'?'star':S.settings.pmode};S.pshow=false;if(sellLock(),!['sales','cash','customers','detail','stock'].includes(S.view))show('sales')}try{apkUpd()}catch(e){}}
+/* 👆 per account: link to a staff member + «لازم يسجّل دوامه بالبصمة» */
+function atUserHTML(u){const E=(S.staff||[]).filter(e=>empActive(e)&&!ownerRole(e));const on=u.att===true;
+  return`<small style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px"><select data-uemp="${esc(u.id)}" style="border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--bg)"><option value="">الموظف: اختار…</option>${E.map(e=>`<option value="${esc(e.id)}" ${u.emp===e.id?'selected':''}>${esc(e.name)}</option>`).join('')}</select>
+   <button class="btn sm${on?' primary':''}" type="button" data-act="at-u" data-id="${esc(u.id)}" data-v="${on?0:1}">${on?'👆 الدوام بالبصمة: مفروض ✅':'👆 فرض الدوام بالبصمة'}</button>${on&&!u.emp?'<span class="chip c-debt">اختار الموظف لحتى ينكتب بدفتر الدوام</span>':''}</small>`}
 async function usersSheet(){openSheet('<h2>👥 المستخدمين والصلاحيات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('roles').get();L=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){}
   let SEC={};try{for(const r of (await S.db.table('acc_presence','?select=email,sec',{quiet:true})||[]))SEC[String(r.email||'').toLowerCase()]=r.sec}catch(e){}
   const secH=e=>{const v=SEC[String(e).toLowerCase()];return v==='on'?'<span class="chip c-credit">🔒 جهازو محمي</span>':v==='none'?'<span class="chip c-debt">⚠️ جوالو بلا قفل (البرنامج مسكّر عليه)</span>':v==='old'?'<span class="chip c-debt">⚠️ تطبيق أندرويد قديم</span>':v==='web'?'<span class="chip c-zero">💻 بيفوت من المتصفح أو اللابتوب بلا بصمة</span>':''};
   openSheet(`<h2>👥 المستخدمين والصلاحيات</h2><div class="note small" style="line-height:1.9"><b>طريقة إضافة موظف:</b><br>١. من Supabase ← Authentication ← Add user: اكتب إيميله وكلمة سر وفعّل Auto Confirm. لاسم مستخدم بدل إيميل (مثلاً ASB70) اكتب بـ Supabase: <span dir="ltr">asb70@thiqa.local</span>.<br>٢. اكتب هون الإيميل أو اسم المستخدم (ASB70) واكبس «إضافة».<br>٣. بيفتح البرنامج وبيدخل بإيميله. «بيّاع» بيكتب فواتير (ما بتنزل إلا بعد تأكيدك)، بيسجّل مقبوضات ومصاريف، وبيسجّل دفعات زبائن (ما بتنحسب إلا بعد تأكيدك)، وبيشوف الكميات بس، وما بيشوف أرصدة ولا أرباح ولا الإعدادات، و«👁 مشاهدة فقط» بيشوف كل شي متلك وما بيقدر يغيّر ولا شي (محمي من السيرفر كمان).<br><b>مرة وحدة بس:</b> شغّل ملف <span dir="ltr">roles.sql</span> بـ Supabase ← SQL Editor حتى تنحمى البيانات من السيرفر كمان.</div>
-   ${L.length?`<div class="list">${L.map(u=>`<div class="row"><span class="who"><b dir="ltr" style="text-align:right">${esc(String(u.id).replace(/@thiqa\.local$/,''))}</b><small><span class="chip c-zero">${u.role==='sales'?'بيّاع':u.role==='view'?'👁 مشاهدة فقط':esc(u.role)}</span>${u.name?`<span>${esc(u.name)}</span>`:''}${secH(u.id)}</small></span><button class="btn sm danger" type="button" data-act="f-user-del" data-id="${esc(u.id)}">${S.armed==='ud'+u.id?'تأكيد':'إزالة'}</button></div>`).join('')}</div>`:'<span class="small muted">ما في موظفين بحسابات بعد.</span>'}
+   ${L.length?`<div class="list">${L.map(u=>`<div class="row"><span class="who"><b dir="ltr" style="text-align:right">${esc(String(u.id).replace(/@thiqa\.local$/,''))}</b><small><span class="chip c-zero">${u.role==='sales'?'بيّاع':u.role==='view'?'👁 مشاهدة فقط':esc(u.role)}</span>${u.name?`<span>${esc(u.name)}</span>`:''}${secH(u.id)}</small>${atUserHTML(u)}</span><button class="btn sm danger" type="button" data-act="f-user-del" data-id="${esc(u.id)}">${S.armed==='ud'+u.id?'تأكيد':'إزالة'}</button></div>`).join('')}</div>`:'<span class="small muted">ما في موظفين بحسابات بعد.</span>'}
    <form id="userform" class="card"><b>إضافة مستخدم</b><div class="grid2"><div class="field"><label for="us-e">الإيميل أو اسم المستخدم</label><input id="us-e" type="text" autocapitalize="none" dir="ltr" required></div><div class="field"><label for="us-n">الاسم</label><input id="us-n"></div></div>
     <div class="field"><label>الصلاحية</label><div class="seg"><button type="button" data-act="f-urole" data-v="sales" aria-pressed="${(S.F.urole||'sales')==='sales'}">بيّاع: يكتب وإنت بتأكد</button><button type="button" data-act="f-urole" data-v="view" aria-pressed="${S.F.urole==='view'}">👁 مشاهدة فقط: بيشوف كل شي وما بيعدّل</button></div></div><button class="btn primary" type="submit">إضافة</button></form>
    <button class="btn" type="button" data-act="close">إغلاق</button>`)}
@@ -5685,11 +5691,11 @@ function attCalc(tin,tout){const a=hm2(tin),b=hm2(tout);let late=0,ot=0;if(a!=nu
 function attSheet(day){day=day||today();S.F.attD=day;const L=(S.staff||[]).filter(e=>empActive(e)&&!ownerRole(e)),fri=new Date(day+'T12:00:00').getDay()===5;
   openSheet(`<h2>🕘 دفتر الدوام</h2><div class="sechead"><button class="btn sm" type="button" data-act="f-att-day" data-d="-1">→ السابق</button><b class="num">${dmy(day)}${hjOn()?`<br><small style="font-weight:500">${hj(day)}</small>`:''}</b>${day<today()?'<button class="btn sm" type="button" data-act="f-att-day" data-d="1">التالي ←</button>':'<span style="width:60px"></span>'}</div>
    ${fri?'<div class="note">اليوم جمعة، عطلة.</div>':''}<span class="small muted">الدوام من 9:30 الصبح لـ 9 المسا. التأخير والطلعة المبكرة بتنحسب «ساعات تأخير»، والبقاء بعد 9 «ساعات إضافية»، وبتنزل على رصيد ساعات كل موظف لحالها.</span>
-   <form id="attform"><div class="list">${L.map(e=>{const r=((e.att||{})[day])||{};return`<div class="row" style="flex-wrap:wrap;gap:8px"><span class="who" style="min-width:110px"><b>${esc(e.name)}</b><small id="att-h-${esc(e.id)}">${r.abs?'<span class="chip c-debt">غياب</span>':attTxt(r.in,r.out)}</small></span>
-     <label class="small">دخل <input type="time" data-att="${esc(e.id)}" data-k="in" value="${esc(r.in||'')}" style="border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--bg)"></label>
-     <label class="small">طلع <input type="time" data-att="${esc(e.id)}" data-k="out" value="${esc(r.out||'')}" style="border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--bg)"></label>
+   <form id="attform"><div class="list">${L.map(e=>{const r=((e.att||{})[day])||{},fp=atFP(e.id,day);return`<div class="row" style="flex-wrap:wrap;gap:8px"><span class="who" style="min-width:110px"><b>${esc(e.name)}</b><small id="att-h-${esc(e.id)}">${r.abs?'<span class="chip c-debt">غياب</span>':attTxt(r.in||fp.in,r.out||fp.out)}</small>${fp.ri||fp.ro?`<small>${fp.ri?`<span>👆 دخل <b class="num">${atH12(fp.ri.at)}</b></span>${atClaimTxt(fp.ri)}${atWhere(fp.ri)}`:''}${fp.ro?`<span>👆 طلع <b class="num">${atH12(fp.ro.at)}</b></span>${atClaimTxt(fp.ro)}${atWhere(fp.ro)}`:''}</small>`:''}</span>
+     <label class="small">دخل <input type="time" data-att="${esc(e.id)}" data-k="in" value="${esc(r.in||fp.in||'')}" style="border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--bg)"></label>
+     <label class="small">طلع <input type="time" data-att="${esc(e.id)}" data-k="out" value="${esc(r.out||fp.out||'')}" style="border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--bg)"></label>
      <label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-att="${esc(e.id)}" data-k="abs" ${r.abs?'checked':''}> غياب</label></div>`}).join('')||'<div class="row muted">ما في موظفين على رأس عملهم.</div>'}</div>
-   <div class="grid2"><button class="btn primary" type="submit">حفظ الدوام</button><button class="btn" type="button" data-act="f-att-now">⏱ دخلوا الكل هلق</button></div></form><button class="btn" type="button" data-act="close">إغلاق</button>`)}
+   <div class="grid2"><button class="btn primary" type="submit">حفظ الدوام</button><button class="btn" type="button" data-act="f-att-now">⏱ دخلوا الكل هلق</button></div></form>${atOwner()?'<span class="small muted">👆 = وقت بصمة الموظف من السيرفر. بينكتب لحاله بالخانة، وبس تكبس «حفظ الدوام» بينزل التأخير والإضافي على رصيده. إذا معه عذر عدّل الوقت قبل الحفظ.</span>'+atPlacesHTML():''}<button class="btn" type="button" data-act="close">إغلاق</button>`)}
 const attTxt=(a,b)=>{if(!a&&!b)return'';const c=attCalc(a,b);return(c.late>0?`<span class="chip c-due">تأخير ${fh(c.late)}</span>`:'')+(c.ot>0?`<span class="chip c-credit">إضافي ${fh(c.ot)}</span>`:'')+(c.late<=0&&c.ot<=0&&a&&b?'<span class="chip c-zero">دوام كامل</span>':'')};
 async function saveAtt(){const day=S.F.attD;if(!lockGuard(day))return;const L=(S.staff||[]).filter(e=>empActive(e)&&!ownerRole(e));let n=0;
   for(const e of L){const g=k=>document.querySelector(`[data-att="${e.id}"][data-k="${k}"]`),tin=(g('in')||{}).value||'',tout=(g('out')||{}).value||'',abs=!!(g('abs')&&g('abs').checked),old=((e.att||{})[day])||{};
@@ -5745,6 +5751,126 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 /* pack 3 hooks: catalog price push after any price change; attendance & monthly report entry points */
 {const _sp=saveProducts;saveProducts=async function(P){const prev=S.products||{};const r=await _sp(P);try{if(catSync().on){const ch=Object.keys(r).filter(k=>JSON.stringify(prev[k])!==JSON.stringify(r[k]));if(ch.length)catPush(ch).catch(()=>{});const gone=Object.keys(prev).filter(k=>!r[k]);if(gone.length&&S.db&&S.db.table)S.db.table('pub_items','?code=in.('+gone.map(k=>encodeURIComponent('"'+String(k).trim().replace(/"/g,'')+'"')).join(',')+')',{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({show:false})}).catch(()=>{})}}catch(e){}return r}}
 {const _s=renderStaff;renderStaff=function(){_s();if(!isOwner())return;const el=$('#v-staff');if(el&&!el.querySelector('[data-act=f-att]'))el.insertAdjacentHTML('afterbegin','<button class="btn primary" type="button" data-act="f-att">🕘 دفتر الدوام اليوم</button>')}}
+
+/* ---------- 👆 تسجيل الدوام بالبصمة (2026-12-13): الموظف المفروض عليه بيبصم حضور وانصراف، الوقت من السيرفر، والموقع بيتسجّل للمقارنة مع المحل (تنبيه بس، ما بيمنع) ---------- */
+const AT={me:null,meDay:'',busy:false,rows:{},rolesAt:0,roles:[],places:null,load:{}};
+const atTZ='Asia/Damascus';
+const atHM=t=>{if(!t)return'';try{return new Intl.DateTimeFormat('en-GB',{timeZone:atTZ,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(t))}catch(e){return''}};
+const atH12=t=>{const v=atHM(t);if(!v)return'';let [h,m]=v.split(':').map(Number);const pm=h>=12;h=h%12||12;return h+':'+String(m).padStart(2,'0')+(pm?' م':' ص')};
+const atNowH=()=>{const v=atHM(Date.now());return hm2(v)||0};
+const atFri=d=>new Date(d+'T12:00:00').getDay()===5;
+const atOn=()=>!!(EXT&&S.db&&S.F&&(S.F.role==='sales'||S.F.role==='view')&&S.F.rdoc&&S.F.rdoc.att===true);
+const atOwner=()=>!!(EXT&&S.db&&S.F&&S.F.roleOK&&S.F.role!=='sales'&&S.F.role!=='view');
+const atLate=v=>{const h=hm2(v);return h!=null&&h>T_IN?Math.round((h-T_IN)*60):0};
+const atEff=r=>r?(r.claim&&r.ok==='y'?r.claim:atHM(r.at)):'';
+const atH12v=v=>{if(!v)return'';let [h,m]=v.split(':').map(Number);const pm=h>=12;h=h%12||12;return h+':'+String(m).padStart(2,'0')+(pm?' م':' ص')};
+/* the time the employee wrote when he could not fingerprint on time (no internet): waiting / accepted / refused */
+const atClaimTxt=r=>!r||!r.claim?'':r.off_at?(r.ok==='y'?`<span class="chip c-credit">📴 بصم بلا نت ${atH12v(r.claim)} ✅</span>`:r.ok==='n'?`<span class="chip c-debt">📴 بلا نت ${atH12v(r.claim)}: رفضته</span>`:`<span class="chip c-due">📴 بصم بلا نت ${atH12v(r.claim)} بساعة الموبايل (ما فينا نتأكد)</span>`):r.ok==='y'?`<span class="chip c-credit">✔️ قبلت ${atH12v(r.claim)}</span>`:r.ok==='n'?`<span class="chip c-debt">✖ رفضت ${atH12v(r.claim)}</span>`:`<span class="chip c-due">⏳ كاتب إنو ${r.kind==='out'?'طلع':'وصل'} ${atH12v(r.claim)}</span>`;
+const atMin=m=>m>=60?Math.floor(m/60)+' س'+(m%60?' و'+(m%60)+' د':''):m+' د';
+function atPos(){return new Promise(res=>{if(!navigator.geolocation){res(null);return}let done=false;const fin=v=>{if(!done){done=true;res(v)}};setTimeout(()=>fin(null),15000);
+  try{navigator.geolocation.getCurrentPosition(p=>fin({lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy||0)}),()=>fin(null),{enableHighAccuracy:true,timeout:14000,maximumAge:0})}catch(e){fin(null)}})}
+function atDist(a,b){const R=6371000,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))}
+/* where was the fingerprint: ok near a shop, ⚠️ far / no location; tap the pin to open the map */
+function atWhere(r){if(!r)return'';if(r.lat==null)return'<span class="chip c-debt">⚠️ بلا موقع</span>';const map=`<a href="https://maps.google.com/?q=${r.lat},${r.lng}" target="_blank" rel="noopener" class="chip c-zero" style="text-decoration:none">📍 الخريطة</a>`;
+  const P=(AT.places||[]).filter(p=>p&&p.lat!=null);if(!P.length)return map;let best=null;for(const p of P){const d=atDist(r,p);if(!best||d<best.d)best={d,n:p.n}}
+  const lim=150+Math.min(Number(r.acc)||0,300);return(best.d<=lim?`<span class="chip c-credit">✅ ${esc(best.n||'بالمحل')}</span>`:`<span class="chip c-debt">⚠️ برّا المحل (${best.d>=1000?(best.d/1000).toFixed(1)+' كم':best.d+' م'})</span>`)+map}
+
+/* ---- 📴 بصمة بلا نت: الوقت من عدّاد الجوال (بيعدّ من آخر تشغيل وما حدا بيقدر يغيّره) + آخر وقت أخدناه من السيرفر. تغيير ساعة الموبايل ما بيأثر. إذا الجوال انطفى أو التطبيق قديم: بساعة الموبايل وبتستنى موافقة المدير ---- */
+const atOffline=()=>(S.net&&S.net.on===false)||navigator.onLine===false;
+function atClk(){const A=window.Android;if(!A||typeof A.clock!=='function')return null;try{const [el,bt]=String(A.clock()).split(',').map(Number);return el>0?{el,bt}:null}catch(e){return null}}
+async function atAnchor(force){if(atOffline()||!atClk())return;let a={};try{a=JSON.parse(LS.get('thiqa-att-anc')||'{}')}catch(e){}if(!force&&a.at&&Date.now()-a.at<600000)return;
+  try{const c0=atClk(),t=await S.db.table('rpc/acc_now','',{method:'POST',quiet:true,body:'{}'}),c1=atClk(),ms=Date.parse(t);if(!ms||!c0||!c1||c1.el-c0.el>8000)return;LS.set('thiqa-att-anc',JSON.stringify({srv:ms,el:Math.round((c0.el+c1.el)/2),bt:c1.bt,at:Date.now()}))}catch(e){}}
+function atNowSafe(){let a=null;try{a=JSON.parse(LS.get('thiqa-att-anc')||'null')}catch(e){}const c=atClk();
+  if(a&&c&&a.bt===c.bt&&c.el>=a.el&&c.el-a.el<48*3600e3)return{t:a.srv+(c.el-a.el),trust:true};return{t:Date.now(),trust:false}}
+const atQ=()=>{try{return JSON.parse(LS.get('thiqa-att-q')||'[]')}catch(e){return[]}},atQset=L=>LS.set('thiqa-att-q',L.length?JSON.stringify(L):null);
+const atDayOf=t=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:atTZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t))}catch(e){return today()}};
+async function atFlush(){const L=atQ();if(!L.length||atOffline()||AT.flushing||!atOn())return;AT.flushing=true;let n=0;
+  try{while(true){const L2=atQ();if(!L2.length)break;const x=L2[0];
+    try{await S.db.table('rpc/acc_att_mark3','',{method:'POST',body:JSON.stringify({p_kind:x.kind,p_lat:x.lat,p_lng:x.lng,p_acc:x.acc,p_off:new Date(x.t).toISOString(),p_trust:!!x.trust})});n++}
+    catch(e){if(e&&e.code==='unavailable')break;/* refused by the server (too old / account off): drop it, nothing to retry */}
+    atQset(atQ().slice(1))}}finally{AT.flushing=false}
+  if(n){await atMine(true);atBar();toast('📤 انرفعت '+(n>1?n+' بصمات':'بصمتك')+' اللي انعملت بلا نت')}}
+window.addEventListener('online',()=>setTimeout(()=>{try{atFlush()}catch(e){}},3000));
+
+/* ---- employee side ---- */
+async function atMine(force){const d=today();if(!force&&AT.me&&AT.meDay===d)return AT.me;try{const a=await S.db.table('acc_att','?select=kind,day,at,claim,ok,off_at&day=gte.'+addDays(d,-1),{quiet:true})||[];const o={};for(const r of a)if(r.day===d){o[r.kind]=r.at;o[r.kind+'R']=r}
+  const y=a.filter(r=>r.day===addDays(d,-1));o.yIn=(y.find(r=>r.kind==='in')||{}).at;o.yOut=(y.find(r=>r.kind==='out')||{}).at;AT.me=o;AT.meDay=d;LS.set('thiqa-att-me',JSON.stringify({d,o}));return atMerge(o)}catch(e){let c=null;try{c=JSON.parse(LS.get('thiqa-att-me')||'null')}catch(x){}const o=c&&c.d===d?c.o:{};return atMerge(o)}}
+/* fingerprints still waiting on this phone (no internet) count as done for today */
+function atMerge(o){o={...o};for(const x of atQ()){if(atDayOf(x.t)!==today())continue;if(x.kind==='in'&&!o.in){o.in=new Date(x.t).toISOString();o.inQ=1}if(x.kind==='out'){o.out=new Date(x.t).toISOString();o.outQ=1}}AT.me=o;AT.meDay=today();return o}
+async function attTick(){if(!atOn()){const b=$('#attbar');if(b)b.hidden=true;const g=$('#attgate');if(g)g.hidden=true;return}
+  if(!$('#lock').hidden||S.bioWait||S.noLock)return;atAnchor();await atFlush();const me=await atMine();if(!me){atBar();return}atBar();
+  const d=today(),h=atNowH();if(!me.in&&!atFri(d)&&h>=6&&h<T_OUT&&!AT.skip)atGate()}
+function atBar(){const b=$('#attbar');if(!b)return;const me=AT.me||{},fri=atFri(today());if(!atOn()){b.hidden=true;return}
+  const h=atNowH(),y=!me.in&&me.yIn&&!me.yOut&&h<6;
+  b.innerHTML=me.in?`<span class="small">👆 حضورك اليوم <b class="num">${atH12(me.in)}</b>${me.inQ?' (📴 محفوظة عالجوال، بتنرفع لما يرجع النت)':atMyClaim(me.inR)}${me.out?` · انصرافك <b class="num">${atH12(me.out)}</b>${me.outQ?' (📴 محفوظة عالجوال)':atMyClaim(me.outR)}`:''}</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm${me.out?'':' primary'}" type="button" data-act="at-out">${me.out?'👋 انصرف من جديد':'👋 انصرف'}</button><button class="btn sm" type="button" data-act="at-late">انصرفت قبل وما كان في نت؟</button></span>`
+    :y?`<span class="small">👆 حضورك امبارح <b class="num">${atH12(me.yIn)}</b></span><button class="btn sm primary" type="button" data-act="at-out">👋 انصرف</button>`
+    :fri?'':`<span class="small">لسّا ما سجّلت حضورك اليوم</span><button class="btn sm primary" type="button" data-act="at-gate">👆 سجّل حضور</button>`;
+  b.hidden=!b.innerHTML}
+const atMyClaim=r=>!r||!r.claim?'':r.off_at&&r.ok==='y'?` (📴 بصمة بلا نت ${atH12v(r.claim)})`:r.ok==='y'?` (✔️ المدير قبل ${atH12v(r.claim)})`:r.ok==='n'?` (✖ المدير رفض ${atH12v(r.claim)})`:` (⏳ كاتب ${atH12v(r.claim)}، ناطر موافقة المدير)`;
+function atGate(msg){const g=$('#attgate');if(!g)return;const nm=S.F.rname||'';const web=bioKind()!=='native';
+  g.innerHTML=`<div style="font-size:52px">👆</div><h2 style="margin:0">صباح الخير${nm?' '+esc(nm):''}</h2><div>سجّل حضورك ببصمتك لحتى تكمّل.<br><small>الوقت بينحسب من السيرفر، والموقع بيتسجّل معه.</small></div>
+   <button class="btn primary" type="button" data-act="at-in" style="min-width:220px;font-size:18px">👆 بصمة الحضور</button>
+   <button class="btn sm" type="button" data-act="at-clt">ما قدرت أبصم وقت وصلت (ما كان في نت)؟</button>
+   <div id="atcl" hidden style="display:flex;flex-direction:column;gap:8px;min-width:240px"><label class="small">الساعة اللي وصلت فيها <input type="time" id="at-cl" style="border-radius:8px;padding:6px;color:#111;background:#fff;border:0"></label><input id="at-nt" placeholder="شو صار؟ (مثلاً ما كان في نت بالمحل)" style="border-radius:8px;padding:8px;color:#111;background:#fff;border:0"><small>المدير بيشوف الوقت اللي كتبته وبيوافق عليه أو لأ. البصمة بتنسجّل هلق بوقتها الحقيقي.</small></div><div class="small" id="atmsg" style="min-height:1.5em">${msg?esc(msg):''}</div>
+   ${web?'<button class="btn sm" type="button" data-act="at-skip">متابعة بلا تسجيل (سجّل من جوالك)</button>':''}`;g.hidden=false}
+async function atMark(kind,cl,nt){if(AT.busy)return;const msg=t=>{const m=$('#atmsg');if(m&&(!$('#attgate').hidden||S.F.sheetAt))m.textContent=t;else toast(t)};
+  AT.busy=true;try{let k=bioKind();if(k==='web'&&!LS.get('thiqa-bio-id')){if(await bioEnroll()){BIO.on=true;LS.set('thiqa-bio','1')}}
+    if(!bioKind()){msg('جهازك ما فيه بصمة أو قفل. سجّل من تطبيق الجوال');return}
+    msg('حط بصمتك…');S.bioWait=true;let ok=false;try{ok=await bioAuth()}finally{S.bioWait=false}if(!ok){msg('ما زبطت البصمة، جرّب مرة تانية');return}
+    const now=atNowSafe();msg('عم ناخد موقعك…');const p=await atPos();msg('عم نسجّل…');
+    const offSave=()=>{atQset([...atQ().filter(x=>!(x.kind==='out'&&kind==='out'&&atDayOf(x.t)===atDayOf(now.t))),{kind,t:now.t,trust:now.trust,lat:p?p.lat:null,lng:p?p.lng:null,acc:p?p.acc:null}]);atMerge(AT.me&&AT.meDay===today()?AT.me:{});$('#attgate').hidden=true;if(S.F.sheetAt)closeSheet();S.F.sheetAt=0;atBar();
+      toast('📴 ما في نت: انحفظت بصمتك عالجوال '+atH12(now.t)+'، وبتنرفع لحالها لما يرجع النت')};
+    if(atOffline()&&!cl){offSave();return}let at;
+    try{at=await S.db.table('rpc/acc_att_mark3','',{method:'POST',body:JSON.stringify({p_kind:kind,p_lat:p?p.lat:null,p_lng:p?p.lng:null,p_acc:p?p.acc:null,p_claim:cl||null,p_note:nt||null})})}catch(e){if(e&&e.code==='unavailable'&&!cl){offSave();return}throw e}if(S.F.sheetAt)closeSheet();S.F.sheetAt=0;
+    await atMine(true);$('#attgate').hidden=true;atBar();toast((kind==='in'?'✅ انسجّل حضورك ':'👋 انسجّل انصرافك ')+atH12(at||Date.now())+(cl?' · وكتبت '+atH12v(cl)+'، ناطر موافقة المدير':'')+(p?'':' (بلا موقع: شغّل الموقع بالجوال)'))}
+  catch(e){console.error(e);msg(e&&e.status===400?(cl?'الساعة اللي كتبتها لازم تكون قبل هلق':'تسجيل الدوام مو مفعّل لحسابك، احكي المدير'):'ما انسجّل، جرّب مرة تانية')}finally{AT.busy=false}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="at-"]');if(!b)return;const a=b.dataset.act,D=b.dataset;e.preventDefault();e.stopPropagation();
+  if(a==='at-in'){const box=$('#atcl'),cl=box&&!box.hidden?(($('#at-cl')||{}).value||''):'',nt=box&&!box.hidden?(($('#at-nt')||{}).value||'').trim():'';if(box&&!box.hidden&&!cl){const m=$('#atmsg');if(m)m.textContent='اكتب الساعة اللي وصلت فيها';return}atMark('in',cl,nt);return}
+  if(a==='at-gate'){AT.skip=false;atGate();return}if(a==='at-clt'){const x=$('#atcl');if(x)x.hidden=!x.hidden;return}
+  if(a==='at-out'){atMark('out');return}
+  if(a==='at-late'){S.F.sheetAt=1;openSheet(`<h2>👋 انصراف متأخر بالتسجيل</h2><span class="small muted">إذا طلعت من الشغل وما قدرت تبصم وقتها، اكتب الساعة اللي طلعت فيها. البصمة بتنسجّل هلق بوقتها الحقيقي، والمدير بيوافق على الوقت اللي كتبته أو لأ.</span><div class="field"><label for="at-ocl">الساعة اللي طلعت فيها</label><input type="time" id="at-ocl"></div><div class="field"><label for="at-ont">شو صار؟</label><input id="at-ont" placeholder="مثلاً ما كان في نت"></div><button class="btn primary" type="button" data-act="at-out-cl">👆 بصمة الانصراف</button><div class="small" id="atmsg"></div><button class="btn" type="button" data-act="close">إلغاء</button>`);return}
+  if(a==='at-out-cl'){const cl=(($('#at-ocl')||{}).value||'');if(!cl){toast('اكتب الساعة اللي طلعت فيها');return}atMark('out',cl,(($('#at-ont')||{}).value||'').trim());return}
+  if(a==='at-dec'){atDecide(D.e,D.d,D.k,D.v==='1');return}if(a==='at-skip'){AT.skip=true;$('#attgate').hidden=true;return}
+  if(a==='at-open'){attSheet(today());return}
+  if(a==='at-u'){atUserSet(D.id,{att:D.v==='1'});return}
+  if(a==='at-pl-add'){atPlaceAdd();return}if(a==='at-pl-del'){atPlaceDel(+D.i);return}},true);
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.uemp!=null)atUserSet(t.dataset.uemp,{emp:t.value})},true);
+setInterval(()=>{try{attTick()}catch(e){}},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>{try{attTick()}catch(e){}},1500)});
+{const _h=lockHide;lockHide=function(){_h.apply(this,arguments);setTimeout(()=>{try{attTick()}catch(e){}},400)}}
+
+/* ---- owner side ---- */
+async function atRoles(force){if(!force&&AT.roles.length&&Date.now()-AT.rolesAt<120000)return AT.roles;try{const s=await S.db.collection('roles').get();AT.roles=s.docs.map(d=>({id:d.id,...d.data()}));AT.rolesAt=Date.now()}catch(e){}return AT.roles}
+async function atPlaces(force){if(AT.places&&!force)return AT.places;try{const s=await S.db.doc('meta/att').get();AT.places=(s.exists&&s.data().places)||[]}catch(e){AT.places=AT.places||[]}return AT.places}
+async function atLoad(day,force){if(!atOwner())return false;if(!force&&AT.load[day]&&Date.now()-AT.load[day]<60000)return false;AT.load[day]=Date.now();
+  await Promise.all([atRoles(),atPlaces()]);let a;try{a=await S.db.table('acc_att','?select=email,day,kind,at,lat,lng,acc,claim,note,ok,off_at,trust&day=eq.'+day,{quiet:true})||[]}catch(e){return false}
+  const o={};for(const r of a){(o[r.email]=o[r.email]||{})[r.kind]=r}const ch=JSON.stringify(o)!==JSON.stringify(AT.rows[day]||{});AT.rows[day]=o;return ch}
+const atEmail=id=>{const u=AT.roles.find(r=>r.emp===id);return u?String(u.id).toLowerCase():''};
+/* for the attendance book: fingerprint times of one staff member on one day */
+function atFP(id,day){const em=atEmail(id),r=em&&(AT.rows[day]||{})[em];if(!r)return{};return{in:r.in?atEff(r.in):'',out:r.out?atEff(r.out):'',ri:r.in,ro:r.out}}
+function atCardHTML(){const L=AT.roles.filter(u=>u.att===true);if(!L.length)return'';const d=today(),R=AT.rows[d]||{},fri=atFri(d),h=atNowH();
+  const nm=u=>{const e=(S.staff||[]).find(x=>x.id===u.emp);return e?e.name:(u.name||String(u.id).replace(/@thiqa\.local$/,''))};
+  const em=u=>String(u.id).toLowerCase(),dec=(u,x)=>x&&x.claim&&x.ok==='w'?`<span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${x.note?`<span class="small">«${esc(x.note)}»</span>`:''}<button class="btn sm primary" type="button" data-act="at-dec" data-e="${esc(em(u))}" data-d="${d}" data-k="${x.kind}" data-v="1">✔️ قبول ${atH12v(x.claim)}</button><button class="btn sm" type="button" data-act="at-dec" data-e="${esc(em(u))}" data-d="${d}" data-k="${x.kind}" data-v="0">✖ رفض</button></span>`:'';
+  const rows=L.map(u=>{const r=R[em(u)]||{},lt=r.in?atLate(atEff(r.in)):0;
+    return`<div class="row" style="flex-wrap:wrap;gap:6px;align-items:flex-start"><span class="who"><b>${esc(nm(u))}</b><small>${r.in?`<span>${r.in.off_at?'📤 انرفعت':'👆 بصم دخول'} <b class="num">${atH12(r.in.at)}</b></span>${atClaimTxt(r.in)}${lt>0?`<span class="chip c-due">تأخير ${atMin(lt)}</span>`:'<span class="chip c-credit">عالوقت ✅</span>'}${atWhere(r.in)}`:fri?'<span class="muted">جمعة</span>':`<span class="chip ${h>T_IN?'c-debt':'c-zero'}">لسّا ما سجّل</span>`}</small>
+     ${dec(u,r.in)}${r.out?`<small><span>${r.out.off_at?'📤 انصراف انرفع':'👆 بصم انصراف'} <b class="num">${atH12(r.out.at)}</b></span>${atClaimTxt(r.out)}${atWhere(r.out)}</small>`:''}${dec(u,r.out)}</span></div>`}).join('');
+  return`<div class="sechead"><h2>🕘 دوام اليوم</h2><small>${L.filter(u=>R[String(u.id).toLowerCase()]&&R[String(u.id).toLowerCase()].in).length} من ${L.length} بصموا</small></div><div class="list">${rows}</div><button class="btn sm" type="button" data-act="at-open" style="align-self:flex-start">فتح دفتر الدوام</button>`}
+function atCardPaint(){const v=$('#v-home');if(!v||!atOwner())return;let c=$('#attcard');const html=atCardHTML();
+  if(!html){if(c)c.remove();return}if(!c){c=document.createElement('div');c.id='attcard';c.className='sec';const t=[...v.querySelectorAll('.sec')].find(x=>/فريق العمل/.test(x.textContent));if(t)v.insertBefore(c,t);else v.appendChild(c)}if(c.innerHTML!==html)c.innerHTML=html}
+{const _r=renderHome;renderHome=function(){_r.apply(this,arguments);try{if(!atOwner())return;atCardPaint();atLoad(today()).then(ch=>{if(ch||!$('#attcard'))atCardPaint()})}catch(e){}}}
+setInterval(()=>{if(atOwner()&&S.view==='home'&&!document.hidden)atLoad(today()).then(ch=>{if(ch)atCardPaint()})},60000);
+{const _a=attSheet;attSheet=function(day){_a(day);if(!atOwner())return;const d=day||today();atLoad(d).then(ch=>{if(ch&&S.F.attD===d&&$('#attform')&&!$('#attform').dataset.dirty)_a(d)})}}
+document.addEventListener('input',e=>{const f=e.target&&e.target.closest&&e.target.closest('#attform');if(f)f.dataset.dirty='1'},true);
+async function atDecide(em,day,kind,ok){if(!atOwner())return;await fguard(async()=>{await S.db.table('rpc/acc_att_decide','',{method:'POST',body:JSON.stringify({p_email:em,p_day:day,p_kind:kind,p_ok:ok})});audit('att',ok?'قبول وقت كتبه الموظف':'رفض وقت كتبه الموظف',{email:em,day,k:kind});AT.load[day]=0;await atLoad(day,true);atCardPaint();if($('#attform'))attSheet(S.F.attD||day);toast(ok?'✔️ انقبل الوقت، بينكتب بدفتر الدوام':'✖ انرفض، بيضل وقت البصمة الحقيقي')})}
+async function atUserSet(id,patch){if(!atOwner())return;await fguard(async()=>{const s=await S.db.doc('roles/'+id).get();if(!s.exists)return;await S.db.doc('roles/'+id).update(patch);
+  audit('role',patch.att!=null?(patch.att?'فرض تسجيل الدوام بالبصمة':'إلغاء فرض تسجيل الدوام'):'ربط حساب بموظف',{email:id,...patch});AT.rolesAt=0;toast(patch.att!=null?(patch.att?'✅ صار لازم يسجّل دوامه بالبصمة':'انلغى فرض البصمة عليه'):'انربط الحساب بالموظف');usersSheet()})}
+/* shop locations: the owner stands in the shop and taps «أضف مكاني هلق» */
+function atPlacesHTML(){const P=AT.places||[];return`<div class="card"><b>📍 مواقع المحلات</b><span class="small muted">البرنامج بيقارن مكان بصمة الموظف مع هالمواقع. إذا كان أبعد من 150 متر بيطلعلك ⚠️ «برّا المحل»، بس ما بيمنعه. لتضيف محل: كون واقف فيه واكبس الزر.</span>
+   ${P.length?`<div class="list">${P.map((p,i)=>`<div class="row"><span class="who"><b>${esc(p.n||'محل')}</b><small><a href="https://maps.google.com/?q=${p.lat},${p.lng}" target="_blank" rel="noopener">📍 الخريطة</a></small></span><button class="btn sm" type="button" data-act="at-pl-del" data-i="${i}">إزالة</button></div>`).join('')}</div>`:'<span class="small muted">ما في مواقع بعد.</span>'}
+   <div class="field"><label for="at-pln">اسم المحل</label><input id="at-pln" placeholder="مثلاً محل النعيمي"></div><button class="btn" type="button" data-act="at-pl-add">📍 أضف مكاني هلق كمحل</button></div>`}
+async function atPlaceAdd(){const n=(($('#at-pln')||{}).value||'').trim();if(!n){toast('اكتب اسم المحل');return}toast('عم ناخد موقعك…');const p=await atPos();if(!p){toast('ما قدرت آخد الموقع. شغّل الموقع بالجوال واسمح للبرنامج');return}
+  await fguard(async()=>{const P=[...(await atPlaces(true)),{n,lat:p.lat,lng:p.lng,acc:p.acc,at:new Date().toISOString()}];await S.db.doc('meta/att').set({places:P});AT.places=P;audit('att','إضافة موقع محل',{name:n});toast('✅ انضاف «'+n+'» (دقة '+p.acc+' م)');attSheet(S.F.attD||today())})}
+async function atPlaceDel(i){await fguard(async()=>{const P=[...(await atPlaces(true))];const x=P.splice(i,1)[0];if(!x)return;await S.db.doc('meta/att').set({places:P});AT.places=P;audit('att','إزالة موقع محل',{name:x.n||''});attSheet(S.F.attD||today())})}
+AL.att='الدوام بالبصمة';
 {const _r=renderReports;renderReports=function(){_r();const el=$('#v-reports');if(el&&S.rep.inv&&!el.querySelector('[data-act=f-mrep]'))el.insertAdjacentHTML('afterbegin','<button class="btn primary" type="button" data-act="f-mrep">📑 التقرير الشهري لمؤسس الشركة (صورة أو PDF)</button>')}}
 
 /* ==FIN-END== */
@@ -5815,7 +5941,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261213-1300';
+const BUILD='20261213-1400';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
