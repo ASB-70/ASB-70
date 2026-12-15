@@ -1026,10 +1026,10 @@ async function stmtSheet(n){
 }
 function outBox(cv,name,extra,re){
   const box=$('#stmtbox');if(!box)return;S.stmtCv=cv;S.outName=name;S.outRe=re||null;S.outNP=false;S.npL=null;S.outCtx=S.nextCtx||null;S.nextCtx=null;const c=cust(S.cid),num=c?waNum(c.phone):'';
-  box.className='sec';box.innerHTML=`${S.dl?`<div class="grid2"><button class="btn primary" type="button" data-act="save-stmt">حفظ كصورة</button><button class="btn primary" type="button" data-act="save-pdf">حفظ كملف PDF</button></div>`:`<div class="note">اضغط مطوّلاً على الصورة ثم «حفظ» أو «مشاركة».</div>`}
+  S.outM='c';box.className='sec';box.innerHTML=`${S.dl?`<div class="grid2"><button class="btn primary" type="button" data-act="save-stmt">حفظ كصورة</button><button class="btn primary" type="button" data-act="save-pdf">حفظ كملف PDF</button></div>`:`<div class="note">اضغط مطوّلاً على الصورة ثم «حفظ» أو «مشاركة».</div>`}
     ${window.Android&&typeof window.Android.sendToCompany==='function'&&num?`<div class="grid2"><button class="btn wa" type="button" data-act="wa-direct" data-kind="png">إرسال الصورة لواتساب الزبون</button><button class="btn wa" type="button" data-act="wa-direct" data-kind="pdf">إرسال PDF لواتساب الزبون</button></div>`:''}
     ${!(window.Android&&typeof window.Android.sendToCompany==='function')?`<div class="grid2"><button class="btn wa" type="button" data-act="share-out" data-kind="png">إرسال الصورة</button><button class="btn wa" type="button" data-act="share-out" data-kind="pdf">إرسال PDF</button></div>`:''}
-    ${S.outRe?`<button class="btn" type="button" id="np-btn" data-act="np-toggle">🙈 إخفاء الأسعار والإجمالي (نسخة للعامل أو الشحن)</button>`:''}
+    ${S.outRe?`<div class="seg" role="group" aria-label="نوع النسخة" id="out-seg" style="margin:0"><button type="button" data-act="out-mode" data-m="c" aria-pressed="true">🧾 الزبون</button><button type="button" data-act="out-mode" data-m="w" aria-pressed="false">${S.wh.length>1?'👷 الصانع':'🙈 بلا أسعار'}</button><button type="button" data-act="out-mode" data-m="s" aria-pressed="false">🚚 الشحن</button></div>`:''}
     ${S.outCtx?`<div class="small" id="prline">${prLine(S.outCtx.printed)}</div>`:''}<button class="btn" type="button" data-act="print-out">🖨 طباعة</button>
     ${num?`<a class="btn wa" href="https://wa.me/${num}" target="_blank" rel="noopener">فتح محادثة الزبون في واتساب</a>`:''}
     <span class="small muted">«إرسال الصورة» يفتح قائمة المشاركة ← اختر واتساب ثم الزبون. إذا ما ظهرت القائمة (اللابتوب) تُنسخ الصورة ويُفتح واتساب الزبون فتلصقها بـ Ctrl+V.</span>
@@ -1402,7 +1402,61 @@ async function invView(id){
   outBox(cv,'فاتورة '+inv.no+' '+c.name,`${inv.void?`<div class="note" style="background:var(--debt-bg);color:var(--debt);order:-1"><b>🚫 فاتورة ملغاة</b> · ${esc(whenTxt(inv.void.at))} · السبب: ${esc(inv.void.why||'')}</div>`:''}<div class="card"><div class="sechead"><b>ربح الفاتورة</b>${pmode()!=='num'?`<button class="btn sm" type="button" data-act="pshow">${S.pshow?'🙈 إخفاء الربح':'👁 إظهار الربح'}</button>`:'<small>يظهر لك فقط، لا يُطبع</small>'}</div>${inv.profit==null?'<span class="muted small">أُنشئت قبل نظام المخزون، لا يوجد حساب ربح.</span>':`<div class="trio"><div style="background:var(--sunk)"><span style="color:var(--muted)">رأس المال</span><b class="num" style="color:var(--ink)">${pc(money(inv.costTotal||0))}</b></div><div style="background:var(--sunk)"><span style="color:var(--muted)">البيع</span><b class="num" style="color:var(--ink)">${money(inv.total)}</b></div><div style="background:var(--credit-bg)"><span style="color:var(--credit)">الربح${inv.costTotal?' '+pc(Math.round(inv.profit/inv.costTotal*100)+'%'):''}</span><b class="num" style="color:var(--credit)">${pc(money(inv.profit))}</b></div></div>${profList(inv)}${inv.noCost?`<span class="note">${inv.noCost} مادة بدون تكلفة مسجّلة، لم تدخل في رأس المال ولا في الربح.</span>`:''}`}</div>${retsHTML(inv)}${c.walkin?'':`<button class="btn" type="button" data-open="${esc(c.id)}">👤 فتح حساب الزبون (الكشف والحركات)</button>`}${inv.void?'':isOwner()?`<button class="btn" type="button" data-act="f-ret">↩️ إرجاع بضاعة من هالفاتورة</button><div class="grid2"><button class="btn" type="button" data-act="edit-inv">تعديل الفاتورة</button><button class="btn danger" type="button" data-act="f-inv-void">إلغاء الفاتورة</button></div>`:''}`,np=>drawInvoice(c,inv,{noPrice:np}));S.npL=npW();{const nb=$('#np-btn');if(nb&&S.npL)nb.textContent=S.npL[0]}
 }
 const SHAM={name:'عبدالسلام عبدالملك بادنجكي',code:'04cf902ccf1826f782db2c391cb0e48b',img:new Image()};SHAM.img.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAVwAAAFcAQAAAACsbTuBAAABmklEQVR42u1bMW4DMQwji+7y/3/XH9gvYAfJPhfp0KwVhQwOzIkRKEpyKPw51gfeCIMNNvi/giFdyhHSrANCL1emrhX4EwAiEwIEmF8XtaifV6auJ5gkBwBoQhOIRzHOlanrqBtXMFQqEeIWDVPn3AAggID22dQ5N04aZGIwJrfZkKnrDF7MyH6k3EVajvvK1PXTjbt2VHvye1kxdV3nGykUOdnYJjTbFk1Inm901Y01AGgNLWrx7mGftDF1DXUjlBJR80/pGXRcemLd6Kkb5S5KNwZiIsStHvJctKtu1CA0toAc3diSYt3oXFOyfLxmxXah9qKt/cbToYROb/J4UetGY90ocZBuR1pXcm70nZk/K7Z0not1v3gt3UxdPy96xRGKOu+yYr/RE8wTZ5OydYOj6guHqev+7iv3KQyd+oK9YTF16P3uiwMc0Bc1awn7bGZNXe+3PbmKRepGTMbk4h6cmrreuRGTISyevZvWAMCYpq75u6/qYUP5wTYepq5pbqzr91+sFz5lSudetJm6bmD6P48GG2zwm+BvVX8sVLjwmCwAAAAASUVORK5CYII=';
-async function drawInvoice(c,inv,opt){const NP=!!(opt&&opt.noPrice);
+const outSeg=m=>{S.outM=m;document.querySelectorAll('#out-seg [data-act=out-mode]').forEach(z=>z.setAttribute('aria-pressed',String(z.dataset.m===m)))};
+/* «نسخة الشحن» for the shipping office: no prices, no totals, no balance, no warehouses, no Sham Cash QR (Sam 2026-12-15: never any amount, even ضد الدفع) */
+async function drawShip(c,inv){
+  try{await Promise.race([Promise.all([document.fonts.load('700 40px "Readex Pro"'),document.fonts.load('600 28px "IBM Plex Sans Arabic"')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+  const W=1080,P=48,DF='"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif',BF='"IBM Plex Sans Arabic",Tahoma,sans-serif',DR=!!inv.draftMode,items=inv.items||[];
+  const mx=document.createElement('canvas').getContext('2d'),NMW=W-2*P-70-150-170-24;
+  const lay=items.map(it=>{const t=String(it.name||'').replace(/\s+/g,' ').trim(),wd=f=>{mx.font=f;return mx.measureText(t).width};
+    for(const sz of [26,24,22])if(wd('600 '+sz+'px '+BF)<=NMW)return{h:68,sz,L:[t]};
+    const sz=22,f='600 '+sz+'px '+BF,L=[''];for(const z of t.split(' ')){const q=L[L.length-1]?L[L.length-1]+' '+z:z;mx.font=f;if(mx.measureText(q).width<=NMW||!L[L.length-1])L[L.length-1]=q;else L.push(z)}
+    return{h:L.length>2?120:96,sz,L}});
+  const headH=210,boxH=150,ctnH=190,infH=128,thH=60,rowsH=lay.reduce((a,l)=>a+l.h,0)||68,totH=66,noteH=inv.note?70:0,sigH=130,footH=60;
+  const H=headH+24+boxH+22+ctnH+22+infH+26+thH+rowsH+totH+noteH+sigH+footH;
+  const cv=document.createElement('canvas'),K=hiK(H);cv.width=W*K;cv.height=H*K;const x=cv.getContext('2d');x.scale(K,K);
+  const tx=(s,px,py,font,col,al,ltr)=>{x.direction=ltr?'ltr':'rtl';x.textAlign=al||'center';x.font=font;x.fillStyle=col;x.fillText(s,px,py)};
+  const fit=(s,max,font)=>{s=String(s==null?'':s);x.font=font;if(x.measureText(s).width<=max)return s;while(s.length>1&&x.measureText(s+'…').width>max)s=s.slice(0,-1);return s+'…'};
+  const rr=(px,py,w,h,r,fill,stroke,lw)=>{x.beginPath();if(x.roundRect)x.roundRect(px,py,w,h,r);else x.rect(px,py,w,h);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=lw||2;x.stroke()}};
+  x.fillStyle='#FFFFFF';x.fillRect(0,0,W,H);x.fillStyle='#13265C';x.fillRect(0,0,W,headH);
+  const lx=drawLogo(x,W-P-170,20,170)?W-P-194:W-P;
+  {const TW=lx-P-300;let z=34,f;do{f='600 '+z+'px '+DF;x.font=f;if(x.measureText(S.settings.company).width<=TW)break}while(--z>22);tx(fit(S.settings.company,TW,f),lx,90,f,'#F3F6FF','right')}
+  tx('🚚 نسخة مكتب الشحن · بدون أسعار',lx,140,'500 26px '+BF,'#AEBBE0','right');
+  tx(DR?'رقم الطلب':'رقم الفاتورة',P,62,'400 22px '+BF,'#AEBBE0','left');
+  tx('#'+fit(inv.no||'—',260,'700 64px '+DF),P,132,'700 64px '+DF,'#FFFFFF','left',true);
+  tx(dmy(inv.date),P,178,'500 26px '+DF,'#AEBBE0','left',true);
+  let y=headH+24;const half=(W-2*P-20)/2;
+  const box=(px,w,label,v1,v2,yy,h)=>{rr(px,yy,w,h,16,'#FFFFFF','#D5DBE8',2);tx(label,px+w/2,yy+40,'600 22px '+BF,'#5A6684');{let z=30,f;do{f='700 '+z+'px '+DF;x.font=f;if(x.measureText(v1||'—').width<=w-30)break}while(--z>22);tx(fit(v1||'—',w-30,f),px+w/2,yy+(v2?86:96),f,'#101B33')}if(v2)tx(fit(v2,w-30,'600 26px '+DF),px+w/2,yy+128,'600 26px '+DF,'#101B33','center',true)};
+  const city=MYCITY,phone=(S.settings.blPhone||'0945 215 551'),cn=(c.walkin&&inv.cname)||c.name||'';
+  box(W-P-half,half,'المرسل',(S.settings.company||'').split(/\s+/).slice(0,2).join(' ')+' · '+city,phone,y,boxH);
+  box(P,half,'المستلم',cn+(inv.dest?' · '+inv.dest:''),inv.phone||c.phone||'',y,boxH);
+  y+=boxH+22;rr(P,y,W-2*P,ctnH,22,'#FFF1E4','#F0A060',3);
+  const tc=invCart(inv);tx('📦 عدد الطرود',W/2,y+50,'600 28px '+BF,'#7A3D06');tx(tc>0?f1(tc)+' طرد':'—',W/2,y+150,'700 88px '+DF,'#101B33');
+  y+=ctnH+22;const third=(W-2*P-40)/3,loc=inv.dest===MYCITY;
+  box(W-P-third,third,'مكتب الشحن',inv.shipper||(loc?'تسليم مباشر':''),'',y,infH);
+  box(W-P-2*third-20,third,'أجور الشحن',loc?'—':(inv.shipFee||''),'',y,infH);
+  box(P,third,'المحتوى','أدوات منزلية','',y,infH);
+  y+=infH+26;const cols=[['#',70],['المادة',NMW+24],['الكود',170],['الطرود',150]],xs=[];{let cx=W-P;for(const [,w] of cols){xs.push(cx);cx-=w}}
+  x.fillStyle='#13265C';x.fillRect(P,y,W-2*P,thH);cols.forEach(([l,w],i)=>tx(l,xs[i]-w/2,y+39,'600 23px '+BF,'#FFFFFF'));
+  cv._th={y:y*K,h:thH*K};cv._lbl='نسخة الشحن · '+(DR?'طلب':'فاتورة')+' #'+String(inv.no||'—')+' · '+cn;y+=thH;cv._rs=y*K;cv._rh=68*K;const rb=[];
+  const grid=(yy,h)=>{x.strokeStyle='#D5DBE8';x.lineWidth=1.5;x.strokeRect(P,yy,W-2*P,h);for(let i=1;i<cols.length;i++){x.beginPath();x.moveTo(xs[i],yy);x.lineTo(xs[i],yy+h);x.stroke()}};
+  items.forEach((it,i)=>{const l=lay[i],h=l.h;if(i%2){x.fillStyle='#F4F6FB';x.fillRect(P,y,W-2*P,h)}grid(y,h);
+    tx(String(i+1),xs[0]-35,y+h/2+9,'600 24px '+DF,'#101B33');
+    const f='600 '+l.sz+'px '+BF,lh=Math.round(l.sz*1.25),n=Math.min(l.L.length,3),y0=y+h/2-(n-1)*lh/2+l.sz*0.36;l.L.slice(0,3).forEach((s,j)=>tx(j===2&&l.L.length>3?fit(l.L.slice(2).join(' '),NMW,f):s,xs[1]-(NMW+24)/2,y0+j*lh,f,'#101B33'));
+    const cd=codeOf(it)||it.code;tx(fit(cd||'',150,'600 22px '+DF),xs[2]-85,y+h/2+8,'600 22px '+DF,'#5A6684','center',true);
+    const lc=lineCart(it);tx(lc>0?f1(lc):f1(nv(pzQ(it)))+' '+pzU(it),xs[3]-75,y+h/2+10,lc>0?'700 28px '+DF:'600 20px '+BF,'#101B33');
+    y+=h;rb.push(y*K)});
+  if(!items.length){grid(y,68);y+=68}cv._rb=rb;cv._re=y*K;
+  x.fillStyle='#E3E8F1';x.fillRect(P,y,W-2*P,totH);grid(y,totH);x.strokeStyle='#13265C';x.lineWidth=2;x.beginPath();x.moveTo(P,y+1);x.lineTo(W-P,y+1);x.moveTo(P,y+6);x.lineTo(W-P,y+6);x.stroke();
+  tx(items.length+' '+(items.length>2&&items.length<11?'مواد':'مادة'),xs[1]-(NMW+24)/2,y+44,'700 26px '+DF,'#101B33');tx(tc>0?f1(tc):'—',xs[3]-75,y+44,'700 28px '+DF,'#101B33');
+  y+=totH;if(inv.note){tx(fit('ملاحظة: '+inv.note,W-2*P,'600 24px '+BF),W/2,y+48,'600 24px '+BF,'#101B33')}y+=noteH;
+  const sw=(W-2*P-60)/2;x.setLineDash([10,8]);x.strokeStyle='#9AA6C2';x.lineWidth=2;for(const sx of [W-P-sw,P]){x.beginPath();x.moveTo(sx,y+56);x.lineTo(sx+sw,y+56);x.stroke()}x.setLineDash([]);
+  tx('توقيع واستلام مكتب الشحن',W-P-sw/2,y+96,'600 22px '+BF,'#5A6684');tx('تاريخ الاستلام',P+sw/2,y+96,'600 22px '+BF,'#5A6684');y+=sigH;
+  if(H*K<=Math.round(cv.width*841.89/595.28)*1.22)tx('صفحة 1 / 1',W/2,y+34,'500 20px '+BF,'#8A94AE');
+  if(inv.void){x.save();x.translate(W/2,H/2);x.rotate(-0.35);x.font='800 190px '+DF;x.fillStyle='rgba(179,38,30,.16)';x.textAlign='center';x.direction='rtl';x.fillText('ملغاة',0,60);x.restore()}
+  return cv;
+}
+async function drawInvoice(c,inv,opt){if(opt&&opt.noPrice==='ship')return drawShip(c,inv);const NP=!!(opt&&opt.noPrice);
   /* worker copy: no prices + «من مستودع» column; a line split over two warehouses becomes one row per warehouse (same #) */
   const WC=NP&&S.wh.length>1,dw=inv.wh||'main',WHC=['#13265C','#C2410C','#0B7447','#7C3AED','#B45309','#0E7490'],whCol=w=>WHC[Math.max(0,S.wh.findIndex(z=>z.id===w))%WHC.length];
   const src=inv.items||[],items=WC?[].concat(...src.map((it,n)=>{const L=Object.entries(wparts(it,dw)).filter(([w,q])=>q>0);if(!L.length)L.push([iw(it,{wh:dw}),nv(it.qty)]);return L.map(([w,q])=>({...it,qty:q,_n:n+1,_w:w,_sp:L.length>1}))})):src;
@@ -3322,7 +3376,7 @@ async function ordPrint(id){let o=(S.orders||[]).find(x=>x.id===id),c=o&&cust(o.
   try{o=await ensureOrdNo(o)}catch(e){}S.cid=o.cid;S.armed=null;const pend=(S.orders||[]).filter(x=>x.st!=='d').sort((a,b)=>(a.at||'').localeCompare(b.at||'')),r=pend.findIndex(x=>x.id===id)+1,dr=o.draft||{};
   openSheet(`<h2>مسودة ${esc(c.name)}</h2><div id="stmtbox" class="empty">جارٍ تجهيز المسودة…</div>`);
   const inv={draftMode:true,wh:dr.wh||'main',no:numOf(o.no)?String(o.no):(r?String(r):'—'),date:ldate(o.at),due:o.due||'',phone:dr.phone||c.phone,dest:dr.dest||'',shipper:dr.shipper||'',shipFee:dr.shipFee||'',pay:dr.pay||'',note:o.note||'',disc:dr.disc||0,items:(dr.items||[]).map(x=>({...x,code:codeOf(x)}))};
-  try{const cv=await Promise.race([drawInvoice(c,inv,{noPrice:true}),new Promise((_,j)=>setTimeout(()=>j(new Error('t')),15000))]);S.nextCtx={kind:'ord',id:o.id,printed:o.printed||null};const zq=zeroQtyItems(inv.items);outBox(cv,'مسودة '+inv.no+' '+c.name,zq.length?`<div class="note" style="order:-1;background:var(--debt-bg);color:var(--debt);border:2px solid var(--debt)"><b>⚠️ هالمسودة فيها ${zq.length} مادة بلا كمية:</b> ${zq.map(x=>esc(x.name||x.code)).join('، ')}<br>عدّلها قبل ما تبعتها.</div>`:'',np=>drawInvoice(c,inv,{noPrice:np}));S.outNP=true;S.npL=npW();const nb=$('#np-btn');if(nb)nb.textContent=S.npL?S.npL[1]:'👁 إظهار الأسعار والإجمالي'}catch(e){console.error(e);const bx=$('#stmtbox');if(bx)bx.textContent='تعذّر تجهيز المسودة.'}}
+  try{const cv=await Promise.race([drawInvoice(c,inv,{noPrice:true}),new Promise((_,j)=>setTimeout(()=>j(new Error('t')),15000))]);S.nextCtx={kind:'ord',id:o.id,printed:o.printed||null};const zq=zeroQtyItems(inv.items);outBox(cv,'مسودة '+inv.no+' '+c.name,zq.length?`<div class="note" style="order:-1;background:var(--debt-bg);color:var(--debt);border:2px solid var(--debt)"><b>⚠️ هالمسودة فيها ${zq.length} مادة بلا كمية:</b> ${zq.map(x=>esc(x.name||x.code)).join('، ')}<br>عدّلها قبل ما تبعتها.</div>`:'',np=>drawInvoice(c,inv,{noPrice:np}));S.outNP=true;S.npL=npW();outSeg('w');const nb=$('#np-btn');if(nb)nb.textContent=S.npL?S.npL[1]:'👁 إظهار الأسعار والإجمالي'}catch(e){console.error(e);const bx=$('#stmtbox');if(bx)bx.textContent='تعذّر تجهيز المسودة.'}}
 /* printed mark: set only after the user confirms the paper came out of the printer */
 const prChip=p=>p&&p.n?`<span class="chip c-credit">🖨 طُبعت${p.n>1?' ×'+p.n:''}</span>`:'<span class="chip c-zero">لم تُطبع</span>';
 const prLine=p=>p&&p.n?`🖨 طُبعت ${p.n===1?'مرة وحدة':p.n===2?'مرتين':p.n+' مرات'} · آخر مرة <span class="num">${new Date(p.at).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).replace(/\s?am$/i,' ص').replace(/\s?pm$/i,' م')}</span>`:'🖨 لم تُطبع بعد';
@@ -3942,6 +3996,8 @@ document.addEventListener('click',e=>{
   if(b.dataset.act==='ord-done'){const id=b.dataset.id,o0=S.orders.find(x=>x.id===id);if(!o0||o0.st!=='d'||o0.invNo){toast('ما بتنتقل المسودة لـ«المسلّمة» إلا بتحويلها لفاتورة');return}guard(async()=>{await ordSave(S.orders.map(x=>{if(x.id!==id)return x;const y={...x};if(x.st==='d'){y.st='w';delete y.doneAt}else{y.st='d';y.doneAt=today()}return y}));closeSheet();renderSales();toast('تم التحديث')});return}
   if(b.dataset.act==='ord-del'){if(S.armed!=='od'){S.armed='od';b.textContent='اضغط ثانية لتأكيد الحذف';return}const id=b.dataset.id;guard(async()=>{const oo=S.orders.find(x=>x.id===id);audit('ord-del','حذف مسودة طلب',{c:oo&&oo.cname,no:oo&&oo.no});await ordSave(S.orders.filter(x=>x.id!==id));S.armed=null;closeSheet();renderSales();toast('حُذف الطلب')});return}
   if(b.dataset.act==='ord-print'){ordPrint(b.dataset.id);return}
+  if(b.dataset.act==='out-mode'){const m=b.dataset.m;if(!S.outRe||S.busy||m===S.outM)return;S.busy=true;const base=(S.outName||'').replace(/ · نسخة (الشحن|الصانع|بلا أسعار)$/,'');
+    S.outRe(m==='s'?'ship':m==='w').then(cv=>{S.outNP=m!=='c';S.stmtCv=cv;S.outName=base+(m==='s'?' · نسخة الشحن':m==='w'?(S.wh.length>1?' · نسخة الصانع':' · نسخة بلا أسعار'):'');const im=$('#stmtbox img');if(im)im.src=cv.toDataURL('image/png');outSeg(m);toast(m==='s'?'صارت نسخة الشحن: بلا أسعار، فيها الطرود وتفاصيل الشحن':m==='w'?(S.wh.length>1?'صارت نسخة الصانع: بدون أسعار ومع المستودع':'صارت النسخة بدون أسعار'):'رجعت نسخة الزبون بالأسعار')}).catch(()=>toast('تعذّر التبديل')).finally(()=>{S.busy=false});return}
   if(b.dataset.act==='np-toggle'){if(!S.outRe||S.busy)return;S.busy=true;const nx=!S.outNP;S.outRe(nx).then(cv=>{S.outNP=nx;S.stmtCv=cv;const im=$('#stmtbox img');if(im)im.src=cv.toDataURL('image/png');const NL=S.npL||['🙈 إخفاء الأسعار والإجمالي (نسخة للعامل أو الشحن)','👁 إظهار الأسعار والإجمالي','صارت النسخة بدون أسعار','رجعت النسخة بالأسعار'];b.textContent=nx?NL[1]:NL[0];toast(nx?NL[2]:NL[3])}).catch(()=>toast('تعذّر التبديل')).finally(()=>{S.busy=false});return}
   if(b.dataset.act==='cred-open'){credSheet();return}
   if(b.dataset.act==='print-out'){if(!S.stmtCv)return;const C=S.outCtx;if(C&&C.printed&&C.printed.n)toast('⚠️ انتبه: هالـ'+(C.kind==='inv'?'فاتورة':'مسودة')+' مطبوعة من قبل ('+C.printed.n+' مرة)');
@@ -6166,7 +6222,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261215-2000';
+const BUILD='20261215-2100';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
