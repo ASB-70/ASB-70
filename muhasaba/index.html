@@ -5994,7 +5994,7 @@ async function saveAtt(){const day=S.F.attD;if(!lockGuard(day))return;const L=(S
     if(c.ot>0)log.push({id:newId(),type:'hot',d:day,h:c.ot,n:'دوام: بقي لـ '+tout,att:day});
     if(abs)log.push({id:newId(),type:'leave',d:day,days:1,paid:false,kind:'abs',n:'غياب',att:day});
     const att={...(base.att||{}),[day]:abs?{abs:true}:{in:tin,out:tout}};await S.db.doc('staff/'+e.id).update({log,att});n++}
-  toast(n?'انحفظ دوام '+n+' موظف ونزل التأخير والإضافي على رصيدهم':'ما في تغيير');attSheet(day)}
+  if(!n){toast('✅ كلشي محفوظ، ما في شي جديد');return}toast('انحفظ دوام '+n+' موظف ونزل التأخير والإضافي على رصيدهم');attSheet(day)}
 
 /* ---------- 5) monthly report for the company president ---------- */
 async function mrep(m){m=m||today().slice(0,7);openSheet(`<h2>📑 تقرير ${esc(mName(m))}</h2><div class="seg">${[0,-1,-2].map(i=>{const x=addMonths(today().slice(0,7),i);return`<button type="button" data-act="f-mrep" data-v="${x}" aria-pressed="${x===m}">${esc(mName(x))}</button>`}).join('')}</div><div id="stmtbox" class="empty">جارٍ تجهيز التقرير…</div>`);
@@ -6324,7 +6324,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261215-2340';
+const BUILD='20261215-2350';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
