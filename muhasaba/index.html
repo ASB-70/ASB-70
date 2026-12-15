@@ -2022,7 +2022,7 @@ async function shcGo(){const O=S.shc,box=$('#bltbox');if(!O||!box)return;if(O.cu
 /* ---------- «صور المتوفر مع الأسعار»: كل مادة متوفرة = كرت (صورة كاملة + الكود + السعر + التعبئة) بملف مضغوط واحد + إكسل بالأسعار، للحفظ على الموبايل (Sam 2026-12-15) ---------- */
 const szAv=(k,w)=>w==='all'?tripAv(k):(S.stock&&S.stock[k]?r2(wq(k,w)-resvAll(k,w)):null);
 function szCodes(w){return Object.keys(S.products).filter(k=>{const p=S.products[k];return p&&!p.off&&nv(szAv(k,w))>0}).sort((a,b)=>String(a).localeCompare(String(b),'en',{numeric:true}))}
-function szipSheet(){if(!S.stockLoaded||!S.stock){toast('لحظة، عم يحمّل المخزون… جرّب كمان شوي');return}const P0=S.szip||{};S.szip={w:P0.w&&(P0.w==='all'||S.wh.some(x=>x.id===P0.w))?P0.w:'all',tier:P0.tier||'price',cur:P0.cur||'usd',tpl:P0.tpl||'classic'};szipPaint()}
+function szipSheet(){if(!S.stockLoaded||!S.stock){toast('لحظة، عم يحمّل المخزون… جرّب كمان شوي');return}const P0=S.szip||{};S.szip={w:P0.w&&(P0.w==='all'||S.wh.some(x=>x.id===P0.w))?P0.w:'all',tier:P0.tier||'price',cur:P0.cur||'usd',tpl:P0.tpl||'classic',q:P0.q||'hi'};szipPaint()}
 function szipPaint(){const O=S.szip;if(!O)return;const sg=(k,v,l)=>`<button type="button" data-act="f-szip" data-k="${k}" data-v="${esc(v)}" aria-pressed="${O[k]===v}">${l}</button>`,n=szCodes(O.w).length;
   openSheet(`<h2>🗜 صور البضاعة المتوفرة</h2>
    <span class="small muted"><b class="num">${n}</b> مادة متوفرة (الكمية أكتر من صفر بعد الطلبيات المحجوزة)</span>
@@ -2030,17 +2030,18 @@ function szipPaint(){const O=S.szip;if(!O)return;const sg=(k,v,l)=>`<button type
    <div class="field"><label>السعر اللي بيطلع عالصورة</label><div class="seg">${sg('tier','price','نصف جملة')}${sg('tier','pt','مفرق')}</div></div>
    <div class="field"><label>العملة</label><div class="seg">${sg('cur','usd','دولار $')}${sg('cur','syp','ليرة سورية')}</div>${O.cur==='syp'?`<span class="small muted">${nlr(curRate())>0?'كل سعر = الدولار × سعر الصرف '+nlr(curRate()).toLocaleString('en-US')+' (ليرة جديدة)':'⚠️ ما في سعر صرف مسجّل'}</span>`:''}</div>
    <div class="field"><label>شكل الكرت</label><div class="seg">${SHC_TPL.filter(t=>t[0]!=='white'&&t[0]!=='story').map(t=>sg('tpl',t[0],t[1])).join('')}</div></div>
-   ${szOldApk()?`<div class="note small">📲 لتطلع الصور بالدقة المضاعفة (أوضح بالتكبير) لازم تحدّث تطبيق المحاسبة. هلّق رح تطلع بالدقة العادية. <a href="../apk/muhasaba.apk" download>تنزيل النسخة الجديدة</a></div>`:''}
+   <div class="field"><label>دقة الصور</label><div class="seg">${sg('q','hi','🔍 مضاعفة (أوضح بالتكبير)')}${sg('q','std','عادية (ملف أصغر)')}</div><span class="small muted">${szQ()==='hi'?'كل صورة 2160×2700. الملف تقريباً '+Math.max(1,Math.round(n*0.6))+' ميغا.':'كل صورة 1080×1350. الملف تقريباً '+Math.max(1,Math.round(n*0.11))+' ميغا.'}</span></div>
+   ${szOldApk()&&O.q==='hi'?`<div class="note small">📲 الدقة المضاعفة بدها النسخة الجديدة من تطبيق المحاسبة. هلّق رح تطلع بالدقة العادية. <a href="../apk/muhasaba.apk" download>تنزيل النسخة الجديدة</a></div>`:''}
    <span class="small muted">بيطلع ملف مضغوط واحد (ZIP) فيه صورة لكل مادة، واسم كل صورة فيه الكود والاسم والسعر، ومعهن ملف إكسل بالأسعار (بدون التكلفة). بينحفظ بالتنزيلات (Download).</span>
    <button class="btn primary" type="button" data-act="f-szip-go" ${n?'':'disabled'}>🗜 تجهيز الملف المضغوط (${n} صورة)</button><div id="szbox"></div>
    <button class="btn" type="button" data-act="close">إغلاق</button>`)}
-const szStream=()=>{const A=window.Android;return !!(A&&typeof A.zipOpen==='function')},szOldApk=()=>!!window.Android&&!szStream(),szHi=()=>szStream()||(!window.Android&&!pvMob());
+const szStream=()=>{const A=window.Android;return !!(A&&typeof A.zipOpen==='function')},szOldApk=()=>!!window.Android&&!szStream(),szHi=()=>szStream()||(!window.Android&&!pvMob()),szQ=()=>S.szip&&S.szip.q==='hi'&&szHi()?'hi':'std';
 const szSafe=t=>String(t||'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim();
 async function szipGo(){const O=S.szip,box=$('#szbox');if(!O||!box)return;if(O.cur==='syp'&&!(nlr(curRate())>0)){toast('ما في سعر صرف مسجّل');return}
   const codes=szCodes(O.w);if(!codes.length){toast('ما في مواد متوفرة');return}
   const msg=t=>{box.innerHTML=`<div class="empty">${t}</div>`};msg('جارٍ التجهيز…');
   try{await loadJSZip()}catch(e){box.innerHTML='<div class="note">تعذّر تحميل أداة الضغط، تأكد من النت وجرّب مرة تانية.</div>';return}
-  const A=window.Android,ST=szStream(),HI=szHi(),wi=O.w==='all'?'All':'WH'+(S.wh.findIndex(x=>x.id===O.w)+1),fnm=fileName('Altheqa Stock '+wi+' '+today(),'zip');
+  const A=window.Android,ST=szStream(),HI=szQ()==='hi',wi=O.w==='all'?'All':'WH'+(S.wh.findIndex(x=>x.id===O.w)+1),fnm=fileName('Altheqa Stock '+wi+' '+today(),'zip');
   if(ST&&!A.zipOpen(fnm)){box.innerHTML='<div class="note">ما قدرت أفتح ملف بالتنزيلات. تأكد إنو في مساحة فاضية بالموبايل وجرّب مرة تانية.</div>';return}
   const b64=bl=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]);f.onerror=rej;f.readAsDataURL(bl)});let bytes=0;
   const z=ST?null:new JSZip(),put=async(f,bl)=>{bytes+=bl.size||bl.byteLength||0;if(ST){const d=await b64(bl instanceof Blob?bl:new Blob([bl]));if(!A.zipAdd(f,d))throw new Error('zipAdd')}else z.file(f,bl,{binary:true})};
@@ -6391,7 +6392,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261216-0200';
+const BUILD='20261216-0215';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
