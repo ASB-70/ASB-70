@@ -6247,7 +6247,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-/* 🕌 أوقات الصلاة: بتنحسب عالجوال نفسه بلا نت، مطابقة لتقويم حلب (الفجر والعشاء 18°، المغرب +2 د، العصر حسب ظل المثل)
+/* 🕌 أوقات الصلاة: بتنحسب عالجوال نفسه بلا نت، مطابقة لتقويم الأوائل لحلب (الفجر 18°، العشاء 17° +5 د، المغرب +2 د، العصر حسب ظل المثل)
    الموقع من GPS، وإذا ما في بياخد آخر موقع معروف، وإذا ما في شي بياخد حلب. الإعدادات لكل جوال لحالو */
 const PR_N=['الفجر','الشروق','الظهر','العصر','المغرب','العشاء'],PR_ALERT=[0,2,3,4,5],PR_IQ=[25,0,20,20,5,20];/* الإقامة بعد الأذان بالدقايق، متل تقويم حلب */
 const prIq=(i,t)=>t+PR_IQ[i]*6e4;
@@ -6261,8 +6261,8 @@ function prCalc(y,m,d,lat,lng){const R=Math.PI/180,sn=x=>Math.sin(x*R),cs=x=>Mat
   const noon=t=>fx(12-sun(t).eq,24);
   const at=(a,t,ccw)=>{const s=sun(t),T=Math.acos((-sn(a)-sn(s.dc)*sn(lat))/(cs(s.dc)*cs(lat)))/R/15,n=noon(t);return n+(ccw?-T:T)};
   const asr=t=>{const s=sun(t),a=-Math.atan(1/(1+Math.tan(Math.abs(lat-s.dc)*R)))/R;return at(a,t)};
-  let h=[5,6,12,13,18,18];for(let i=0;i<2;i++){const t=h.map(x=>x/24);h=[at(18,t[0],1),at(.833,t[1],1),noon(t[2]),asr(t[3]),at(.833,t[4]),at(18,t[5])]}
-  h[2]+=1/60;h[4]+=2/60;const base=Date.UTC(y,m-1,d);
+  let h=[5,6,12,13,18,18];for(let i=0;i<2;i++){const t=h.map(x=>x/24);h=[at(18,t[0],1),at(.833,t[1],1),noon(t[2]),asr(t[3]),at(.833,t[4]),at(17,t[5])]}
+  h[2]+=1/60;h[4]+=2/60;h[5]+=5/60;/* تقويم الأوائل لحلب: الفجر 18°، العشاء 17° (+5 د متل برنامج سام)، المغرب +2 د */const base=Date.UTC(y,m-1,d);
   return h.map(x=>Math.round((base+(x-lng/15)*36e5)/6e4)*6e4)}
 /* مواقيت يوم (حسب تاريخ الجوال) مع ضبط الدقايق على جامع الحارة (الشروق ما بينضبط) */
 const prDayCache={};
@@ -6291,7 +6291,7 @@ function prPanel(){const p=$('#prpanel'),now=Date.now(),a=prDay(new Date(now)),n
    ${sw('full','شاشة الأذان الكاملة وقت الصلاة')}${window.Android?sw('ntf','إشعار عالجوال والبرنامج مسكّر'):''}
    <div class="prrow"><span>ضبط مع جامع الحارة</span><span style="display:flex;gap:6px;align-items:center"><button class="btn sm" type="button" data-act="pr-adj" data-d="-1">−</button><b class="num" dir="ltr" style="min-width:42px;text-align:center">${PR.adj>0?'+':''}${PR.adj} د</b><button class="btn sm" type="button" data-act="pr-adj" data-d="1">+</button></span></div>
    ${v>=0&&v<17&&PR.ntf?`<div class="note small">📲 لتوصلك الإشعارات والبرنامج مسكّر، نزّل النسخة الجديدة من التطبيق وثبّتها فوق القديمة (البيانات ما بتروح). <a class="btn sm primary" href="../apk/muhasaba.apk">تنزيل</a></div>`:''}
-   <span class="small muted">الحساب عالجوال بلا إنترنت، مطابق لتقويم حلب (الفجر والعشاء 18°، المغرب بعد الغروب بدقيقتين).</span>`}
+   <span class="small muted">الحساب عالجوال بلا إنترنت، مطابق لتقويم الأوائل لحلب.</span>`}
 /* شاشة الأذان */
 const PR_AY='﴿رِجَالٌ لَّا تُلْهِيهِمْ تِجَارَةٌ وَلَا بَيْعٌ عَن ذِكْرِ اللَّهِ وَإِقَامِ الصَّلَاةِ وَإِيتَاءِ الزَّكَاةِ ۙ يَخَافُونَ يَوْمًا تَتَقَلَّبُ فِيهِ الْقُلُوبُ وَالْأَبْصَارُ﴾';
 function prBeep(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const x=prBeep.c||(prBeep.c=new C());if(x.state==='suspended')x.resume();
