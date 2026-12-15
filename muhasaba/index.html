@@ -1905,7 +1905,7 @@ async function drawCards(o){try{await Promise.race([Promise.all([document.fonts.
   const T=SHC_TPL.some(t=>t[0]===o.tpl)?o.tpl:'classic',SP=o.px!==false,SR=o.cur==='syp'?nlr(curRate()):0,PX=v=>SR>0?syT(v,SR):pr(v),W=1080,H=T==='story'?1920:1350,P=40,DF='"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif',BF='"IBM Plex Sans Arabic",Tahoma,sans-serif',NV='#13265C',OR='#F28C1E',OR2='#F05A0A',GD='#E2B857',pages=[];
   const ph=(o.phone||'').trim(),ad=(o.addr||'').trim();
   const rr=(x,X,Y,w,h,r)=>{x.beginPath();if(x.roundRect)x.roundRect(X,Y,w,h,r);else x.rect(X,Y,w,h)};
-  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  const SC=o.sc>1?o.sc:1,cv=document.createElement('canvas');cv.width=Math.round(W*SC);cv.height=Math.round(H*SC);const x=cv.getContext('2d');
   const tx=(t,px,py,f,c,al,dir)=>{x.direction=dir||'rtl';x.textAlign=al||'right';x.font=f;x.fillStyle=c;x.fillText(t,px,py)};
   const fit=(t,max,f)=>{t=String(t||'');x.font=f;if(x.measureText(t).width<=max)return t;while(t.length>1&&x.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'};
   const wrap=(t,max,f)=>{x.font=f;const w=String(t||'').split(/\s+/).filter(Boolean),L=[''];for(const z of w){const c=L[L.length-1]?L[L.length-1]+' '+z:z;if(x.measureText(c).width<=max||!L[L.length-1])L[L.length-1]=c;else L.push(z)}return L};
@@ -1917,7 +1917,7 @@ async function drawCards(o){try{await Promise.race([Promise.all([document.fonts.
   const wmk=(col,a)=>{if(o.wm===false)return;x.save();x.globalAlpha=a;x.fillStyle=col;x.font='700 40px '+DF;x.direction='rtl';x.textAlign='center';x.translate(W/2,H/2);x.rotate(-Math.PI/6);for(let gy=-H;gy<=H;gy+=230)for(let gx=-W;gx<=W;gx+=520)x.fillText('شركة الثقة',gx+((gy/230)%2?260:0),gy);x.restore()};
   const shadow=(c,b,oy)=>{x.shadowColor=c;x.shadowBlur=b;x.shadowOffsetY=oy||0},noSh=()=>{x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0};
   const phoneT=()=>ph?'📞 واتساب ':'';
-  for(const k of codes){getP(codes[ci+AH]);await getP(k);if(o.onPic&&pics[k])try{o.onPic(k,pics[k])}catch(e){}ci++;if(o.prog)try{o.prog(ci,codes.length)}catch(e){}const p=S.products[k]||setProd(k)||{};x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;noSh();
+  for(const k of codes){getP(codes[ci+AH]);await getP(k);if(o.onPic&&pics[k])try{o.onPic(k,pics[k])}catch(e){}ci++;if(o.prog)try{o.prog(ci,codes.length)}catch(e){}const p=S.products[k]||setProd(k)||{};x.setTransform(SC,0,0,SC,0,0);x.globalAlpha=1;noSh();
     const tier=o.tier==='pt'?'pt':'price',v=effP(p,tier)||shcPx(p),u=String(p.unit||'قطعة').trim(),uAl=/^ال/.test(u)?u:'ال'+u,pk=nv(p.pack),pkT=pk>0?f1(pk)+' '+u:'—',pT=v>0?PX(v):'—',pL='سعر '+uAl+(tier==='pt'?' · مفرق':'');
     const NS=shcSize(p.name),typ=shcType(k,p),dt=dmy(today());
     if(T==='classic'){const P=36;    const tx=(t,px,py,f,c,al,dir)=>{x.direction=dir||'rtl';x.textAlign=al||'right';x.font=f;x.fillStyle=c;x.fillText(t,px,py)};
