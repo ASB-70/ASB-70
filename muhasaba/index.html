@@ -544,7 +544,7 @@ function makeSbDb(stat){stat=stat||(()=>{});
   const backups={list:()=>rq('?select=id,created_at,n,bytes&order=id.desc&limit=12',{table:'acc_backups'}).then(a=>a||[]),get:id=>rq('?id=eq.'+enc(id)+'&select=data',{table:'acc_backups'}).then(a=>a&&a[0]&&a[0].data)};
   const storage={async put(bucket,path,blob,type){const t=await token();const r=await tfetch(SB.url+'/storage/v1/object/'+bucket+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t,'Content-Type':type||blob.type||'image/jpeg','x-upsert':'true','cache-control':'max-age=31536000'},body:blob},60000);if(!r.ok)throw Object.assign(new Error('upload '+r.status),{code:'unavailable'});return true},
     async get(bucket,path){const t=await token();const r=await tfetch(SB.url+'/storage/v1/object/authenticated/'+bucket+'/'+path.split('/').map(encodeURIComponent).join('/'),{headers:{apikey:SB.key,Authorization:'Bearer '+t}},60000);if(!r.ok)throw new Error('get '+r.status);return r.blob()}};
-  return{storage,flush,pending:()=>pend.size,backups,table:(t,q,o)=>rq(q,{...(o||{}),table:t}),doc:docRef,collection:c=>colRef(c),login:(email,password)=>auth({email,password},'password'),logout(){tok=null;refresh='';LS.set('thiqa-rt',null);KV.clear()},async logoutAll(){const t=await token();const r=await tfetch(SB.url+'/auth/v1/logout?scope=global',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t}},20000);if(!r.ok&&r.status!==204)throw Object.assign(new Error('logout'),{code:'unavailable'});tok=null;refresh='';LS.set('thiqa-rt',null);KV.clear()},signedIn:()=>!!refresh,resync:()=>{lastFull=0;return Promise.all([...subs].map(x=>x.run()))},bulk(v){paused=!!v;if(!paused)for(const x of subs)x.run()}}}
+  return{storage,flush,pending:()=>pend.size,backups,table:(t,q,o)=>rq(q,{...(o||{}),table:t}),doc:docRef,collection:c=>colRef(c),login:(email,password)=>auth({email,password},'password'),logout(){tok=null;refresh='';LS.set('thiqa-rt',null);KV.clear()},async logoutAll(){const t=await token();const r=await tfetch(SB.url+'/auth/v1/logout?scope=global',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t}},20000);if(!r.ok&&r.status!==204)throw Object.assign(new Error('logout'),{code:'unavailable'});tok=null;refresh='';LS.set('thiqa-rt',null);KV.clear()},async fn(name,body){const t=await token();let r;try{r=await tfetch(SB.url+'/functions/v1/'+name,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body)},120000)}catch(e){throw netErr()}const j=await r.json().catch(()=>({}));return{...j,status:r.status}},signedIn:()=>!!refresh,resync:()=>{lastFull=0;return Promise.all([...subs].map(x=>x.run()))},bulk(v){paused=!!v;if(!paused)for(const x of subs)x.run()}}}
 const browserDl={save({filename,data}){const b=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);return Promise.resolve({status:'saved'})}};
 /* a username without @ (e.g. ASB70) becomes asb70@thiqa.local behind the scenes; real e-mails stay as they are */
 const uName=v=>{v=String(v||'').trim();return v&&!v.includes('@')?v.toLowerCase().replace(/[^a-z0-9._-]/g,'')+'@thiqa.local':v};
@@ -2171,24 +2171,39 @@ async function storeSheet(){openSheet('<h2>🌐 تحديث المتجر الإل
    <div class="card small" style="gap:4px">${o.upd?`<span>✏️ أسماء: <b class="num">${o.name}</b> · أسعار نصف الجملة: <b class="num">${o.price}</b> · وحدات: <b class="num">${o.unit}</b> · تعبئة: <b class="num">${o.pack}</b>${o.img?` · صور تغيّرت: <b class="num">${o.img}</b>`:''}${o.shown?` · رجعت تبين: <b class="num">${o.shown}</b>`:''}</span>`:'<span>ما في تعديلات على المواد الموجودة.</span>'}
    ${o.add.length?`<details><summary>➕ المواد الجديدة (${o.add.length})${o.noImg?` · ${o.noImg} بلا صورة`:''}</summary><span class="muted">${li(o.add,r=>esc(r.c)+' '+esc(r.d))}</span></details>`:''}
    ${o.hide.length?`<details><summary>🙈 تنخفى من المتجر (${o.hide.length}) · ما بتنمسح${o.noStk?` · ${o.noStk} خالصة بكل المستودعات`:''}</summary><span class="muted">${li(o.hide,r=>esc(r.c)+' '+esc(r.d||''))}</span></details>`:''}</div>
-   ${o.upd||o.add.length||o.hide.length?`<div class="field"><label for="st-pw">كلمة سر لوحة إدارة المتجر</label><input id="st-pw" type="password" autocomplete="off" dir="ltr" placeholder="نفس كلمة سر admin"><span class="small muted">بتنستعمل هلق بس للنشر وما بتنحفظ.</span></div>
-   <button class="btn primary" type="button" data-act="f-st-pub">🚀 نشر التحديث على المتجر</button><div id="stlog" class="small"></div>`:'<div class="note">✔ المتجر مطابق للبرنامج، ما في شي ينشر.</div>'}`}
-async function storePublish(btn){const pl=S.stPlan,pwI=$('#st-pw'),log=$('#stlog');if(!pl||!pwI||!log)return;const pw=pwI.value;if(!pw){toast('اكتب كلمة السر');pwI.focus();return}
+   ${o.upd||o.add.length||o.hide.length?`<div class="field" id="st-pwf"${stBio()?' hidden':''}><label for="st-pw">كلمة سر لوحة إدارة المتجر</label><input id="st-pw" type="password" autocomplete="off" dir="ltr" placeholder="نفس كلمة سر admin"><span class="small muted" id="st-pwn">${stBio()?'أول مرة بس: اكتبها مرة وحدة، وبعدها بتنشر بالبصمة.':'بتنستعمل هلق بس للنشر وما بتنحفظ.'}</span></div>
+   <button class="btn primary" type="button" data-act="f-st-pub">${stBio()?'👆 نشر التحديث بالبصمة':'🚀 نشر التحديث على المتجر'}</button><div id="stlog" class="small"></div>`:'<div class="note">✔ المتجر مطابق للبرنامج، ما في شي ينشر.</div>'}`}
+/* publish to the store: fingerprint + owner's login on the server (acc-store-pub keeps the GitHub key, never the phone).
+   First time only, or with no fingerprint on this device: the admin password unlocks the key here, it is handed to the server once and never saved. */
+const stBio=()=>{const k=bioKind();return k==='native'||(k==='web'&&!!LS.get('thiqa-bio-id'))};
+async function stUnlock(pw){const t=await (await fetch(stURL('admin.cfg.enc')+'?'+Date.now(),{cache:'no-store'})).text();const j=JSON.parse(t);
+  const ubx=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:ubx(j.s),iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  try{return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ubx(j.i)},key,ubx(j.d))))}catch(e){throw new Error('كلمة السر غلط')}}
+async function stDirect(G,files,msg){const U=p=>'https://api.github.com/repos/'+G.owner+'/'+G.repo+'/contents/'+p,H={Authorization:'Bearer '+G.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+  const sha=async p=>{const r=await fetch(U(p)+'?ref='+encodeURIComponent(G.branch),{headers:H,cache:'no-store'});if(r.status===404)return null;if(!r.ok)throw new Error('GitHub '+r.status);return (await r.json()).sha};
+  const b64u=s=>{const u=new TextEncoder().encode(s);let o='';for(let i=0;i<u.length;i+=32768)o+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(o)};
+  for(const f of files){const body={message:msg,content:b64u(f.text),branch:G.branch},sh=await sha(f.p);if(sh)body.sha=sh;const r=await fetch(U(f.p),{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('GitHub '+r.status+' '+(await r.text()).slice(0,120))}}
+async function storePublish(btn){const pl=S.stPlan,pwI=$('#st-pw'),pwF=$('#st-pwf'),log=$('#stlog');if(!pl||!pwI||!log)return;
+  const askPw=m=>{if(pwF)pwF.hidden=false;const n=$('#st-pwn');if(n&&m)n.textContent=m;btn.textContent='🚀 نشر التحديث على المتجر';pwI.focus()};
+  const pw=pwF&&pwF.hidden?'':pwI.value;if(!pw&&!(pwF&&pwF.hidden)){toast('اكتب كلمة السر');pwI.focus();return}
+  if(!pw&&!(await bioAuth())){toast('ما انقبلت البصمة، جرّب مرة تانية');return}
   const L=m=>{log.innerHTML+=m+'<br>'};log.innerHTML='';btn.disabled=true;
-  try{L('⏳ التحقق من كلمة السر…');const t=await (await fetch(stURL('admin.cfg.enc')+'?'+Date.now(),{cache:'no-store'})).text();const j=JSON.parse(t);
-    const ubx=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
-    const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:ubx(j.s),iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
-    let G;try{G=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ubx(j.i)},key,ubx(j.d))))}catch(e){throw new Error('كلمة السر غلط')}
-    pwI.value='';const U=p=>'https://api.github.com/repos/'+G.owner+'/'+G.repo+'/contents/'+p,H={Authorization:'Bearer '+G.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
-    const sha=async p=>{const r=await fetch(U(p)+'?ref='+encodeURIComponent(G.branch),{headers:H,cache:'no-store'});if(r.status===404)return null;if(!r.ok)throw new Error('GitHub '+r.status);return (await r.json()).sha};
-    const b64u=s=>{const u=new TextEncoder().encode(s);let o='';for(let i=0;i<u.length;i+=32768)o+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(o)};
-    const wr=async(p,text,msg)=>{const body={message:msg,content:b64u(text),branch:G.branch},sh=await sha(p);if(sh)body.sha=sh;const r=await fetch(U(p),{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('GitHub '+r.status+' '+(await r.text()).slice(0,120))};
-    const msg='تحديث المتجر من برنامج المحاسبة '+new Date().toLocaleString('en-GB');
-    if(pl.ims.length!==(pl.ims0||0)){L('⏳ رفع الصور…');await wr('imgs.json',JSON.stringify(pl.ims),msg);L('✔ الصور')}
-    L('⏳ رفع المواد والأسعار…');await wr('site.json',JSON.stringify(pl.sj),msg);L('✔ المواد والأسعار');
+  const msg='تحديث المتجر من برنامج المحاسبة '+new Date().toLocaleString('en-GB'),files=[];
+  if(pl.ims.length!==(pl.ims0||0))files.push({p:'imgs.json',text:JSON.stringify(pl.ims)});files.push({p:'site.json',text:JSON.stringify(pl.sj)});
+  try{let G=null;
+    if(pw){L('⏳ التحقق من كلمة السر…');G=await stUnlock(pw);pwI.value='';
+      try{const e=await S.db.fn('acc-store-pub',{op:'enroll',owner:G.owner,repo:G.repo,branch:G.branch,token:G.token});if(e.ok)L('✔ تفعّل النشر بالبصمة للمرات الجاية')}catch(e){}}
+    L('⏳ رفع المواد والأسعار'+(files.length>1?' والصور':'')+'…');let r=null;
+    try{r=await S.db.fn('acc-store-pub',{op:'pub',files,msg})}catch(e){if(!G)throw e}
+    if(!(r&&r.ok)){
+      if(G){await stDirect(G,files,msg)}
+      else if(r&&(r.error==='enroll'||r.error==='token')){log.innerHTML='';btn.disabled=false;askPw(r.error==='token'?'مفتاح المتجر انتهى أو تغيّر. اكتب كلمة السر مرة وحدة لنجدّده.':'أول مرة بس: اكتب كلمة السر مرة وحدة، وبعدها بتنشر بالبصمة.');return}
+      else throw new Error(r&&r.error==='owner'?'النشر لصاحب الشركة بس':'السيرفر ما قدر ينشر ('+((r&&(r.status+' '+(r.error||'')))||'')+')')}
+    L('✔ المواد والأسعار'+(files.length>1?' والصور':''));
     audit('store-pub','تحديث المتجر الإلكتروني',{a:pl.out.upd,n:pl.out.add.length+' جديدة، '+pl.out.hide.length+' مخفية'});
     L('<b>🎉 انتشر التحديث. بيبين على المتجر خلال دقائق.</b>');S.stPlan=null}
-  catch(e){console.error(e);L('<span style="color:var(--debt)">❌ '+esc(e.message==='Failed to fetch'?'ما في اتصال بـ GitHub، جرّب مرة تانية':e.message)+'</span>');btn.disabled=false}}
+  catch(e){console.error(e);L('<span style="color:var(--debt)">❌ '+esc(e.message==='Failed to fetch'||e.code==='unavailable'||e.message==='network'?'ما في اتصال، جرّب مرة تانية':e.message)+'</span>');btn.disabled=false}}
 /* withdrawals log: every «سحب» from the cash box across all days, grouped by where the money went */
 async function wdLog(){S.wdl=S.wdl||{per:'month'};openSheet('<h2>📤 سجل السحوبات</h2><div id="wdbox" class="empty">جارٍ جمع السحوبات من كل الأيام…</div><button class="btn" type="button" data-act="close">إغلاق</button>');
   try{const sn=await S.db.collection('cash').limit(3000).get(),L=[];for(const d of sn.docs){const day=d.id;for(const t of (d.data().tx||[]))if(t.wd&&!t.rv&&!t.rev)L.push({...t,day})}
@@ -6324,7 +6339,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261215-2350';
+const BUILD='20261216-0020';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
