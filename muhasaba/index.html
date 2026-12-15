@@ -724,7 +724,7 @@ async function collectXlsx(){const L=S.colList||[];try{await loadExcelJS()}catch
 function emptyState(){return S.db?`<div class="empty"><b>الدفتر فارغ</b><span>أضف أول زبون، ثم سجّل فواتيره ودفعاته وحدّد موعد تذكيره.</span><button class="btn primary" type="button" data-act="new-customer">＋ زبون جديد</button><button class="btn" type="button" data-act="cimp-open">استيراد زبائن من إكسل</button></div>`:''}
 function sellStock(){const el=$('#slist'),q=nrm(S.stockF.q||''),L=Object.entries(S.products).filter(([k,p])=>!p.off&&(!q||nrm(k+' '+(p.name||'')).includes(q))).sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'en',{numeric:true}));
   el.innerHTML=`<div class="sechead"><h2>الكميات بالمستودعات</h2><span class="chip c-zero">${L.length}</span></div>`+(L.length?`<div class="list">${L.map(([k,p])=>{const pk=nv(p.pack),t=wq(k,'all');return`<div class="row"><span style="display:flex;gap:10px;align-items:center;min-width:0">${thumbImg(k)?`<img src="${thumbImg(k)}" alt="" width="46" height="46" loading="lazy" style="border-radius:8px;object-fit:contain;background:#fff;flex:none">`:''}<span class="who"><b>${esc(p.name||'')}</b><small><span class="num">${esc(k)}</span>${S.wh.map(w=>`<span>${esc(w.name)}: <b class="num">${f1(wq(k,w.id))}</b></span>`).join('')}</small></span></span><span class="amt"><b class="num ${t<0?'t-debt':''}">${f1(t)}</b><small>${pk>0?f1(r2(t/pk))+' طرد':esc(p.unit||'')}</small></span></div>`}).join('')}</div>`:'<div class="empty">ما في مواد</div>')}
-function renderHome(){renderHome0();try{pendPaint()}catch(e){}try{ntPaint();ntLoad()}catch(e){}}
+function renderHome(){renderHome0();try{pendPaint()}catch(e){}try{fxlPaint()}catch(e){}try{ntPaint();ntLoad()}catch(e){}}
 function renderHome0(){
   const el=$('#v-home');
   if(!S.loaded){el.innerHTML='<div class="empty">جارٍ تحميل الدفتر…</div>';return}
@@ -2836,7 +2836,7 @@ function quickUndo(){if(!S.cash||!S.qlastId)return;S.cash={...S.cash,tx:S.cash.t
 async function cashDay(day,create){if(S.flushP)await S.flushP;const ref=S.db.doc('cash/'+day),s=await ref.get();if(s.exists){const v=s.data();return{ref,v:{...v,tx:(v.tx||[]).slice(),open:{...(v.open||{usd:0,syp:0})}}}}
   if(!create)return{ref,v:null};let rate=nv(S.settings.rate);try{const q=await S.db.collection('cash').where('date','<',day).orderBy('date','desc').limit(1).get();if(q.docs.length&&nv(q.docs[0].data().rate)>0)rate=nv(q.docs[0].data().rate)}catch(e){}
   return{ref,v:{date:day,rate,open:await prevClose(day),tx:[],closed:null}}}
-async function cashAdd(day,entries){markDirty();const {ref,v}=await cashDay(day,true);const xr0=nv(v.rate)||nv(S.settings.rate);v.tx=[...v.tx,...[].concat(entries).map(e=>xrStamp({...e},xr0))];v.closed=null;await ref.set(v);if(day===S.cday){S.cash=v;if(S.view==='cash')refresh()}}
+async function cashAdd(day,entries){markDirty();const {ref,v}=await cashDay(day,true);const xr0=nv(v.rate)||nv(S.settings.rate);v.tx=[...v.tx,...[].concat(entries).map(e=>xrStamp({...e},xr0))];v.closed=null;await ref.set(v);if(S.fxl)S.fxl.ts=0;if(day===S.cday){S.cash=v;if(S.view==='cash')refresh()}}
 async function cashRemove(day,pred){markDirty();const {ref,v}=await cashDay(day,false);if(!v)return;const n=v.tx.filter(t=>!pred(t));if(n.length===v.tx.length)return;v.tx=n;await ref.set(v);if(day===S.cday){S.cash=v;if(S.view==='cash')refresh()}}
 /* تاريخ بداية الجرد (meta/stock.stkStart): أي فاتورة أو مرتجع أو شراء بتاريخ قبله ما بيحرّك المخزون، لأن الكميات انعدّت بهاليوم */
 const stkStart=()=>(S.stockMeta&&S.stockMeta.stkStart)||'';
@@ -2938,7 +2938,7 @@ async function saveCashEdit(){const f=S.cf,a=r2(nv(f.a));if(!(a>0)){toast('أد�
       if(pt==='staff'){const em=emp(f.pid);if(!em){toast('اختر الموظف');return}Object.assign(e,{party:'staff',pid:em.id,pname:em.name})}
       else if(pt==='owner')Object.assign(e,{party:'owner',pname:'رئيس الشركة'});
       else if(pt==='cust'){if(!f.cid){toast('اختر الزبون من الاقتراحات');return}const c=cust(f.cid);Object.assign(e,{party:'cust',pcid:f.cid,pname:c?c.name:f.cname})}}}
-  if(old.cur!==e.cur)delete e.xr;xrStamp(e,nv(v.rate)||nv(S.settings.rate));v.tx[i]=e;v.closed=null;await ref.set(v);if(day===S.cday){S.cash=v;if(S.view==='cash')refresh()}S.cf=null;closeSheet();toast('تم تعديل الحركة')}
+  if(old.cur!==e.cur){delete e.xr;delete e.ri;delete e.xa}xrStamp(e,nv(v.rate)||nv(S.settings.rate));v.tx[i]=e;v.closed=null;await ref.set(v);if(day===S.cday){S.cash=v;if(S.view==='cash')refresh()}S.cf=null;closeSheet();toast('تم تعديل الحركة')}
 const wdPlaces=()=>{const L=Array.isArray(S.settings.wdTo)?S.settings.wdTo.filter(Boolean):[];return L.length?L:['الوالد']};
 async function wdRemember(to){to=String(to||'').trim();if(!to)return;const L=[to,...wdPlaces().filter(x=>x!==to)].slice(0,8);if(JSON.stringify(L)===JSON.stringify(S.settings.wdTo||[]))return;try{const st={...S.settings,wdTo:L};await S.db.doc('settings/main').set(setGuard(st));S.settings=st}catch(e){}}
 async function saveCash(){if(!lockGuard(S.cday))return;if(S.cf&&S.cf.editId)return saveCashEdit();const f=S.cf,a=r2(nv(f.a));if(!(a>0)){toast('أدخل المبلغ');return}
@@ -2971,7 +2971,7 @@ const fxOut=f=>{const a=nv(f.a),r=nv(f.rate);return r>0?r2(f.from==='usd'?a*r:a/
 function fxHint(){const h=$('#fxhint'),f=S.fx;if(h&&f)h.textContent=`يخرج من الصندوق ${cm(f.from,nv(f.a))} ويدخل ${cm(f.from==='usd'?'syp':'usd',fxOut(f))}.`}
 async function saveFx(){const f=S.fx,a=r2(nv(f.a)),r=nv(f.rate),o=fxOut(f);if(!(a>0)||!(r>0)){toast('أدخل المبلغ وسعر التصريف');return}if(!lockGuard(S.cday))return;
   const pair=newId(),t=new Date().toISOString(),to=f.from==='usd'?'syp':'usd',n='تصريف على سعر '+r.toLocaleString('en-US');
-  await cashAdd(S.cday,[{id:newId(),t,dir:'out',cur:f.from,a,n,pair},{id:newId(),t,dir:'in',cur:to,a:o,n,pair}]);S.fx=null;closeSheet();toast('سُجّل التصريف')}
+  await cashAdd(S.cday,[{id:newId(),t,dir:'out',cur:f.from,a,n,pair,fxr:r},{id:newId(),t,dir:'in',cur:to,a:o,n,pair,fxr:r}]);S.fx=null;closeSheet();toast('سُجّل التصريف')}
 function closeSheetCash(){if(EXT&&S.net.on===false){toast('ما في نت هلق. ما فيك تسكّر الصندوق لحتى يرجع النت، لأنو ممكن في حركات من أجهزة تانية ما وصلت');return}if(EXT&&S.net.pend>0){toast('في '+S.net.pend+' تعديلات على هالجهاز لسا ما انرفعت. استنى لحتى ينرفعوا (الشارة بتصير «متصل») وبعدين سكّر الصندوق');return}
   const b=cashBal(S.cash);S.armed=null;
   openSheet(`<h2>تسليم الكاش · ${dmy(S.cday)}</h2><span class="small muted">عُدّ الكاش الموجود فعلياً واكتبه. المفروض حسب الحركات: <b class="num">${money(b.usd)}</b> و <b class="num">${sy(b.syp)}</b>.</span>
@@ -2983,7 +2983,7 @@ function closeHint(){const h=$('#clhint');if(!h||!S.cash)return;const b=cashBal(
   const du=r2(nv(u)-b.usd),ds=r2(nv(s2)-b.syp),ok=Math.abs(du)<0.005&&Math.abs(ds)<0.005;h.className=ok?'chip c-credit':'note';h.textContent=ok?'الكاش مطابق تماماً':`الفرق: ${Math.abs(du)>=0.005?(du>0?'زيادة ':'نقص ')+money(Math.abs(du))+'  ':''}${Math.abs(ds)>=0.005?(ds>0?'زيادة ':'نقص ')+sy(Math.abs(ds)):''}`}
 function cashTxSheet(id){const t=(S.cash.tx||[]).find(x=>x.id===id);if(!t)return;S.armed=null;
   openSheet(`<h2>${t.dir==='in'?'مقبوض':t.wd?'سحب':'مصروف'} · <span class="num">${cm(t.cur,t.a)}</span></h2>
-   <div class="card"><span>${esc(t.n||'بدون بيان')}</span><span class="small muted">${whenTxt(t.t)}${t.cat?` · بند <b>${esc(catOf(t.cat).n)}</b>`:''}${t.party&&t.pname?` · على حساب <b>${esc(t.pname)}</b>`:''}${t.cid?` · يعادل <b class="num">${money(nv(t.usd))}</b> في ذمة ${esc(t.cname||'')}`:''}${xrLine(t)}</span></div>
+   <div class="card"><span>${esc(t.n||'بدون بيان')}</span><span class="small muted">${whenTxt(t.t)}${t.cat?` · بند <b>${esc(catOf(t.cat).n)}</b>`:''}${t.party&&t.pname?` · على حساب <b>${esc(t.pname)}</b>`:''}${t.cid?` · يعادل <b class="num">${money(nv(t.usd))}</b> في ذمة ${esc(t.cname||'')}`:''}${xrLine(t)}</span></div>${fxlSpentLine(t,nv(S.cash.rate))}
    ${t.staff&&t.ltx?(()=>{const em=emp(t.staff),l=em&&(em.log||[]).find(x=>x.id===t.ltx);return `<div class="note">مرتبطة بصفحة <b>${esc(em?em.name:(t.pname||''))}</b>${l?' ('+esc(LGL[l.type]||'')+')':''}. أي تعديل أو حذف هون بيتطبّق على صفحته كمان.</div>${em?`<button class="btn" type="button" data-emp="${esc(em.id)}" data-act="close">فتح صفحة ${esc(em.name)}</button>`:''}<button class="btn" type="button" data-act="cash-edit" data-id="${esc(t.id)}">✎ تعديل المبلغ والبيان</button><button class="btn danger" type="button" data-act="cash-del" data-id="${esc(t.id)}">حذف الحركة</button>`})()
    :t.ltx?`<div class="note">مرتبطة بدفعة في كشف الزبون. لحذفها احذف الدفعة من كشفه فتُزال من الصندوق تلقائياً.</div><button class="btn" type="button" data-open="${esc(t.cid)}" data-act="close">فتح كشف ${esc(t.cname||'الزبون')}</button>${t.cid?`<button class="btn" type="button" data-act="cash-edit" data-id="${esc(t.id)}">✎ تعديل المبلغ والبيان</button>`:''}`
      :t.rv?`<div class="note">ملغاة ${esc(whenTxt(t.rv.at))}: ${esc(t.rv.why||'')}</div>`:t.rev?`<div class="note">حركة عكسية لإلغاء حركة${t.rvd&&t.rvd!==S.cday?' من يوم '+dmy(t.rvd):''}. السبب: ${esc(t.why||'')}</div>`:(t.xfer||t.sup||t.asset||t.retof)?`<div class="note">${t.xfer?'تحويل مربوط بحساب '+esc(accOf(t.xfer).name)+'. لإلغائه ألغِ الحركة من الحساب.':t.sup?'دفعة مربوطة بحساب المورد. لإلغائها ألغِها من صفحة المورد.':t.retof?'ردّ مرتجع مربوط بالفاتورة. لإلغائه ألغِ المرتجع من الفاتورة.':'شراء أصل ثابت.'}</div>${t.asset?`<button class="btn danger" type="button" data-act="f-cash-void" data-id="${esc(t.id)}">إلغاء الحركة</button>`:''}`
@@ -3895,8 +3895,8 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
     if(!d.name)return;if(f.dataset.id){await S.db.doc('staff/'+f.dataset.id).update(d);closeSheet();toast('حُفظت بيانات الموظف')}
     else{const ref=S.db.collection('staff').doc();await ref.set({...d,log:[],createdAt:new Date().toISOString()});closeSheet();toast('أُضيف الموظف');show('emp',ref.id)}});
   if(f.id==='fxform')guard(saveFx);
-  if(f.id==='rateform')guard(async()=>{const rate=nv($('#r-rate').value);if(!(rate>0)){toast('أدخل سعر الصرف');return}const {ref,v}=await cashDay(S.cday,true);v.rate=rate;await ref.set(v);S.cash=v;
-    const ra=$('#r-auto'),man=S.cday===today()?{rtSrc:'manual',rtAt:new Date().toISOString(),rtMan:today()}:{};S.settings={...S.settings,rate,...man,...(ra?{rtAuto:ra.checked}:{})};try{await S.db.doc('settings/main').set(setGuard(S.settings))}catch(e){}S.arAsk=null;closeSheet();refresh();toast('حُفظ سعر الصرف')});
+  if(f.id==='rateform')guard(async()=>{const r0=nv((S.cash||{}).rate),rate=nv($('#r-rate').value);if(!(rate>0)){toast('أدخل سعر الصرف');return}const {ref,v}=await cashDay(S.cday,true);v.rate=rate;await ref.set(v);S.cash=v;
+    const ra=$('#r-auto'),man=S.cday===today()&&Math.abs(rate-r0)>1e-9?{rtSrc:'manual',rtAt:new Date().toISOString(),rtMan:today()}:{},fl=$('#fl-l'),fs=$('#fl-s'),flx=fl&&fs?{fxlLoss:nv(fl.value),fxlSyp:nv(fs.value)}:{};S.settings={...S.settings,rate,...man,...(ra?{rtAuto:ra.checked}:{}),...flx};if(S.fxl)S.fxl.ts=0;try{await S.db.doc('settings/main').set(setGuard(S.settings))}catch(e){}S.arAsk=null;closeSheet();refresh();toast('حُفظ سعر الصرف')});
   if(f.id==='closeform')guard(async()=>{const {ref,v}=await cashDay(S.cday,true),b=cashBal(v);v.closed={at:new Date().toISOString(),usd:r2(nv($('#cl-u').value)),syp:r2(nv($('#cl-s').value)),expUsd:b.usd,expSyp:b.syp};await ref.set(v);S.cash=v;closeSheet();refresh();
     toast(Math.abs(v.closed.usd-b.usd)<0.005&&Math.abs(v.closed.syp-b.syp)<0.005?'أُغلق اليوم: الكاش مطابق':'أُغلق اليوم مع فرق في الكاش')});
   if(f.id==='pkform'){const k=[...($('#pk-in').value||'').replace(/\s/g,'')];if(k.length!==10||new Set(k).size!==10){toast('اكتب 10 حروف مختلفة');return}
@@ -4078,12 +4078,14 @@ document.addEventListener('click',e=>{
   if(a==='q-undo'){quickUndo();return}
   if(a==='cash-new'){S.cf={dir:b.dataset.dir,party:'co',ltype:'draw',charge:'0',pid:'',cur:'usd',a:'',n:'',cname:'',cid:null,rate:nv((S.cash||{}).rate)||nv(S.settings.rate)||''};cashRender();return}
   if(a==='sug-cust'){const c=cust(b.dataset.id);if(c&&S.cf){S.cf.cid=c.id;S.cf.cname=c.name;cashRender()}return}
+  if(a==='fxl-tog'){S.fxlOpen=!S.fxlOpen;fxlPaint();return}
+  if(a==='fxl-fx'){const F=S.fxl,bx=F&&F.rows.find(r=>r.k==='box');show('cash');setTimeout(()=>{S.fx={from:'syp',a:bx?String(Math.floor(bx.syp)):'',rate:fxlNow()||''};fxRender()},60);return}
   if(a==='cash-fx'){S.fx={from:'usd',a:'',rate:nv((S.cash||{}).rate)||nv(S.settings.rate)||''};fxRender();return}
   if(a==='rt-ok'){const A=S.arAsk;if(A){arApply(A.rate,'auto').then(ok=>toast(ok?'اعتُمد سعر الصرف: '+A.rate.toLocaleString('en-US'):'ما انحفظ، جرّب كمان مرة'))}return}
   if(a==='rt-no'){const A=S.arAsk;if(A){const st={...S.settings,rtSkip:A.rate};S.arAsk=null;S.db.doc('settings/main').set(setGuard(st)).then(()=>{S.settings=st}).catch(()=>{});renderCover();toast('تمام، بضل على السعر الحالي')}return}
   if(a==='rt-resume'){const st={...S.settings,rtMan:'',rtAuto:true};S.db.doc('settings/main').set(setGuard(st)).then(()=>{S.settings=st;closeSheet();arCheck().then(()=>renderCover())}).catch(()=>toast('ما انحفظ'));return}
   if(a==='cash-rate'){openSheet(`<h2>سعر الصرف</h2><form id="rateform"><div class="field"><label for="r-rate">كم ليرة سورية يساوي الدولار الواحد</label><input id="r-rate" type="number" step="any" min="0" inputmode="decimal" required value="${nv((S.cash||{}).rate)||''}"></div><span class="small muted">يُستخدم لتقويم الكاش بالليرة ولتحويل دفعات الليرة إلى دولار في ذمم الزبائن. يُحفظ لهذا اليوم ويبقى للأيام التالية حتى تغيّره.</span>${(()=>{if(!arOwner())return'';const F=S.arDoc,st=S.settings;const info=F&&F.lira?`آخر سعر من السوق (مبيع): <b class="num">${nv(F.kind==='err'?F.lira.v:F.rate).toLocaleString('en-US')}</b> · ${esc(F.note||'')} · ${hm12(F.at)}`:'ما وصل سعر من السوق لهلق';
-  return`<div class="small" style="padding:8px 10px;border-radius:10px;background:var(--line,#0000000d)">${info}</div><label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="r-auto" ${st.rtAuto===false?'':'checked'}> حدّث السعر تلقائياً من السوق (كل دقيقة)</label>${st.rtMan===today()?`<span class="small muted">كتبت السعر بإيدك اليوم، فالتلقائي واقف لآخر اليوم. <button class="btn sm" type="button" data-act="rt-resume">رجّع التلقائي هلق</button></span>`:''}<span class="small muted">لما تكتب سعر بإيدك، التلقائي بيوقف لآخر اليوم. إذا السعر تغيّر أكتر من 5% أو المصدرين اختلفوا، بيسألك قبل ما يغيّر.</span>`})()}<div class="grid2"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`);return}
+  return`<div class="small" style="padding:8px 10px;border-radius:10px;background:var(--line,#0000000d)">${info}</div><label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="r-auto" ${st.rtAuto===false?'':'checked'}> حدّث السعر تلقائياً من السوق (كل دقيقة)</label><div class="small" style="padding:8px 10px;border-radius:10px;background:var(--line,#0000000d)"><b>💱 تنبيه خسارة الليرة</b><div class="grid2"><div class="field"><label for="fl-l">نبّهني إذا الخسارة فاتت ($)</label><input id="fl-l" type="number" step="any" min="0" inputmode="decimal" value="${FXL_L()}"></div><div class="field"><label for="fl-s">أو الليرة اللي معي فاتت (ل.س)</label><input id="fl-s" type="number" step="any" min="0" inputmode="decimal" value="${FXL_S()}"></div></div></div>${st.rtMan===today()?`<span class="small muted">كتبت السعر بإيدك اليوم، فالتلقائي واقف لآخر اليوم. <button class="btn sm" type="button" data-act="rt-resume">رجّع التلقائي هلق</button></span>`:''}<span class="small muted">لما تكتب سعر بإيدك، التلقائي بيوقف لآخر اليوم. إذا السعر تغيّر أكتر من 5% أو المصدرين اختلفوا، بيسألك قبل ما يغيّر.</span>`})()}<div class="grid2"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`);return}
   if(a==='cash-day'){const d=new Date(S.cday+'T12:00:00');d.setDate(d.getDate()+ +b.dataset.d);const n=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(n>today())return;S.cday=n;loadCash();return}
   if(a==='cash-today'){S.cday=today();loadCash();return}
   if(a==='cash-close'){closeSheetCash();return}
@@ -4365,9 +4367,70 @@ async function expXlsx(){try{await loadExcelJS()}catch(e){toast('تعذّر تح
   await xOut(blob,fileName('Expenses '+R.lo+' '+R.hi,'xlsx'),'المصاريف','نُزّل ملف المصاريف')}
 /* ===== سعر الصرف المثبّت: كل حركة صرف بتحفظ سعر الصرف لحظة تسجيلها (xr) وما بيتغيّر بعدين ===== */
 function xrOf(t){return nv(t&&t.xr)}
-function xrStamp(e,rate){if(e&&e.dir==='out'&&!(nv(e.xr)>0)&&nv(rate)>0)e.xr=nv(rate);return e}
+function xrStamp(e,rate){if(e&&e.dir==='out'&&!(nv(e.xr)>0)&&nv(rate)>0)e.xr=nv(rate);try{fxlStamp(e,'box')}catch(x){}return e}
 function xrLine(t,dayRate){const fx=xrOf(t),r=fx||nv(dayRate);if(!(r>0)||!(nv(t.a)>0)||t.dir==='in')return'';
   return ` · ${fx?'🔒 ':''}على سعر <b class="num">${r.toLocaleString('en-US')}</b> = <b class="num">${t.cur==='syp'?money(r2(nv(t.a)/r)):sy(Math.round(nv(t.a)*r))}</b>`}
+/* ===== خسارة فرق سعر الليرة (2026-12-15، طلب سام): الليرة اللي معنا (صندوق + شام كاش + مع البيّاعين) قبضناها على سعر،
+   وإذا طلع الدولار بتخسر من قيمتها. منحسب سعر القبض لكل ليرة باقية (آخر ليرة دخلت هي الباقية)، ومنقارن بسعر اليوم.
+   الحقول: ri = سعر القبض على كل مقبوض ليرة، fxr = سعر التصريف، xa = معدّل سعر قبض الليرة لحظة صرفها (للخسارة اللي صارت). ما في شي بينحذف. ===== */
+const FXL_L=()=>{const v=nv(S.settings.fxlLoss);return S.settings.fxlLoss==null||S.settings.fxlLoss===''?50:v},FXL_S=()=>{const v=nv(S.settings.fxlSyp);return S.settings.fxlSyp==null||S.settings.fxlSyp===''?2000000:v};
+const fxlNow=()=>nv(S.settings.rate)||curRate();
+function fxlOkR(r,ref){r=nv(r);if(!(r>0))return 0;const b=nv(ref)||fxlNow();return b>0&&(r<b*0.5||r>b*2)?0:r}
+function fxlInRate(t,dayRate){const ref=nv(dayRate)||fxlNow();let r=fxlOkR(t.ri,ref)||fxlOkR(t.fxr,ref);if(r)return r;
+  if(t.cur==='syp'&&nv(t.usd)>0&&nv(t.a)>0){r=fxlOkR(nv(t.a)/nv(t.usd),ref);if(r)return r}
+  const m=String(t.n||'').match(/سعر\s*([\d,]+(?:\.\d+)?)/);if(m){r=fxlOkR(m[1].replace(/,/g,''),ref);if(r)return r}
+  return nv(dayRate)||fxlNow()}
+/* bal ليرة باقية، lots من الأحدث للأقدم [{a,r}] → قيمتها بالدولار وقت القبض */
+function fxlFifo(bal,lots,fb){let left=nv(bal),usd=0;if(!(left>0))return 0;for(const l of lots){if(left<=0)break;const k=Math.min(left,nv(l.a));if(!(k>0))continue;usd+=k/(nv(l.r)||fb);left-=k}if(left>0)usd+=left/fb;return usd}
+async function fxlLoad(force){if(!S.db||!isOwner()||isView()||isSeller())return null;const now=fxlNow();if(!(now>0))return null;
+  if(!force&&S.fxl&&Date.now()-S.fxl.ts<90000&&S.fxl.now===now)return S.fxl;if(S.fxlP)return S.fxlP;
+  S.fxlP=(async()=>{try{const T=today(),rows=[];let docs=[];
+    try{const q=await S.db.collection('cash').where('date','<=',T).orderBy('date','desc').limit(45).get();docs=q.docs.map(d=>({id:d.id,...d.data()}))}catch(e){}
+    if(S.cash&&S.cash.date){const i=docs.findIndex(d=>(d.date||d.id)===S.cash.date);if(i>=0)docs[i]={...docs[i],...S.cash}}
+    const dayR={};for(const d of docs)if(nv(d.rate)>0)dayR[d.date||d.id]=nv(d.rate);const oldR=docs.length?nv(docs[docs.length-1].rate)||now:now;
+    const rOn=dt=>{if(dayR[dt])return dayR[dt];let best=0,bd='';for(const k in dayR)if(k<=dt&&k>bd){bd=k;best=dayR[k]}return best||oldR};
+    /* ١- الصندوق */
+    if(docs.length){const d0=docs[0],bal=d0.closed?nv(d0.closed.syp):cashBal(d0).syp,lots=[];
+      for(const d of docs){const tx=(d.tx||[]).filter(t=>t.dir==='in'&&t.cur==='syp'&&!t.rv).sort((a,b)=>String(b.t||'').localeCompare(String(a.t||'')));for(const t of tx)lots.push({a:nv(t.a),r:fxlInRate(t,nv(d.rate))})}
+      if(bal>0.5)rows.push({k:'box',nm:'الصندوق',syp:r2(bal),then:fxlFifo(bal,lots,oldR)})}
+    /* ٢- شام كاش (وأي حساب تاني فيه ليرة) */
+    let M=S.F.macc;if(!M){try{const sn=await S.db.collection('macc').get();M=S.F.macc=sn.docs.map(d=>({id:d.id,...d.data()}))}catch(e){M=[]}}
+    const byA={};for(const m of M){if(m.void||m.cur!=='syp')continue;const A=byA[m.acc||'sham']=byA[m.acc||'sham']||{bal:0,lots:[]};A.bal+=(m.dir==='in'?1:-1)*nv(m.a);if(m.dir==='in')A.lots.push({t:m.at||m.date||'',a:nv(m.a),r:fxlInRate(m,rOn(m.date||''))})}
+    for(const k in byA){const A=byA[k];if(!(A.bal>0.5))continue;A.lots.sort((a,b)=>String(b.t).localeCompare(String(a.t)));rows.push({k:'acc',nm:k==='sham'?'شام كاش':k,syp:r2(A.bal),then:fxlFifo(A.bal,A.lots,oldR)})}
+    /* ٣- مع البيّاعين: دفعات ومقبوضات ليرة لسا ما تأكدت */
+    let ps=0,pu=0;for(const p of S.apq||[]){if(p.st)continue;if(p.kind==='pay'&&p.cur==='syp'&&nv(p.raw)>0){ps+=nv(p.raw);pu+=nv(p.usd)>0?nv(p.usd):nv(p.raw)/now}
+      else if(p.kind==='cash'&&p.e&&p.e.dir==='in'&&p.e.cur==='syp'&&nv(p.e.a)>0){ps+=nv(p.e.a);pu+=nv(p.e.a)/(fxlInRate(p.e,rOn(p.day||String(p.at||'').slice(0,10)))||now)}}
+    if(ps>0.5)rows.push({k:'sell',nm:'مع البيّاعين',sub:'لسا ما سلّموها',syp:r2(ps),then:pu});
+    for(const r of rows){r.avg=r.then>0?r.syp/r.then:now;r.loss=r2(r.then-r.syp/now)}
+    const syp=rows.reduce((a,r)=>a+r.syp,0),then=rows.reduce((a,r)=>a+r.then,0),loss=r2(then-syp/now),box=rows.find(r=>r.k==='box');
+    S.fxl={ts:Date.now(),d:T,now,rows,syp:r2(syp),then:r2(then),avg:then>0?syp/then:now,loss,boxAvg:box?box.avg:0,accAvg:(rows.find(r=>r.k==='acc')||{}).avg||0,alert:loss>=0.5&&(loss>=FXL_L()||syp>=FXL_S())};
+    fxlHeld();return S.fxl}catch(e){return S.fxl||null}finally{S.fxlP=null}})();return S.fxlP}
+/* لقطة للإشعار: الداتابيس بتبعت إشعار لما يطلع الدولار، وبتزيد سطر الليرة إذا الخسارة فوق الحد */
+function fxlHeld(){const F=S.fxl;if(!F)return;const v={syp:F.syp,usd:r2(F.then),L:FXL_L(),SY:FXL_S(),at:new Date().toISOString()},k=[v.syp,v.usd,v.L,v.SY].join('|');if(S.fxlHk===k)return;S.fxlHk=k;try{S.db.doc('meta/fxheld').set(v).catch(()=>{})}catch(e){}}
+function fxlCard(){const F=S.fxl;if(!F||!(F.syp>0.5))return'';const L=F.loss,cls=L>=0.005?'t-debt':'t-credit',lt=Math.abs(L)<0.005?'ما في فرق':(L>0?'خسارة ':'ربح ')+money(Math.abs(L)),open=F.alert||S.fxlOpen;
+  const rt=x=>Number(x).toLocaleString('en-US',{maximumFractionDigits:2}),nf=x=>Math.round(nv(x)).toLocaleString('en-US'),W='white-space:nowrap';
+  return`<div class="card fxlcard" style="${F.alert?'border:2px solid #E0574F':''}">${F.alert?`<div style="background:#B3261E;color:#fff;border-radius:10px;padding:8px 10px;font-weight:700">⚠️ معك ليرة والدولار طالع: <span class="num">${nf(F.syp)}</span> ل.س · خسارة <span class="num">${money(L)}</span> من وقت القبض</div>`:''}
+   <button type="button" data-act="fxl-tog" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px"><b>💱 الليرة اللي معك هلق</b><span class="num ${cls}" style="font-weight:800">${lt}</span></button>
+   ${open?`<span class="small muted" style="text-align:center">قبضناها على معدّل <b class="num">${rt(F.avg.toFixed(2))}</b> · الدولار اليوم <b class="num">${rt(F.now)}</b></span>
+   <div class="ctab" style="grid-template-columns:1.1fr 1.2fr .8fr 1fr;text-align:center;font-size:14px"><span class="h">وين</span><span class="h">ليرة (ل.س)</span><span class="h">سعر القبض</span><span class="h">الفرق</span>
+    ${F.rows.map(r=>`<span class="l">${esc(r.nm)}${r.sub?`<br><small class="muted">(${esc(r.sub)})</small>`:''}</span><span class="n num" style="${W}">${nf(r.syp)}</span><span class="n num">${rt(r.avg.toFixed(2))}</span><span class="n num ${r.loss>=0.005?'t-debt':'t-credit'}" style="${W}">${money(-r.loss)}</span>`).join('')}
+    ${F.rows.length>1?`<span class="l t">المجموع</span><span class="n t num" style="${W}">${nf(F.syp)}</span><span class="n t num">${rt(F.avg.toFixed(2))}</span><span class="n t num ${cls}" style="${W}">${money(-L)}</span>`:''}</div>
+   <button class="btn primary" type="button" data-act="fxl-fx" style="background:#0B7447">💵 صرّف ليرة الصندوق لدولار</button>
+   <span class="small muted">بيطلع التنبيه الأحمر إذا الخسارة فاتت <b class="num">${money(FXL_L())}</b> أو الليرة فاتت <b class="num">${sy(FXL_S())}</b>. بتغيّرهم من «سعر الصرف» بالصندوق.</span>`:''}</div>`}
+function fxlPaint(){if(!isOwner()||isView()||isSeller())return;const put=()=>{const el=$('#v-home');if(!el||S.view!=='home')return;el.querySelectorAll('.fxlcard').forEach(x=>x.remove());const h=fxlCard();if(!h)return;const t=document.createElement('div');t.innerHTML=h;const c=t.firstElementChild;if(c)el.prepend(c)};
+  put();fxlLoad().then(f=>{if(f)put()}).catch(()=>{})}
+/* لما ينصرف شي ليرة: منحفظ عليها معدّل سعر قبضها (من آخر حساب) لنعرف الخسارة اللي صارت */
+function fxlStampOut(e,src){if(!e||e.cur!=='syp'||e.dir!=='out'||nv(e.xa)>0)return e;const F=S.fxl;if(!F||F.d!==today())return e;const a=src==='acc'?F.accAvg:F.boxAvg;if(a>0)e.xa=r2(a);return e}
+/* سعر الصرف الفعلي لليرة طالعة: تصريف = سعر التصريف، غير هيك سعر يومها المقفول */
+function fxlOutRate(t,dayRate){return fxlOkR(t.fxr,dayRate)||(t.pair?fxlInRate({n:t.n},dayRate):0)||xrOf(t)||nv(dayRate)}
+/* خسارة (موجب) أو ربح (سالب) صار فعلاً بفترة: ليرة قبضناها على سعر وصرفناها على سعر أعلى */
+function fxlReal(lo,hi){let u=0;for(const day of (S.rep&&S.rep.cash)||[]){const d=day.id||day.date||'';if(d<lo||d>hi)continue;const rate=nv(day.rate)||fxlNow();
+    for(const t of day.tx||[]){if(t.cur!=='syp'||t.dir!=='out'||t.rv||t.rev||!(nv(t.xa)>0))continue;const r=fxlOutRate(t,rate);if(r>0)u+=nv(t.a)/nv(t.xa)-nv(t.a)/r}}
+  for(const m of S.F.macc||[]){if(m.void||m.cur!=='syp'||m.dir!=='out'||!(nv(m.xa)>0)||(m.date||'')<lo||(m.date||'')>hi)continue;const r=nv(m.xr)||fxlNow();u+=nv(m.a)/nv(m.xa)-nv(m.a)/r}
+  return r2(u)}
+function fxlSpentLine(t,dayRate){if(t.cur!=='syp'||t.dir!=='out'||!(nv(t.xa)>0))return'';const r=fxlOutRate(t,dayRate),d=r>0?r2(nv(t.a)/nv(t.xa)-nv(t.a)/r):0;if(Math.abs(d)<0.01)return'';
+  return`<div class="note" style="${d>0?'color:#B3261E':''}">${d>0?'⚠️':'✓'} هالليرة قبضناها على معدّل <b class="num">${nv(t.xa)}</b> وانصرفت على <b class="num">${r}</b>، يعني ${d>0?'خسرنا':'ربحنا'} فيها <b class="num">${money(Math.abs(d))}</b></div>`}
+function fxlStamp(e,src){if(!e||e.cur!=='syp')return e;if(e.dir==='in'&&!(nv(e.ri)>0)){const r=fxlInRate(e,fxlNow());if(r>0)e.ri=r}else if(e.dir==='out')fxlStampOut(e,src);return e}
 /* ===== مصروف كل شخص بالشهر (من الصندوق اليومي، كل مبلغ على سعر يومه) ===== */
 const PP_K=[['sal','رواتب'],['own','مصروف شخصي'],['adv','سلف'],['draw','استجرار']],PP_N=Object.fromEntries(PP_K);
 function ppKind(t,lt){const k=t.ltx?lt[t.ltx]:'';if(k==='pay')return'sal';if(k==='adv')return'adv';if(k==='draw')return'draw';if(k==='exp')return'own';
@@ -4615,7 +4678,7 @@ const retsHTML=inv=>{const R=inv.rets||[];if(!R.length)return'';return`<div clas
 /* =====================================================================
    8) حسابات الأموال: صندوق · شام كاش · بنك
    ===================================================================== */
-async function maccAdd(m){const id=newId(),rec={...m,at:new Date().toISOString()};await S.db.doc('macc/'+id).set(rec);(S.F.macc=S.F.macc||[]).push({id,...rec});return id}
+async function maccAdd(m){const id=newId(),rec={...m,at:new Date().toISOString()};try{fxlStamp(rec,'acc')}catch(x){}if(S.fxl)S.fxl.ts=0;await S.db.doc('macc/'+id).set(rec);(S.F.macc=S.F.macc||[]).push({id,...rec});return id}
 async function maccVoidLink(link,why){if(!S.F.macc){try{const s=await S.db.collection('macc').get();S.F.macc=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){return}}
   for(const m of S.F.macc.filter(x=>x.link===link&&!x.void)){const {id,...d}=m;d.void={at:new Date().toISOString(),why};await S.db.doc('macc/'+id).set(d);m.void=d.void}}
 function accBal(id){const a=accOf(id),b={usd:nv((a.open||{}).usd),syp:nv((a.open||{}).syp)};for(const m of S.F.macc||[]){if(m.void||m.acc!==id)continue;b[m.cur]=r2(b[m.cur]+(m.dir==='in'?1:-1)*nv(m.a))}return b}
@@ -4761,13 +4824,14 @@ const monthsBetween=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.sl
 function assetNbv(a,at){const m=Math.max(0,Math.min(nv(a.life)*12,monthsBetween(a.date.slice(0,7),at.slice(0,7))));return r2(Math.max(nv(a.salv),nv(a.cost)-depM(a)*m))}
 function depFor(lo,hi){let t=0;for(const a of assetsL()){const n=nv(a.life)*12;if(!(n>0))continue;const st=a.date.slice(0,7);let m=lo.slice(0,7);const he=hi.slice(0,7);let guard=0;while(m<=he&&guard++<240){const k=monthsBetween(st,m);if(k>=1&&k<=n)t+=depM(a);m=addMonths(m,1)}}return r2(t)}
 function plCalc(lo,hi){const c=repCalc(lo,hi),E=expRows(lo,hi),bc=byCat(E),dep=depFor(lo,hi),exp=sumUsd(E);
-  return{sales:r2(c.sales),ret:r2(c.ret||0),cogs:r2(c.cogs||0),gross:r2(c.profit),noCost:c.noCost,bc,exp,dep,net:r2(c.profit-exp-dep),n:c.n}}
+  const fx=fxlReal(lo,hi);
+  return{sales:r2(c.sales),ret:r2(c.ret||0),cogs:r2(c.cogs||0),gross:r2(c.profit),noCost:c.noCost,bc,exp,dep,fx,net:r2(c.profit-exp-dep-fx),n:c.n}}
 function plCard(){const per=S.rep.per,[lo,hi]=repRange(per),P=plCalc(lo,hi),T=({day:'اليوم',week:'هذا الأسبوع',month:'هذا الشهر',fy:'المدة '+dmy(lo)+' – '+dmy(hi),all:'الكل'})[per]||'الكل';
   const row=(l,v,cls,bold)=>`<span class="l${bold?' t':''}">${l}</span><span class="n${bold?' t':''} ${cls||''}">${money(v)}</span>`;
   return`<div class="card"><div class="sechead"><b>📄 قائمة الدخل (الأرباح والخسائر)</b><small>${T}</small></div>
    <div class="ctab" style="grid-template-columns:1.6fr 1fr">${row('المبيعات'+(P.ret?' بعد المرتجعات':''),P.sales)}${P.ret?row('· منها مرتجعات انخصمت',-P.ret,'t-debt'):''}${row('ناقص: تكلفة البضاعة المباعة',-P.cogs,'t-debt')}${row('= مجمل الربح',P.gross,'t-credit',true)}
-    ${P.bc.map(x=>row('ناقص: '+esc(catOf(x.cat).n),-x.usd,'t-debt')).join('')}${P.dep>0?row('ناقص: استهلاك الأصول',-P.dep,'t-debt'):''}
-    ${row('= صافي الربح',P.net,P.net<0?'t-debt':'t-credit',true)}</div>
+    ${P.bc.map(x=>row('ناقص: '+esc(catOf(x.cat).n),-x.usd,'t-debt')).join('')}${P.dep>0?row('ناقص: استهلاك الأصول',-P.dep,'t-debt'):''}${Math.abs(P.fx)>=0.01?row(P.fx>0?'💱 ناقص: خسارة فرق سعر الليرة (صارت)':'💱 زائد: ربح فرق سعر الليرة (صار)',-P.fx,P.fx>0?'t-debt':'t-credit'):''}
+    ${row('= صافي الربح',P.net,P.net<0?'t-debt':'t-credit',true)}${S.fxl&&hi>=today()&&Math.abs(S.fxl.loss)>=0.01?row('💱 '+(S.fxl.loss>0?'خسارة':'ربح')+' على الليرة اللي لسا معنا (ما انخصمت، بتتغيّر مع الدولار)',-S.fxl.loss,'muted'):''}</div>
    ${P.noCost?`<span class="small muted">${P.noCost} فاتورة بدون تكلفة مسجلة ما دخلت بمجمل الربح.</span>`:''}<span class="small muted">صافي الربح هو اللي بقي فعلاً للشركة بعد كل المصاريف. إذا سالب، الشركة عم تخسر بهالفترة.</span></div>`}
 async function bsLoad(){S.F.bs={loading:true};refresh();try{
     const T=today(),cday=await cashDay(T,false);let box;if(cday.v)box=cashBal(cday.v);else box=await prevClose(addDays(T,1));
@@ -5860,7 +5924,7 @@ async function drawMonthly(m){try{await Promise.race([document.fonts.load('600 4
   const topP=A.P.filter(p=>p.q>0).sort((a,b)=>b.rev-a.rev).slice(0,5),topC=A.C.filter(x=>x.cid!=='walkin').sort((a,b)=>b.rev-a.rev).slice(0,5);
   const W=1080,PD=48,secs=[];const sec=(t,rows)=>secs.push({t,rows});
   const ch=(a,b)=>b?((a>=b?'▲ ':'▼ ')+Math.abs(Math.round((a-b)/Math.abs(b)*100))+'%'):'';
-  sec('الأرباح والخسائر',[['المبيعات',money(P.sales),ch(P.sales,PP.sales)],['تكلفة البضاعة المباعة',money(-P.cogs),''],['مجمل الربح',money(P.gross),ch(P.gross,PP.gross)],...P.bc.map(x=>['مصروف: '+catOf(x.cat).n,money(-x.usd),'']),...(P.dep>0?[['استهلاك الأصول',money(-P.dep),'']]:[]),['صافي الربح',money(P.net),ch(P.net,PP.net),1]]);
+  sec('الأرباح والخسائر',[['المبيعات',money(P.sales),ch(P.sales,PP.sales)],['تكلفة البضاعة المباعة',money(-P.cogs),''],['مجمل الربح',money(P.gross),ch(P.gross,PP.gross)],...P.bc.map(x=>['مصروف: '+catOf(x.cat).n,money(-x.usd),'']),...(P.dep>0?[['استهلاك الأصول',money(-P.dep),'']]:[]),...(Math.abs(P.fx||0)>=0.01?[[P.fx>0?'خسارة فرق سعر الليرة (صارت)':'ربح فرق سعر الليرة (صار)',money(-P.fx),'']]:[]),['صافي الربح',money(P.net),ch(P.net,PP.net),1]]);
   if(B.eq!=null)sec('مركز الشركة اليوم',[['كاش الصندوق والحسابات',money(r2((B.boxUsd||0)+(B.accL||[]).reduce((a,x)=>a+x.u,0))),''],['البضاعة بالمخزون',money(B.stock||0),''],['ديون لنا عند الزباين',money(B.rec||0),''],['علينا للموردين وللزباين',money(-(B.liab||0)),''],['رأس المال الحقيقي',money(B.eq),B.prev?ch(B.eq,B.prev.eq):'',1]]);
   sec('أكثر المواد مبيعاً',topP.map((p,i)=>[(i+1)+'. '+p.name,money(r2(p.rev)),f1(p.q)+' '+(p.unit||'')]));
   sec('أحسن الزبائن',topC.map((x,i)=>[(i+1)+'. '+x.name,money(r2(x.rev)),x.n+' فاتورة']));
@@ -6102,7 +6166,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261215-1700';
+const BUILD='20261215-2000';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
