@@ -41,6 +41,8 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 11;
     private static final int REQ_CAM = 31;
     private static final int REQ_GEO = 32;
+    private static final int REQ_NTF = 33;
+    private boolean ntfAsked = false;
     private PermissionRequest camReq;
     private String geoOrigin;
     private GeolocationPermissions.Callback geoCb;
@@ -227,6 +229,15 @@ public class MainActivity extends Activity {
                 } else v.vibrate(pat, -1);
                 return true;
             } catch (Exception e) { return false; }
+        }
+        /* 🕌 أوقات الصلاة: مواقيت 7 أيام لإشعار والبرنامج مسكّر (أول مرة بيطلب إذن الإشعارات) */
+        @JavascriptInterface public void prAlarms(String json) {
+            /* PrayerAlarm موجود بتطبيق المحاسبة بس، فمنناديه بالاسم */
+            try { Class.forName("com.altheqa.app.PrayerAlarm").getMethod("save", android.content.Context.class, String.class).invoke(null, getApplicationContext(), json); } catch (Throwable e) { return; }
+            if (Build.VERSION.SDK_INT >= 33 && json != null && json.length() > 2 && !has(android.Manifest.permission.POST_NOTIFICATIONS) && !ntfAsked) {
+                ntfAsked = true;
+                ui.post(() -> requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, REQ_NTF));
+            }
         }
         @JavascriptInterface public void retry() {
             ui.post(() -> { offline = false; wv.loadUrl(BuildConfig.START_URL); });

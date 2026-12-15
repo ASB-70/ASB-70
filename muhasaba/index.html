@@ -119,7 +119,7 @@ nav button[aria-current=page]{color:var(--brand);font-weight:600;background:var(
 .noext [data-view=chat]{display:none!important}
 nav .badge{position:absolute;top:2px;inset-inline-start:calc(50% + 6px);background:var(--debt);color:var(--surface);border-radius:99px;font-size:10.5px;min-width:17px;padding:0 4px;font-weight:700}
 .role-sales nav button:not([data-view=sales]):not([data-view=cash]):not([data-view=customers]):not([data-view=stock]):not([data-view=chat]){display:none}.role-sales [data-view=settings],.role-sales #stseg,.role-sales [data-act=cash-rate],.role-sales [data-act=cash-fx],.role-sales [data-act=sham-list],.role-sales [data-act=f-wd-log],.role-sales [data-act=fx-oldnew]{display:none!important}.role-sales nav .in{grid-template-columns:repeat(5,1fr)}.role-sales [data-act=pshow],.role-sales label:has(.trip-px),.role-sales label:has(.trip-pdp),.role-sales label:has(.trip-dp),.role-sales label:has(#trip-od),.role-sales label:has(.tp-photo),.role-sales [data-act=f-crop],.role-sales [data-act=f-crop-back],.role-sales .imgfind,.role-sales [data-act=f-pimg-save],.role-sales [data-act=f-pimg-share],.role-sales [data-act=pk-open],.role-sales #cquick .qb.out,.role-sales [data-act=cash-new][data-dir=wd]{display:none!important}
-.selbar{position:sticky;top:6px;z-index:4;display:grid;grid-template-columns:auto 1fr auto auto;gap:6px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px}.selbox{width:22px;height:22px;border:2px solid var(--line);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:14px;font-weight:700}.selbox.on{background:var(--brand);border-color:var(--brand);color:var(--surface)}
+.selbar{position:sticky;top:calc(6px + var(--prh,0px));z-index:4;display:grid;grid-template-columns:auto 1fr auto auto;gap:6px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px}.selbox{width:22px;height:22px;border:2px solid var(--line);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:14px;font-weight:700}.selbox.on{background:var(--brand);border-color:var(--brand);color:var(--surface)}
 .fab{position:fixed;bottom:calc(74px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));z-index:6;border-radius:99px;box-shadow:0 6px 18px rgba(0,0,0,.25);padding:12px 18px}
 .scrim{position:fixed;inset:0;background:rgba(5,10,25,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;
@@ -232,16 +232,41 @@ body.role-view [data-view="settings"]{display:none!important}
   #v-settings>*{break-inside:avoid;margin-bottom:14px}
   /* الصندوق: القبض والصرف بجنب، والحركات بالجنب التاني */
   #v-cash{display:grid;grid-template-columns:minmax(340px,420px) minmax(0,1fr);align-items:start;column-gap:22px}
-  #cquick{position:sticky;top:16px}
+  #cquick{position:sticky;top:calc(16px + var(--prh,0px))}
 }
 body.priv #gsres [data-act="rep-inv"] .amt b{font-size:0!important;user-select:none;pointer-events:none}body.priv #gsres [data-act="rep-inv"] .amt b::after{content:'******';font-size:15px;font-family:var(--display);font-weight:700;letter-spacing:.08em}
 /* الضغط المطوّل على صورة مادة ما يفتح قائمة الصورة تبع الموبايل */
 #slist img{-webkit-touch-callout:none;-webkit-user-drag:none}#slist button[data-code]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* 🕌 أوقات الصلاة: شريط ثابت فوق كل الشاشات + شاشة الأذان */
+#prwrap{position:sticky;top:0;z-index:7}
+#prbar{display:flex;align-items:center;gap:8px;width:100%;border:0;margin:0;background:#0B7447;color:#fff;padding:8px 14px;font:700 15px var(--body);cursor:pointer;text-align:right}
+#prbar[hidden],#prpanel[hidden],#prfull[hidden]{display:none!important}
+#prbar .prt{background:#ffffff2e;border-radius:20px;padding:1px 10px;font-family:var(--display)}
+#prbar .prs{margin-inline-start:auto;font-weight:500;font-size:13px;opacity:.9}
+#prbar.now{background:#B45309}
+#prpanel{background:var(--surface);border-bottom:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 18px #0003;max-height:75vh;overflow:auto}
+#prpanel>*{max-width:720px;margin-inline:auto;width:100%;box-sizing:border-box}
+.prgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center}
+.prgrid div{border-radius:10px;padding:6px 0;font-size:12px;font-weight:600;color:var(--muted)}
+.prgrid b{display:block;font-size:15px;color:var(--ink)}.prgrid .done{opacity:.45}
+.prgrid .nx{background:var(--credit-bg);outline:2px solid var(--credit)}.prgrid .nx b{color:var(--credit)}
+.prrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.prrow input[type=checkbox]{width:22px;height:22px;flex:none}
+#prfull{position:fixed;inset:0;z-index:99;background:linear-gradient(170deg,#0B4F33,#0B7447);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}
+#prfull h1{font:700 34px var(--display);margin:4px 0;color:#fff}
+#prfull p{margin:0;font-size:17px;color:#d9f3e5}
+#prfull .pray{font-size:17px;background:#ffffff1a;border-radius:14px;padding:12px 14px;line-height:2;max-width:520px;margin:6px 0}
+#prfull .btn{width:100%;max-width:420px;padding:16px;font-size:18px}
+#prfull .prgo{background:#fff;color:#0B7447;font-weight:700;border:0}
+#prfull .prlater{background:transparent;color:#fff;border:2px solid #fff9}
+@media print{#prwrap,#prfull{display:none!important}}
 </style>
 
 <div id="attgate" hidden dir="rtl" lang="ar" style="position:fixed;inset:0;z-index:95;background:linear-gradient(160deg,var(--cover),var(--cover-2));color:var(--on-cover);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center"></div>
 <div dir="rtl" lang="ar" id="app">
   <header class="cover"><div class="wrap" id="cover"></div></header>
+  <div id="prwrap"><button type="button" id="prbar" hidden aria-label="أوقات الصلاة"></button><div id="prpanel" hidden></div></div>
+  <div id="prfull" hidden dir="rtl" role="dialog" aria-label="وقت الصلاة"></div>
   <main class="wrap">
     <div id="attbar" class="note" hidden style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between"></div>
     <div id="notice" class="note" hidden></div>
@@ -1250,7 +1275,7 @@ function wipCheck(){const d=S.draft;if(!d||S.wipD===d)return;S.wipD=d;S.wip0=wip
 function wipBanner(){const r=S.wipOffer;if(!r)return'';const i=wipInfo(r.d),dt=new Date(r.at),same=dt.toDateString()===new Date().toDateString();
   return `<div class="note" id="wipbar" style="display:flex;flex-direction:column;gap:8px;border:2px solid var(--due,#b7791f)"><b>📝 في فاتورة ما انحفظت لـ ${esc(r.cname||'هالزبون')}</b><span class="small">من ${same?'اليوم الساعة '+hm12(dt.toISOString()):dmy(ldate(dt.toISOString()))+' '+hm12(dt.toISOString())}${i.n?` · فيها <b class="num">${i.n}</b> مادة بقيمة <b class="num">${pr(i.t)}</b>`:''}</span><div class="grid2"><button class="btn primary" type="button" data-act="f-wip-yes">↩️ كمّل عليها</button><button class="btn" type="button" data-act="f-wip-no">🗑 احذفها وابدأ جديد</button></div></div>`}
 function wipAskLeave(){const sh=$('#sheet');if(!sh||$('#wipleave'))return;const box=document.createElement('div');box.id='wipleave';box.className='note';box.setAttribute('role','alertdialog');
-  box.style.cssText='position:sticky;top:0;z-index:5;display:flex;flex-direction:column;gap:8px;border:2px solid var(--debt,#c0392b);box-shadow:0 6px 20px #0006';
+  box.style.cssText='position:sticky;top:var(--prh,0px);z-index:5;display:flex;flex-direction:column;gap:8px;border:2px solid var(--debt,#c0392b);box-shadow:0 6px 20px #0006';
   box.innerHTML='<b>✋ عندك تعديلات بالفاتورة ما انحفظت</b><span class="small">إذا طلعت هلق بتضل محفوظة مؤقتاً على هالجهاز، وبترجعلها لما تفتح فاتورة لنفس الزبون.</span><div class="grid2"><button class="btn primary" type="button" data-act="f-wip-back">↩️ ارجع للفاتورة</button><button class="btn danger" type="button" data-act="f-wip-leave">اطلع بدون حفظ</button></div>';
   sh.prepend(box);sh.scrollTop=0}
 function renderInv(focusLast){wipCheck();if(S.draft&&S.cid&&(!S.lpx||S.lpx.cid!==S.cid)&&S.lpxLoading!==S.cid&&cust(S.cid)&&!cust(S.cid).walkin)setTimeout(()=>lastPxLoad(S.cid),0);
@@ -6222,7 +6247,83 @@ document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefau
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
-const BUILD='20261215-2100';
+/* 🕌 أوقات الصلاة: بتنحسب عالجوال نفسه بلا نت (طريقة الهيئة المصرية المعتمدة بسوريا: الفجر 19.5° والعشاء 17.5°، العصر حسب ظل المثل)
+   الموقع من GPS، وإذا ما في بياخد آخر موقع معروف، وإذا ما في شي بياخد حلب. الإعدادات لكل جوال لحالو */
+const PR_N=['الفجر','الشروق','الظهر','العصر','المغرب','العشاء'],PR_ALERT=[0,2,3,4,5];
+const PR_CITY=[[36.2021,37.1343,'حلب'],[35.93,36.63,'إدلب'],[35.13,36.75,'حماة'],[34.73,36.71,'حمص'],[33.51,36.29,'دمشق'],[35.52,35.78,'اللاذقية'],[34.89,35.89,'طرطوس'],[35.95,39.01,'الرقة'],[35.34,40.14,'دير الزور'],[36.5,40.75,'الحسكة'],[37.05,41.23,'القامشلي'],[32.62,36.1,'درعا'],[32.71,36.57,'السويداء'],[36.53,37.95,'منبج'],[36.59,37.05,'اعزاز'],[36.37,37.52,'الباب'],[36.51,36.87,'عفرين'],[36.18,36.71,'سرمدا'],[33.89,35.5,'بيروت'],[37.07,37.38,'عنتاب'],[41.01,28.98,'اسطنبول'],[31.95,35.93,'عمّان'],[25.2,55.27,'دبي']];
+const PR=(()=>{let o={};try{o=JSON.parse(LS.get('thiqa-pr')||'{}')||{}}catch(e){}return Object.assign({full:1,ntf:1,adj:0,lat:36.2021,lng:37.1343,nm:'حلب',auto:0,t:0},o)})();
+const prSave=()=>LS.set('thiqa-pr',JSON.stringify(PR));
+function prCalc(y,m,d,lat,lng){const R=Math.PI/180,sn=x=>Math.sin(x*R),cs=x=>Math.cos(x*R),fx=(a,b)=>{a-=b*Math.floor(a/b);return a<0?a+b:a};
+  const jd0=367*y-Math.floor(7*(y+Math.floor((m+9)/12))/4)+Math.floor(275*m/9)+d+1721013.5-lng/360;
+  const sun=t=>{const D=jd0+t-2451545,g=fx(357.529+.98560028*D,360),q=fx(280.459+.98564736*D,360),L=fx(q+1.915*sn(g)+.02*sn(2*g),360),e=23.439-.00000036*D,
+    ra=fx(Math.atan2(cs(e)*sn(L),cs(L))/R/15,24);return{dc:Math.asin(sn(e)*sn(L))/R,eq:q/15-ra}};
+  const noon=t=>fx(12-sun(t).eq,24);
+  const at=(a,t,ccw)=>{const s=sun(t),T=Math.acos((-sn(a)-sn(s.dc)*sn(lat))/(cs(s.dc)*cs(lat)))/R/15,n=noon(t);return n+(ccw?-T:T)};
+  const asr=t=>{const s=sun(t),a=-Math.atan(1/(1+Math.tan(Math.abs(lat-s.dc)*R)))/R;return at(a,t)};
+  let h=[5,6,12,13,18,18];for(let i=0;i<2;i++){const t=h.map(x=>x/24);h=[at(19.5,t[0],1),at(.833,t[1],1),noon(t[2]),asr(t[3]),at(.833,t[4]),at(17.5,t[5])]}
+  h[2]+=1/60;const base=Date.UTC(y,m-1,d);
+  return h.map(x=>Math.round((base+(x-lng/15)*36e5)/6e4)*6e4)}
+/* مواقيت يوم (حسب تاريخ الجوال) مع ضبط الدقايق على جامع الحارة (الشروق ما بينضبط) */
+const prDayCache={};
+function prDay(dt){const y=dt.getFullYear(),m=dt.getMonth()+1,d=dt.getDate(),k=y+'-'+m+'-'+d+'|'+PR.lat+','+PR.lng+'|'+PR.adj;
+  if(!prDayCache[k])prDayCache[k]=prCalc(y,m,d,PR.lat,PR.lng).map((t,i)=>i===1?t:t+PR.adj*6e4);return prDayCache[k]}
+const prH=ms=>{const d=new Date(ms);let h=d.getHours();const m=d.getMinutes(),pm=h>=12;h=h%12||12;return h+':'+String(m).padStart(2,'0')+(pm?' م':' ص')};
+const prHs=ms=>prH(ms).slice(0,-2);
+const prLeft=ms=>{const m=Math.max(1,Math.ceil(ms/6e4));return m<60?m+' د':Math.floor(m/60)+' س'+(m%60?' و'+(m%60)+' د':'')};
+function prNext(now){const t=new Date(now),a=prDay(t),b=prDay(new Date(t.getFullYear(),t.getMonth(),t.getDate()+1));
+  for(let i=0;i<6;i++)if(a[i]>now)return{i,t:a[i]};return{i:0,t:b[0]}}
+/* الصلاة اللي وقتها هلّق (من وقت الأذان لـ 20 دقيقة) */
+function prNow(now){const a=prDay(new Date(now));for(const i of PR_ALERT)if(now>=a[i]&&now<a[i]+20*6e4)return{i,t:a[i]};return null}
+function prPlace(lat,lng){let best=null,bd=1e9;for(const c of PR_CITY){const dy=(c[0]-lat)*111,dx=(c[1]-lng)*111*Math.cos(lat*Math.PI/180),d=Math.hypot(dx,dy);if(d<bd){bd=d;best=c[2]}}return bd<=30?best:'موقعك'}
+/* الشريط الأخضر فوق كل الشاشات */
+function prPaint(){const el=$('#prbar');if(!el)return;const now=Date.now(),c=prNow(now),n=prNext(now);
+  const h=c?`<span>🕌 هلّق وقت ${PR_N[c.i]}</span><span class="prt">صلّي وارجع ✨</span><span class="prs"><bdi>${prH(c.t)}</bdi></span>`
+    :`<span>🕌 ${PR_N[n.i]} بعد</span><span class="prt">${prLeft(n.t-now)}</span><span class="prs"><bdi>${prH(n.t)}</bdi></span>`;
+  if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;el.classList.toggle('now',!!c)}
+  if(el.hidden){el.hidden=false;document.documentElement.style.setProperty('--prh',el.offsetHeight+'px')}
+  const p=$('#prpanel');if(p&&!p.hidden&&p.dataset.day!==new Date(now).toDateString()+PR.adj+PR.lat)prPanel()}
+function prPanel(){const p=$('#prpanel'),now=Date.now(),a=prDay(new Date(now)),n=prNext(now),v=apkVer();p.dataset.day=new Date(now).toDateString()+PR.adj+PR.lat;
+  const sw=(k,t)=>`<label class="prrow"><span>${t}</span><input type="checkbox" data-act="pr-set" data-k="${k}" ${PR[k]?'checked':''}></label>`;
+  p.innerHTML=`<div class="small muted" style="text-align:center">مواقيت اليوم · ${esc(PR.nm)} 📍</div>
+   <div class="prgrid">${a.map((t,i)=>`<div class="${t<=now&&!(n.i===i&&n.t===t)?'done':''}${n.i===i&&n.t===t?' nx':''}">${PR_N[i]}<b class="num">${prHs(t)}</b></div>`).join('')}</div>
+   <div class="prrow"><span>📍 الموقع: <b>${esc(PR.nm)}</b>${PR.auto?'':' <span class="small muted">(افتراضي)</span>'}</span><button class="btn sm" type="button" data-act="pr-loc">حدّث موقعي</button></div>
+   ${sw('full','شاشة الأذان الكاملة وقت الصلاة')}${window.Android?sw('ntf','إشعار عالجوال والبرنامج مسكّر'):''}
+   <div class="prrow"><span>ضبط مع جامع الحارة</span><span style="display:flex;gap:6px;align-items:center"><button class="btn sm" type="button" data-act="pr-adj" data-d="-1">−</button><b class="num" dir="ltr" style="min-width:42px;text-align:center">${PR.adj>0?'+':''}${PR.adj} د</b><button class="btn sm" type="button" data-act="pr-adj" data-d="1">+</button></span></div>
+   ${v>=0&&v<17&&PR.ntf?`<div class="note small">📲 لتوصلك الإشعارات والبرنامج مسكّر، نزّل النسخة الجديدة من التطبيق وثبّتها فوق القديمة (البيانات ما بتروح). <a class="btn sm primary" href="../apk/muhasaba.apk">تنزيل</a></div>`:''}
+   <span class="small muted">الحساب عالجوال بلا إنترنت، بطريقة الهيئة المصرية المعتمدة بسوريا.</span>`}
+/* شاشة الأذان */
+const PR_AY='﴿رِجَالٌ لَّا تُلْهِيهِمْ تِجَارَةٌ وَلَا بَيْعٌ عَن ذِكْرِ اللَّهِ وَإِقَامِ الصَّلَاةِ وَإِيتَاءِ الزَّكَاةِ ۙ يَخَافُونَ يَوْمًا تَتَقَلَّبُ فِيهِ الْقُلُوبُ وَالْأَبْصَارُ﴾';
+function prBeep(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const x=prBeep.c||(prBeep.c=new C());if(x.state==='suspended')x.resume();
+  [0,.45,.9].forEach((s,k)=>{const o=x.createOscillator(),g=x.createGain();o.type='sine';o.frequency.value=k===2?784:659;g.gain.setValueAtTime(0,x.currentTime+s);g.gain.linearRampToValueAtTime(.35,x.currentTime+s+.03);g.gain.exponentialRampToValueAtTime(.001,x.currentTime+s+.4);o.connect(g);g.connect(x.destination);o.start(x.currentTime+s);o.stop(x.currentTime+s+.42)})}catch(e){}}
+function prFull(c){const f=$('#prfull');f.dataset.k=c.k;f.innerHTML=`<div style="font-size:64px;line-height:1">🕌</div><h1>حان وقت ${PR_N[c.i]}</h1><p class="num"><bdi>${prH(c.t)}</bdi> · ${esc(PR.nm)}</p>
+  <div class="pray">${PR_AY}</div><button class="btn prgo" type="button" data-act="pr-go">✅ رايح صلّي</button><button class="btn prlater" type="button" data-act="pr-snooze">⏰ ذكّرني بعد ١٠ دقايق</button>
+  <p style="font-size:13px;opacity:.8">شغلك محفوظ، بترجع لمكانك متل ما تركته</p>`;f.hidden=false;prBeep();try{buzz()}catch(e){}}
+const prDoneGet=()=>(LS.get('thiqa-pr-done')||'').split(',');
+function prTick(){try{prPaint();if(document.hidden)return;const now=Date.now(),f=$('#prfull');if(!f.hidden)return;
+  if(PR.sn&&now>=PR.sn.at){const s=PR.sn;PR.sn=null;prSave();if(now<s.t+60*6e4){if(PR.full)prFull(s);else{prBeep();toast('🕌 حان وقت '+PR_N[s.i])}}return}
+  const c=prNow(now);if(!c)return;c.k=new Date(c.t).toDateString()+'|'+c.i;const D=prDoneGet();if(D.includes(c.k)||(PR.sn&&PR.sn.k===c.k))return;
+  LS.set('thiqa-pr-done',[c.k,...D].slice(0,12).join(','));if(PR.full)prFull(c);else{prBeep();try{buzz()}catch(e){}toast('🕌 حان وقت '+PR_N[c.i])}}catch(e){}}
+/* إشعارات الجوال والبرنامج مسكّر: منبعت مواقيت 7 أيام للتطبيق (نسخة 17 وطالع) */
+function prAlarms(){const A=window.Android;if(!A||typeof A.prAlarms!=='function')return;try{const L=[];if(PR.ntf){const now=Date.now(),d0=new Date();
+  for(let k=0;k<7;k++){const a=prDay(new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+k));for(const i of PR_ALERT)if(a[i]>now)L.push([a[i],'🕌 حان وقت صلاة '+PR_N[i],prH(a[i])+' · '+PR.nm+' · ﴿رِجَالٌ لَّا تُلْهِيهِمْ تِجَارَةٌ وَلَا بَيْعٌ عَن ذِكْرِ اللَّهِ﴾'])}}
+  const s=JSON.stringify(L);if(s!==prAlarms.last){prAlarms.last=s;A.prAlarms(s)}}catch(e){}}
+function prLoc(ask){return new Promise(res=>{if(!navigator.geolocation){res(false);return}let done=false;const fin=v=>{if(!done){done=true;res(v)}};setTimeout(()=>fin(false),20000);
+  try{navigator.geolocation.getCurrentPosition(p=>{PR.lat=+p.coords.latitude.toFixed(4);PR.lng=+p.coords.longitude.toFixed(4);PR.nm=prPlace(PR.lat,PR.lng);PR.auto=1;PR.t=Date.now();prSave();prPaint();prAlarms();fin(true)},()=>fin(false),{enableHighAccuracy:false,timeout:15000,maximumAge:ask?60000:3*36e5})}catch(e){fin(false)}})}
+/* الموقع بالخلفية بعد ما تفتح الشاشة: بالتطبيق، أو إذا الإذن معطى من قبل. ما منطلب إذن بالمتصفح إلا لما تكبس «حدّث موقعي» */
+async function prAutoLoc(){if(Date.now()-(PR.t||0)<6*36e5)return;let ok=!!window.Android;
+  if(!ok)try{ok=navigator.permissions&&(await navigator.permissions.query({name:'geolocation'})).state==='granted'}catch(e){}if(ok)prLoc(false)}
+document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act^="pr-"]');if(!b)return;
+  if(b.id==='prbar'){const p=$('#prpanel');if(p.hidden){prPanel();p.hidden=false}else p.hidden=true;return}
+  const a=b.dataset.act;
+  if(a==='pr-go'||a==='pr-snooze'){const f=$('#prfull'),k=f.dataset.k;f.hidden=true;
+    if(a==='pr-snooze'){const[ds,i]=k.split('|');const t=prDay(new Date(ds))[+i];PR.sn={k,i:+i,t,at:Date.now()+10*6e4};prSave();toast('⏰ رح ذكّرك بعد ١٠ دقايق')}
+    else{if(PR.sn&&PR.sn.k===k){PR.sn=null;prSave()}toast('تقبّل الله 🤲')}return}
+  if(a==='pr-adj'){PR.adj=Math.max(-15,Math.min(15,PR.adj+(+b.dataset.d)));prSave();prPaint();prPanel();prAlarms();return}
+  if(a==='pr-loc'){b.disabled=true;b.textContent='عم دوّر…';prLoc(true).then(ok=>{prPanel();toast(ok?'📍 تمام: '+PR.nm:'ما قدرت جيب الموقع، شغّل الموقع (GPS) بالجوال وجرّب كمان مرة. المواقيت هلّق على '+PR.nm)});return}});
+document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
+setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
+const BUILD='20261215-2330';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
