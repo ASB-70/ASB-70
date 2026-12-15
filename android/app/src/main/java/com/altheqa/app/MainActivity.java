@@ -475,6 +475,49 @@ public class MainActivity extends Activity {
             });
         }
 
+        /* big ZIP saved piece by piece straight into Downloads (no whole-file base64 in memory): zipOpen → zipAdd per file → zipClose */
+        private java.util.zip.ZipOutputStream zOut; private Uri zUri; private File zFile; private String zName;
+        @JavascriptInterface public synchronized boolean zipOpen(String name) {
+            zipAbort();
+            try {
+                name = safeName(name); zName = name; OutputStream os;
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues cv = new ContentValues();
+                    cv.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                    cv.put(MediaStore.Downloads.MIME_TYPE, "application/zip");
+                    zUri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                    os = getContentResolver().openOutputStream(zUri);
+                } else {
+                    File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS); dir.mkdirs();
+                    zFile = new File(dir, name); os = new FileOutputStream(zFile);
+                }
+                zOut = new java.util.zip.ZipOutputStream(new java.io.BufferedOutputStream(os, 1 << 16));
+                zOut.setLevel(java.util.zip.Deflater.NO_COMPRESSION);
+                return true;
+            } catch (Exception e) { zipAbort(); return false; }
+        }
+        @JavascriptInterface public synchronized boolean zipAdd(String entry, String b64) {
+            if (zOut == null) return false;
+            try {
+                byte[] d = Base64.decode(b64, Base64.DEFAULT);
+                zOut.putNextEntry(new java.util.zip.ZipEntry(entry.replace("\\", "_").replaceAll("^/+", "")));
+                zOut.write(d); zOut.closeEntry();
+                return true;
+            } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface public synchronized boolean zipClose() {
+            if (zOut == null) return false;
+            try { zOut.close(); zOut = null; toast("تم الحفظ في التنزيلات: " + zName); zUri = null; zFile = null; return true; }
+            catch (Exception e) { zipAbort(); return false; }
+        }
+        @JavascriptInterface public synchronized void zipAbort() {
+            try { if (zOut != null) zOut.close(); } catch (Exception ignored) {}
+            zOut = null;
+            try { if (zUri != null) getContentResolver().delete(zUri, null, null); } catch (Exception ignored) {}
+            try { if (zFile != null) zFile.delete(); } catch (Exception ignored) {}
+            zUri = null; zFile = null;
+        }
+
         @JavascriptInterface public void saveFile(String name, String mime, String b64) {
             try {
                 byte[] data = Base64.decode(b64, Base64.DEFAULT);
