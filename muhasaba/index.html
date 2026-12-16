@@ -6453,7 +6453,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261216-1210';
+const BUILD='20261216-1240';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -6588,7 +6588,7 @@ new MutationObserver(()=>{document.querySelectorAll('#sheet input[type=number]')
 /* 💲 نشرة الأسعار: fast price screen for sellers (and owner). Half-wholesale + retail, $ + SYP. Never shows cost or min price. */
 const PL={q:'',av:true,n:60};
 function plRows(){const q=nrm2(PL.q),st=!!S.stock;let L=Object.entries(S.products||{}).filter(([k,p])=>p&&!p.off&&(effP(p,'price')>0||effP(p,'pt')>0));
-  if(PL.av&&st)L=L.filter(([k])=>nv(tripAv(k))>0);
+  /* sellers only ever see items in stock (Sam: no price for what we don't have) */if(isSeller()||(PL.av&&st))L=L.filter(([k])=>st&&nv(tripAv(k))>0);
   if(q){const w=q.split(' ').filter(Boolean);L=L.filter(([k,p])=>{const h=nrm2(k+' '+(p.name||'')+' '+(p.cat||p.dept||''));return w.every(x=>h.includes(x))});const qc=q.replace(/\s/g,'');L.sort((a,b)=>{const ac=nrm2(a[0]).startsWith(qc)?0:1,bc=nrm2(b[0]).startsWith(qc)?0:1;return ac-bc||String(a[0]).localeCompare(String(b[0]),'en',{numeric:true})})}
   else L.sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'en',{numeric:true}));return L}
 function plCard(k,p,r){const hw=effP(p,'price'),rt=effP(p,'pt'),im=thumbImg(k),av=S.stock?tripAv(k):null,dz=isDz(p.unit);
@@ -6602,7 +6602,7 @@ function plPaint(){const box=$('#pl-list');if(!box)return;const r=nlr(curRate())
 function plOpen(){PL.n=60;const r=nlr(curRate());
   openSheet(`<div id="plw"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><h2 style="margin:0">💲 نشرة الأسعار</h2><button class="btn sm" type="button" data-act="close">✕ إغلاق</button></div>
    <input id="pl-q" type="search" placeholder="🔍 اكتب الكود أو الاسم…" autocomplete="off" value="${esc(PL.q)}">
-   ${S.stock?`<div class="seg" style="margin-top:8px"><button type="button" data-act="pl-av" data-v="1" aria-pressed="${PL.av}">المتوفر بس</button><button type="button" data-act="pl-av" data-v="0" aria-pressed="${!PL.av}">كل المواد</button></div>`:''}
+   ${S.stock&&!isSeller()?`<div class="seg" style="margin-top:8px"><button type="button" data-act="pl-av" data-v="1" aria-pressed="${PL.av}">المتوفر بس</button><button type="button" data-act="pl-av" data-v="0" aria-pressed="${!PL.av}">كل المواد</button></div>`:''}
    <div class="plrate">${r>0?'سعر الصرف اليوم: 1$ = <span class="num">'+r.toLocaleString('en-US')+'</span> ل.س (جديدة)':'⚠️ ما في سعر صرف مسجّل، الأسعار بالدولار بس'}</div>
    <div class="small muted" id="pl-n" style="margin:2px 2px 6px"></div><div id="pl-list"></div></div>`);
   $('#sheet').classList.add('tfull');plPaint();const q=$('#pl-q');if(q){q.focus();q.select()}}
