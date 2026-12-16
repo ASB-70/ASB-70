@@ -72,14 +72,16 @@ public final class Push {
         open.putExtra("nlink", link == null ? "list" : link);
         PendingIntent pi = PendingIntent.getActivity(c, 9000 + (id % 1000), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH) : new Notification.Builder(c);
-        b.setSmallIcon(android.R.drawable.ic_dialog_info)
+        b.setSmallIcon(R.drawable.ic_ntf)
             .setContentTitle(title == null ? "شركة الثقة" : title)
             .setContentText(body == null ? "" : body)
             .setStyle(new Notification.BigTextStyle().bigText(body == null ? "" : body))
             .setAutoCancel(true)
             .setContentIntent(pi)
             .setWhen(System.currentTimeMillis())
-            .setShowWhen(true);
+            .setShowWhen(true)
+            .setColor(0xFF1C3FA0);
+        try { b.setLargeIcon(android.graphics.BitmapFactory.decodeResource(c.getResources(), R.mipmap.ic_launcher)); } catch (Throwable e) { /* بلا لوغو كبير */ }
         if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
         try { nm.notify(9000 + (id % 100000), b.build()); } catch (SecurityException e) { /* الإذن مسكّر */ }
     }
