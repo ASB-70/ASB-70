@@ -274,6 +274,7 @@ body.priv #gsres [data-act="rep-inv"] .amt b{font-size:0!important;user-select:n
 @media print{#prwrap,#prfull{display:none!important}}
 </style>
 
+<div id="updgate" hidden dir="rtl" lang="ar" style="position:fixed;inset:0;z-index:120;background:linear-gradient(160deg,var(--cover),var(--cover-2));color:var(--on-cover);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center"><div style="font-size:58px">🔄</div><b style="font-family:var(--display);font-size:21px">في نسخة جديدة</b><span style="color:var(--on-cover-muted);line-height:1.8">عم ننزّل النسخة الجديدة،<br>البرنامج بيفتح لحالو بعد شوي</span><div style="width:220px;height:10px;background:rgba(255,255,255,.2);border-radius:6px;overflow:hidden"><i id="updbar" style="display:block;width:3%;height:100%;background:var(--brand)"></i></div><span id="updpct" class="small num" style="color:var(--on-cover-muted)"></span></div>
 <div id="attgate" hidden dir="rtl" lang="ar" style="position:fixed;inset:0;z-index:95;background:linear-gradient(160deg,var(--cover),var(--cover-2));color:var(--on-cover);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center"></div>
 <div dir="rtl" lang="ar" id="app">
   <header class="cover"><div class="wrap" id="cover"></div></header>
@@ -354,7 +355,8 @@ body.priv #gsres [data-act="rep-inv"] .amt b{font-size:0!important;user-select:n
     <form id="lockform" hidden><input id="lockpin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="رمز الدخول"><button class="btn primary" type="submit">دخول</button></form>
     <button class="btn" id="lockbio" type="button" data-act="bio-unlock" hidden>الدخول بالبصمة</button>
     <button class="btn" id="lockchk" type="button" data-act="lock-chk" hidden>حطّيت قفل، جرّب هلق</button><a class="btn primary" id="lockupd" href="../apk/muhasaba.apk" hidden>📲 تنزيل النسخة الجديدة</a>
-    <span id="lockerr" class="small" style="color:var(--on-cover);min-height:1.5em"></span><span id="lockhelp" class="small" style="color:var(--on-cover-muted)" hidden>نسيت الرمز؟ بتلغيه من Supabase، الطريقة بدليل الطوارئ.</span></div>
+    <div id="locksec" hidden style="display:flex;flex-direction:column;align-items:center;gap:10px;width:min(260px,100%)"><button class="btn primary" id="secbio" type="button" data-act="sec-bio" style="width:100%">👆 فعّل البصمة</button><form id="secpinform" style="width:100%;display:flex;flex-direction:column;gap:10px"><input id="secpin1" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="رمز سرّي جديد (4 أرقام أو أكتر)" aria-label="رمز سرّي جديد" style="text-align:center;border-radius:12px;border:2px solid var(--on-cover-muted);background:rgba(255,255,255,.08);color:var(--on-cover);padding:12px;width:100%;box-sizing:border-box"><input id="secpin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="عيد الرمز" aria-label="عيد الرمز" style="text-align:center;border-radius:12px;border:2px solid var(--on-cover-muted);background:rgba(255,255,255,.08);color:var(--on-cover);padding:12px;width:100%;box-sizing:border-box"><button class="btn" type="submit">🔢 اعمل رمز سرّي</button></form><span class="small" style="color:var(--on-cover-muted);line-height:1.8">كل ما تفتح البرنامج أو تغيب عنه دقيقة<br>بيطلب البصمة أو الرمز</span></div>
+    <span id="lockerr" class="small" style="color:var(--on-cover);min-height:1.5em"></span><span id="lockhelp" class="small" style="color:var(--on-cover-muted)" hidden>نسيت الرمز؟ بتلغيه من Supabase، الطريقة بدليل الطوارئ.</span><button class="btn sm" id="lockforgot" type="button" data-act="sp-forgot" hidden>نسيت الرمز؟ اطلع وفوت من جديد بكلمة السر</button></div>
 </div>
 
 <script>
@@ -424,9 +426,9 @@ async function pinCheck(p,stored){stored=stored||LK.pin;if(!stored)return false;
 /* «no PIN» applies only to the view/seller account that set it on this device, never to the owner */
 const noPinMine=()=>{const f=LS.get('thiqa-view'),em=String(LS.get('thiqa-email')||'').toLowerCase();return !!f&&!!em&&String(f).toLowerCase()===em};
 const noPin=()=>(S.F&&(S.F.role==='view'||S.F.role==='sales'))||noPinMine();
-const LK={pin:noPinMine()?'':(LS.get('thiqa-pin')||''),open:false,tries:0,until:0,hid:0};
-function lockShow(){$('#lock').hidden=false;lockXtra();$('#loginform').hidden=true;$('#lockmsg').textContent='أدخل رمز الدخول';$('#lockform').hidden=false;$('#lockhelp').hidden=false;$('#lockerr').textContent='';$('#lockbio').hidden=!(BIO.on&&bioKind());if(BIO.on)setTimeout(tryBio,350);const i=$('#lockpin');i.value='';setTimeout(()=>i.focus(),50)}
-function lockHide(){if(S.loginRes)return;$('#lock').hidden=true;LK.open=true}
+const LK={pin:noPinMine()?spGet():(LS.get('thiqa-pin')||''),open:false,tries:0,until:0,hid:0};
+function lockShow(){$('#lock').hidden=false;lockXtra();$('#loginform').hidden=true;$('#lockmsg').textContent='أدخل رمز الدخول';$('#lockform').hidden=false;$('#lockhelp').hidden=noPin();$('#lockforgot').hidden=!noPin();$('#lockerr').textContent='';$('#lockbio').hidden=!(BIO.on&&bioKind());if(BIO.on)setTimeout(tryBio,350);const i=$('#lockpin');i.value='';setTimeout(()=>i.focus(),50)}
+function lockHide(){if(S.loginRes||S.mustUpd||S.secSet)return;$('#lock').hidden=true;LK.open=true}
 /* fingerprint / face unlock: native prompt inside the Android app, Windows Hello or the phone's screen lock in a browser */
 const BIO={on:LS.get('thiqa-bio')==='1',busy:false};
 function bioKind(){if(window.Android&&typeof window.Android.bioAuth==='function'){try{return window.Android.bioAvailable()?'native':''}catch(e){return''}}return (EXT&&!window.Android&&window.PublicKeyCredential&&navigator.credentials)?'web':''}
@@ -440,29 +442,42 @@ async function bioEnroll(){const k=bioKind();if(k==='native')return bioAuth();if
     const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'محاسبة شركة الثقة'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'owner',displayName:'صاحب الحساب'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
     if(!c)return false;LS.set('thiqa-bio-id',btoa(String.fromCharCode(...new Uint8Array(c.rawId))));return true}catch(e){return false}}
 /* seller: opens with his own fingerprint (Android app), on start and after a minute away; no PIN at all */
-function sellBio(){const k=bioKind(),A=window.Android;
-  if(!k){if(apkNew()){presSec('none');noLockShow()}else presSec(A?'old':'web');return}
-  if(k==='native'&&!BIO.on){BIO.on=true;LS.set('thiqa-bio','1')}presSec(BIO.on?'on':'web');if(!BIO.on||S.bioOk)return;bioLock()}
+function sellBio(){const k=bioKind(),A=window.Android;if(apkBlock())return;
+  if(k==='native'&&!BIO.on){BIO.on=true;LS.set('thiqa-bio','1')}
+  if(BIO.on&&k){presSec('on');if(S.bioOk)return;bioLock();return}
+  /* no fingerprint here: the employee's own PIN on this phone, or the app stays shut until he sets one */
+  const sp=spGet();if(sp){presSec('pin');LK.pin=sp;if(!LK.open)lockShow();return}
+  presSec(k?'web':apkNew()?'none':A?'old':'web');secSetup()}
+/* staff PIN: kept only on this phone (hashed), per account */
+function spKey(){return 'thiqa-spin:'+String(LS.get('thiqa-email')||'').toLowerCase()}
+function spGet(){return LS.get(spKey())||''}
+function secSetup(){if(S.loginRes)return;S.secSet=true;S.noLock=true;LK.open=false;$('#lock').hidden=false;$('#loginform').hidden=true;$('#lockform').hidden=true;$('#lockhelp').hidden=true;$('#lockbio').hidden=true;lockXtra();$('#lockerr').textContent='';
+  $('#lockmsg').textContent='🔒 لازم تحط قفل للبرنامج لحماية بيانات الشركة. اختار وحدة:';$('#locksec').hidden=false;$('#secbio').hidden=!bioKind();$('#secpin1').value='';$('#secpin2').value=''}
+function secDone(how){S.secSet=false;S.noLock=false;S.bioWait=false;$('#locksec').hidden=true;presSec(how);lockHide();toast(how==='on'?'✅ تفعّلت البصمة، كل ما تفتح البرنامج بيطلبها':'✅ انعمل الرمز، كل ما تفتح البرنامج بيطلبه')}
+/* old Android app on a staff phone: only the update button, nothing else opens */
+function apkBlock(){const v=apkVer(),u=$('#lockupd');if(v<0||v>=APK_NEED||!u||S.loginRes)return false;S.mustUpd=true;S.noLock=true;LK.open=false;presSec('old');
+  $('#lock').hidden=false;$('#loginform').hidden=true;$('#lockform').hidden=true;$('#lockhelp').hidden=true;$('#lockbio').hidden=true;lockXtra();$('#lockerr').textContent='';
+  $('#lockmsg').textContent='📲 لازم تحدّث تطبيق المحاسبة، ما بيفتح البرنامج قبل التحديث. البيانات ما بتروح. اكبس الزر تحت، وبعد ما يخلص التنزيل اكبس «تثبيت».';u.hidden=false;return true}
 /* staff phone with no lock at all (no fingerprint, face, pattern or PIN): the app stays shut until the phone gets a lock */
-function lockXtra(){const c=$('#lockchk'),u=$('#lockupd');if(c)c.hidden=true;if(u)u.hidden=true}
+function lockXtra(){const c=$('#lockchk'),u=$('#lockupd'),x=$('#locksec'),g=$('#lockforgot');if(c)c.hidden=true;if(u)u.hidden=true;if(x)x.hidden=true;if(g)g.hidden=true}
 function noLockShow(){if(S.loginRes)return;S.noLock=true;LK.open=false;$('#lock').hidden=false;$('#loginform').hidden=true;$('#lockform').hidden=true;$('#lockhelp').hidden=true;$('#lockbio').hidden=true;$('#lockerr').textContent='';
   $('#lockmsg').textContent='🔒 جوالك ما عليه قفل، فالبرنامج ما بيفتح لحماية بيانات الشركة. روح لإعدادات الجوال ← الأمان (أو قفل الشاشة) وحط بصمة أو نقش أو رمز، وبعدين ارجع لهون.';lockXtra();$('#lockchk').hidden=false}
 function noLockRetry(){if(!S.noLock)return;if(bioKind()){S.noLock=false;sellBio()}else toast('لسا الجوال بلا قفل')}
 /* tell the owner (Settings ← users) whether this staff device is protected: on / none / old / web */
 async function presSec(v){if(!S.db||S.secSent===v)return;S.secSent=v;try{await S.db.table('rpc/acc_presence_sec','',{method:'POST',quiet:true,body:JSON.stringify({p_sec:v})})}catch(e){}}
 /* the Android app: version check, so old installs are asked to update */
-const APK_NEED=16;
+const APK_NEED=20;
 function apkVer(){const A=window.Android;if(!A)return -1;try{return typeof A.appVer==='function'?(+A.appVer()||0):0}catch(e){return 0}}
 function apkNew(){const A=window.Android;return !!(A&&typeof A.devSecure==='function')}
 function apkUpd(){const v=apkVer();if(v<0||v>=APK_NEED||S.updAsked)return;S.updAsked=true;
-  const staff=isSeller()||isView(),u=$('#lockupd');if(staff&&!bioKind()&&u){/* old app and no fingerprint: nothing protects it, so the lock screen only offers the update */S.noLock=true;LK.open=false;$('#lock').hidden=false;$('#loginform').hidden=true;$('#lockform').hidden=true;$('#lockhelp').hidden=true;$('#lockbio').hidden=true;$('#lockchk').hidden=true;$('#lockmsg').textContent='📲 لازم تحدّث تطبيق المحاسبة لتقدر تفتحو. اكبس الزر تحت، وبعد ما يخلص التنزيل اكبس على إشارة «اكتمل التنزيل» واختار «تحديث».';u.hidden=false;return}
+  const staff=isSeller()||isView(),u=$('#lockupd');if(staff){apkBlock();return}if(0&&u){/* old app and no fingerprint: nothing protects it, so the lock screen only offers the update */S.noLock=true;LK.open=false;$('#lock').hidden=false;$('#loginform').hidden=true;$('#lockform').hidden=true;$('#lockhelp').hidden=true;$('#lockbio').hidden=true;$('#lockchk').hidden=true;$('#lockmsg').textContent='📲 لازم تحدّث تطبيق المحاسبة لتقدر تفتحو. اكبس الزر تحت، وبعد ما يخلص التنزيل اكبس على إشارة «اكتمل التنزيل» واختار «تحديث».';u.hidden=false;return}
   setTimeout(()=>{if(!$('#scrim').hidden)return;openSheet(`<h2>📲 في نسخة جديدة من تطبيق المحاسبة</h2><div class="note small" style="line-height:2">النسخة الجديدة فيها قفل أقوى للبرنامج (بصمة الإصبع أو الوجه أو قفل الجوال)، وبصمة الدوام صارت تشتغل حتى بلا نت، وفيها زر بيفتح الموقع. البيانات ما بتروح.<br><b>طريقة التحديث:</b><br>١. اكبس «تنزيل النسخة الجديدة» تحت.<br>٢. استنى لتطلع إشارة «اكتمل التنزيل» فوق بالشاشة واكبس عليها (أو افتح ملف <span dir="ltr">muhasaba.apk</span> من «التنزيلات»).<br>٣. اكبس «تحديث» أو «تثبيت». إذا سألك الجوال عن السماح بتثبيت التطبيقات، اكبس «الإعدادات» وفعّل السماح وارجع.<br>٤. افتح التطبيق من جديد، وخلص.</div><a class="btn primary" href="../apk/muhasaba.apk">📲 تنزيل النسخة الجديدة</a><button class="btn" type="button" data-act="close">بعدين</button>`)},2500)}
-function bioLock(){if(!BIO.on||!bioKind()||S.loginRes)return;S.noLock=false;S.bioWait=true;lockXtra();LK.open=false;$('#lock').hidden=false;$('#loginform').hidden=true;$('#lockform').hidden=true;$('#lockhelp').hidden=true;$('#lockerr').textContent='';$('#lockmsg').textContent='افتح بالبصمة';$('#lockbio').hidden=false;setTimeout(async()=>{await tryBio();if($('#lock').hidden)S.bioOk=true},350)}
+function bioLock(){if(!BIO.on||!bioKind()||S.loginRes||S.mustUpd)return;S.noLock=false;S.bioWait=true;lockXtra();LK.open=false;$('#lock').hidden=false;$('#loginform').hidden=true;$('#lockform').hidden=true;$('#lockhelp').hidden=true;$('#lockerr').textContent='';$('#lockmsg').textContent='افتح بالبصمة';$('#lockbio').hidden=false;setTimeout(async()=>{await tryBio();if($('#lock').hidden)S.bioOk=true},350)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.noLock&&!$('#lockchk').hidden){noLockRetry();return}if(!document.hidden&&S.F&&(S.F.role==='sales'||S.F.role==='view')&&BIO.on&&LK.hid&&Date.now()-LK.hid>60000&&$('#lock').hidden){S.bioOk=false;bioLock()}});
 async function tryBio(){if(BIO.busy||!BIO.on||!bioKind()||$('#lock').hidden||S.loginRes)return;BIO.busy=true;let ok=false;try{ok=await bioAuth()}finally{BIO.busy=false}if(ok&&!$('#lock').hidden&&!S.loginRes){LK.tries=0;S.bioOk=true;S.bioWait=false;lockHide()}}
 /* never write the settings before they were read from the server (a write with defaults wiped the PIN and the rate once) */
 function setGuard(v){if(!S.setOK)throw Object.assign(new Error('settings not loaded'),{code:'unavailable'});return v}
-function lockSync(pin){if(noPin()){LK.pin='';if(!S.noLock&&!S.bioWait)lockHide();return}LK.pin=pin||'';LS.set('thiqa-pin',LK.pin||null);if(!LK.pin)lockHide();else if(!LK.open)lockShow()}
+function lockSync(pin){if(noPin()){LK.pin=(BIO.on&&bioKind())?'':spGet();if(LK.pin){if(!LK.open&&!S.noLock&&!S.bioWait)lockShow();return}if(!S.noLock&&!S.bioWait)lockHide();return}LK.pin=pin||'';LS.set('thiqa-pin',LK.pin||null);if(!LK.pin)lockHide();else if(!LK.open)lockShow()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)LK.hid=Date.now();else if(LK.pin&&LK.open&&LK.hid&&Date.now()-LK.hid>60000){LK.open=false;lockShow()}});
 /* ---------- Supabase backend: used when the page runs outside Claude (GitHub Pages) ---------- */
 const KV=(()=>{let p=null;const open=()=>p||(p=new Promise(res=>{try{const r=indexedDB.open('thiqa-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}}));
@@ -4041,6 +4056,10 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(f.id==='loginform'){const er=$('#lockerr');er.textContent='جارٍ التحقق…';const em0=uName($('#lg-email').value);S.db.login(em0,$('#lg-pass').value).then(()=>{LS.set('thiqa-email',em0.toLowerCase());$('#lg-pass').value='';$('#loginform').hidden=true;er.textContent='';$('#lockmsg').textContent='جارٍ الفتح…';const r=S.loginRes;S.loginRes=null;if(r)r()}).catch(e2=>{er.textContent=e2.code==='unavailable'?'تعذّر الاتصال. تحقق من الإنترنت.':'اسم المستخدم أو كلمة السر غير صحيحة'});return}
   if(f.id==='privform'){(async()=>{const er=$('#priverr');if(Date.now()<PV.until){er.textContent='محاولات كثيرة. انتظر '+Math.ceil((PV.until-Date.now())/1000)+' ثانية.';return}
     if(await pinCheck($('#privpin').value)){PV.tries=0;doReveal()}else{PV.tries++;$('#privpin').value='';er.textContent='الرمز غير صحيح';if(PV.tries>=5){PV.tries=0;PV.until=Date.now()+30000;er.textContent='محاولات كثيرة. انتظر 30 ثانية.'}}})();return}
+  if(f.id==='secpinform'){(async()=>{const p=$('#secpin1').value.trim(),q=$('#secpin2').value.trim(),er=$('#lockerr');
+    if(!/^\d{4,8}$/.test(p)){er.textContent='الرمز لازم يكون من 4 لـ 8 أرقام';return}if(/^(\d)\1+$/.test(p)||'0123456789'.includes(p)||'9876543210'.includes(p)){er.textContent='الرمز سهل كتير، اختار أرقام غير متسلسلة';return}
+    if(p!==q){er.textContent='الرمزين مو متل بعض';$('#secpin2').value='';return}
+    const h=await pinHash2(p);LS.set(spKey(),h);LK.pin=h;secDone('pin')})();return}
   if(f.id==='lockform'){(async()=>{const er=$('#lockerr');if(Date.now()<LK.until){er.textContent='محاولات كثيرة. انتظر '+Math.ceil((LK.until-Date.now())/1000)+' ثانية.';return}
     if(await pinCheck($('#lockpin').value)){LK.tries=0;lockHide()}else{LK.tries++;$('#lockpin').value='';er.textContent='الرمز غير صحيح';if(LK.tries>=5){LK.tries=0;LK.until=Date.now()+30000;er.textContent='محاولات كثيرة. انتظر 30 ثانية.'}}})();return}
   if(f.id==='pinform')guard(async()=>{const nw=$('#pin-new').value.trim();if(LK.pin&&!(await pinCheck($('#pin-cur').value))){toast('الرمز الحالي غير صحيح');return}
@@ -4232,6 +4251,8 @@ document.addEventListener('click',e=>{
   if(a==='lock-now'){LK.open=false;lockShow();return}
   if(a==='bio-unlock'){tryBio();return}
   if(a==='lock-chk'){noLockRetry();return}
+  if(a==='sec-bio'){b.disabled=true;bioEnroll().then(ok=>{b.disabled=false;if(ok){BIO.on=true;LS.set('thiqa-bio','1');S.bioOk=true;LK.pin='';secDone('on')}else $('#lockerr').textContent='ما تفعّلت البصمة. تأكد إنو في بصمة بالجوال، أو اعمل رمز سرّي تحت.'});return}
+  if(a==='sp-forgot'){LS.set(spKey(),null);try{S.db.logout()}catch(e){}LS.set('thiqa-email',null);location.reload();return}
   if(a==='bio-on'){b.disabled=true;bioEnroll().then(ok=>{if(ok){BIO.on=true;LS.set('thiqa-bio','1');toast('فُعّل الدخول بالبصمة على هذا الجهاز')}else toast('لم تُفعَّل البصمة. تأكد أن في الجهاز بصمة مسجّلة وحاول ثانية.');renderSettings()});return}
   if(a==='bio-off'){BIO.on=false;LS.set('thiqa-bio',null);LS.set('thiqa-bio-id',null);renderSettings();toast('أُوقف الدخول بالبصمة');return}
   if(a==='q-cash'){quickCash(b.dataset.dir,b.dataset.cur);return}
@@ -5371,15 +5392,15 @@ function pendSheet(){const P=S.apq||[],D=pendDrafts();openSheet(`<h2>📥 بان
   ${D.length?`<b>فواتير مكتوبة من الموظفين (مسودات)</b><span class="small muted">بتفتح كل وحدة من دفتر الطلبات، بتراجعها، وبتحوّلها لفاتورة. وقتها بس بتنزل من المخزون وبتنضاف على حساب الزبون.</span><div class="list">${D.map(o=>`<div class="row"><span class="who"><b>${esc(o.cname||'')}</b><small><span>رقم <span class="num">${esc(o.no||'')}</span></span><span>${esc(o.byName||o.by||'')}</span><span>${((o.draft||{}).items||[]).length} مادة</span>${o.hist&&o.hist.length?'<span class="chip c-due">✎ معدّلة</span>':''}</small></span></div>`).join('')}</div><button class="btn" type="button" data-act="f-pend-ord">افتح دفتر الطلبات</button>`:''}
   ${!P.length&&!D.length?'<div class="empty">✓ ما في شي بانتظارك</div>':''}<button class="btn" type="button" data-act="close">إغلاق</button>`)}
 async function pendApply(p){if(p.kind==='fix')return fixApply(p);const ref=await pendPost(p);await pendMark(p.id,{st:'ok',okAt:new Date().toISOString(),ref});return true}
-function roleApply(){setTimeout(pendLoad,1500);chatInit();nfInit();document.body.classList.toggle('role-view',isView());if(isSeller()){LS.set('thiqa-view',String(LS.get('thiqa-email')||'x').toLowerCase());LK.pin='';sellBio();setTimeout(()=>{S.spl=0;sellPendLoad()},2000)}
-  if(isView()){if(S.view==='settings')show('home');LS.set('thiqa-view',String(LS.get('thiqa-email')||'x').toLowerCase());LK.pin='';try{lockHide()}catch(e){}viewLock();sellBio()}else if(!isSeller()){LS.set('thiqa-view',null);/* owner: bring the PIN back if a staff login on this phone had hidden it */const sp=(S.settings||{}).pin;if(sp&&!LK.pin){LK.pin=sp;LS.set('thiqa-pin',sp)}}const sales=!isOwner();document.body.classList.toggle('role-sales',sales);if(sales){S.settings={...S.settings,pmode:S.settings.pmode==='num'?'star':S.settings.pmode};S.pshow=false;if(sellLock(),!['sales','cash','customers','detail','stock'].includes(S.view))show('sales')}try{apkUpd()}catch(e){}}
+function roleApply(){setTimeout(pendLoad,1500);chatInit();nfInit();document.body.classList.toggle('role-view',isView());if(isSeller()){LS.set('thiqa-view',String(LS.get('thiqa-email')||'x').toLowerCase());LK.pin='';sellBio();webForce();setTimeout(()=>{S.spl=0;sellPendLoad()},2000)}
+  if(isView()){if(S.view==='settings')show('home');LS.set('thiqa-view',String(LS.get('thiqa-email')||'x').toLowerCase());LK.pin='';if(!spGet()||BIO.on){try{lockHide()}catch(e){}}viewLock();sellBio();webForce()}else if(!isSeller()){LS.set('thiqa-view',null);/* owner: bring the PIN back if a staff login on this phone had hidden it */const sp=(S.settings||{}).pin;if(sp&&!LK.pin){LK.pin=sp;LS.set('thiqa-pin',sp)}}const sales=!isOwner();document.body.classList.toggle('role-sales',sales);if(sales){S.settings={...S.settings,pmode:S.settings.pmode==='num'?'star':S.settings.pmode};S.pshow=false;if(sellLock(),!['sales','cash','customers','detail','stock'].includes(S.view))show('sales')}try{apkUpd()}catch(e){}}
 /* 👆 per account: link to a staff member + «لازم يسجّل دوامه بالبصمة» */
 function atUserHTML(u){const E=(S.staff||[]).filter(e=>empActive(e)&&!ownerRole(e));const on=u.att===true;
   return`<small style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px"><select data-uemp="${esc(u.id)}" style="border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--bg)"><option value="">الموظف: اختار…</option>${E.map(e=>`<option value="${esc(e.id)}" ${u.emp===e.id?'selected':''}>${esc(e.name)}</option>`).join('')}</select>
    <button class="btn sm${on?' primary':''}" type="button" data-act="at-u" data-id="${esc(u.id)}" data-v="${on?0:1}">${on?'👆 الدوام بالبصمة: مفروض ✅':'👆 فرض الدوام بالبصمة'}</button>${on&&!u.emp?'<span class="chip c-debt">اختار الموظف لحتى ينكتب بدفتر الدوام</span>':''}</small>`}
 async function usersSheet(){openSheet('<h2>👥 المستخدمين والصلاحيات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('roles').get();L=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){}
   let SEC={};try{for(const r of (await S.db.table('acc_presence','?select=email,sec',{quiet:true})||[]))SEC[String(r.email||'').toLowerCase()]=r.sec}catch(e){}
-  const secH=e=>{const v=SEC[String(e).toLowerCase()];return v==='on'?'<span class="chip c-credit">🔒 جهازو محمي</span>':v==='none'?'<span class="chip c-debt">⚠️ جوالو بلا قفل (البرنامج مسكّر عليه)</span>':v==='old'?'<span class="chip c-debt">⚠️ تطبيق أندرويد قديم</span>':v==='web'?'<span class="chip c-zero">💻 بيفوت من المتصفح أو اللابتوب بلا بصمة</span>':''};
+  const secH=e=>{const v=SEC[String(e).toLowerCase()];return v==='on'?'<span class="chip c-credit">🔒 جهازو محمي</span>':v==='none'?'<span class="chip c-debt">⚠️ جوالو بلا قفل (البرنامج مسكّر عليه)</span>':v==='old'?'<span class="chip c-debt">⚠️ تطبيق أندرويد قديم</span>':v==='web'?'<span class="chip c-zero">💻 بيفوت من المتصفح أو اللابتوب بلا بصمة</span>':v==='pin'?'<span class="chip c-credit">🔢 جهازو محمي برمز سرّي</span>':''};
   openSheet(`<h2>👥 المستخدمين والصلاحيات</h2><div class="note small" style="line-height:1.9"><b>طريقة إضافة موظف:</b><br>١. من Supabase ← Authentication ← Add user: اكتب إيميله وكلمة سر وفعّل Auto Confirm. لاسم مستخدم بدل إيميل (مثلاً ASB70) اكتب بـ Supabase: <span dir="ltr">asb70@thiqa.local</span>.<br>٢. اكتب هون الإيميل أو اسم المستخدم (ASB70) واكبس «إضافة».<br>٣. بيفتح البرنامج وبيدخل بإيميله. «بيّاع» بيكتب فواتير (ما بتنزل إلا بعد تأكيدك)، بيسجّل مقبوضات ومصاريف، وبيسجّل دفعات زبائن (ما بتنحسب إلا بعد تأكيدك)، وبيشوف الكميات بس، وما بيشوف أرصدة ولا أرباح ولا الإعدادات، و«👁 مشاهدة فقط» بيشوف كل شي متلك وما بيقدر يغيّر ولا شي (محمي من السيرفر كمان).<br><b>مرة وحدة بس:</b> شغّل ملف <span dir="ltr">roles.sql</span> بـ Supabase ← SQL Editor حتى تنحمى البيانات من السيرفر كمان.</div>
    ${L.length?`<div class="list">${L.map(u=>`<div class="row"><span class="who"><b dir="ltr" style="text-align:right">${esc(String(u.id).replace(/@thiqa\.local$/,''))}</b><small><span class="chip c-zero">${u.role==='sales'?'بيّاع':u.role==='view'?'👁 مشاهدة فقط':esc(u.role)}</span>${u.name?`<span>${esc(u.name)}</span>`:''}${secH(u.id)}</small>${atUserHTML(u)}</span><button class="btn sm danger" type="button" data-act="f-user-del" data-id="${esc(u.id)}">${S.armed==='ud'+u.id?'تأكيد':'إزالة'}</button></div>`).join('')}</div>`:'<span class="small muted">ما في موظفين بحسابات بعد.</span>'}
    <form id="userform" class="card"><b>إضافة مستخدم</b><div class="grid2"><div class="field"><label for="us-e">الإيميل أو اسم المستخدم</label><input id="us-e" type="text" autocapitalize="none" dir="ltr" required></div><div class="field"><label for="us-n">الاسم</label><input id="us-n"></div></div>
@@ -6197,7 +6218,7 @@ function atGate(msg){const g=$('#attgate');if(!g)return;const nm=S.F.rname||'';c
    <button class="btn primary" type="button" data-act="at-in" style="min-width:220px;font-size:18px">👆 بصمة الحضور</button>
    <button class="btn sm" type="button" data-act="at-clt">ما قدرت أبصم وقت وصلت (ما كان في نت)؟</button>
    <div id="atcl" hidden style="display:flex;flex-direction:column;gap:8px;min-width:240px"><label class="small">الساعة اللي وصلت فيها <input type="time" id="at-cl" style="border-radius:8px;padding:6px;color:#111;background:#fff;border:0"></label><input id="at-nt" placeholder="شو صار؟ (مثلاً ما كان في نت بالمحل)" style="border-radius:8px;padding:8px;color:#111;background:#fff;border:0"><small>المدير بيشوف الوقت اللي كتبته وبيوافق عليه أو لأ. البصمة بتنسجّل هلق بوقتها الحقيقي.</small></div><div class="small" id="atmsg" style="min-height:1.5em">${msg?esc(msg):''}</div>
-   ${web?'<button class="btn sm" type="button" data-act="at-skip">متابعة بلا تسجيل (سجّل من جوالك)</button>':''}`;g.hidden=false}
+   ${bioKind()?'':'<small>هالجهاز ما فيه بصمة: سجّل حضورك من تطبيق الجوال، وبعدين ارجع لهون.</small><button class="btn sm" type="button" data-act="at-re">سجّلت من الجوال، جرّب هلق</button>'}`;g.hidden=false}
 async function atMark(kind,cl,nt){if(AT.busy)return;const msg=t=>{const m=$('#atmsg');if(m&&(!$('#attgate').hidden||S.F.sheetAt))m.textContent=t;else toast(t)};
   AT.busy=true;try{let k=bioKind();if(k==='web'&&!LS.get('thiqa-bio-id')){if(await bioEnroll()){BIO.on=true;LS.set('thiqa-bio','1')}}
     if(!bioKind()){msg('جهازك ما فيه بصمة أو قفل. سجّل من تطبيق الجوال');return}
@@ -6217,7 +6238,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="at-"
   if(a==='at-openloc'){try{window.Android.openLoc()}catch(er){}return}if(a==='at-appset'){try{window.Android.openAppSet()}catch(er){}return}
   if(a==='at-late'){S.F.sheetAt=1;openSheet(`<h2>👋 انصراف متأخر بالتسجيل</h2><span class="small muted">إذا طلعت من الشغل وما قدرت تبصم وقتها، اكتب الساعة اللي طلعت فيها. البصمة بتنسجّل هلق بوقتها الحقيقي، والمدير بيوافق على الوقت اللي كتبته أو لأ.</span><div class="field"><label for="at-ocl">الساعة اللي طلعت فيها</label><input type="time" id="at-ocl"></div><div class="field"><label for="at-ont">شو صار؟</label><input id="at-ont" placeholder="مثلاً ما كان في نت"></div><button class="btn primary" type="button" data-act="at-out-cl">👆 بصمة الانصراف</button><div class="small" id="atmsg"></div><button class="btn" type="button" data-act="close">إلغاء</button>`);return}
   if(a==='at-out-cl'){const cl=(($('#at-ocl')||{}).value||'');if(!cl){toast('اكتب الساعة اللي طلعت فيها');return}atMark('out',cl,(($('#at-ont')||{}).value||'').trim());return}
-  if(a==='at-dec'){atDecide(D.e,D.d,D.k,D.v==='1');return}if(a==='at-skip'){AT.skip=true;$('#attgate').hidden=true;return}
+  if(a==='at-dec'){atDecide(D.e,D.d,D.k,D.v==='1');return}if(a==='at-re'){atMine(true).then(me=>{if(me&&me.in){$('#attgate').hidden=true;atBar()}else toast('لسّا ما في بصمة حضور إلك اليوم')});return}
   if(a==='at-open'){attSheet(today());return}
   if(a==='at-usefp'){const i=document.querySelector(`[data-att="${D.e}"][data-k="${D.k}"]`);if(i){i.value=D.v;const f=$('#attform');if(f)f.dataset.dirty='1';b.closest('small').remove();toast('انحط وقت البصمة. اكبس «حفظ الدوام» لينحفظ')}return}
   if(a==='at-u'){atUserSet(D.id,{att:D.v==='1'});return}
@@ -6325,7 +6346,7 @@ async function chAllSubmit(){const body=($('#chall').value||'').trim();if(!body|
   finally{CH.busy=false}}
 /* ===== 🔔 الإشعارات (2026-12-16): السيرفر بيكتب acc_notify (notify.sql) وبيبعت للموبايل. هون الجرس + الإعدادات، للمدير بس ===== */
 const NTF={ok:true,L:[],un:0,init:false,cfg:null,sub:''};
-const NTF_KINDS=[['المصاري',[['pay','💵 دفعة من زبون أو قبض بالصندوق'],['pend','🙋 دفعة أو تعديل من البائع بدها موافقتك'],['exp','💸 مصروف كبير'],['fx','💱 تغيّر سعر الصرف']]],['البيع',[['inv','🧾 فاتورة جديدة'],['order','🛒 طلبية جديدة من المتجر']]],['الشغل والمواعيد',[['chat','💬 رسالة شات من موظف'],['att','🕘 بصمة دخول وطلوع الموظفين'],['due','⏰ موعد دفعة الزبون (بالوقت اللي حاطّه)'],['eve','🌙 ملخص آخر النهار']]]];
+const NTF_KINDS=[['المصاري',[['pay','💵 دفعة من زبون أو قبض بالصندوق'],['pend','🙋 دفعة أو تعديل من البائع بدها موافقتك'],['exp','💸 مصروف كبير'],['fx','💱 تغيّر سعر الصرف']]],['البيع',[['inv','🧾 فاتورة جديدة'],['order','🛒 طلبية جديدة من المتجر']]],['الشغل والمواعيد',[['chat','💬 رسالة شات من موظف'],['att','🕘 بصمة دخول وطلوع الموظفين'],['due','⏰ موعد دفعة الزبون (بالوقت اللي حاطّه)'],['morn','☀️ تذكير الصبح (الزباين المستحقين)'],['eve','🌙 ملخص آخر النهار']]]];
 const nfOn=()=>EXT&&chOwner()&&NTF.ok;
 const nfBtn=()=>nfOn()?`<button class="eyebtn nfbtn" type="button" data-act="ntf-open" aria-label="الإشعارات" title="الإشعارات"><svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.500 2h-15z"/><path d="M10 20.500a2 2 0 0 0 4 0"/></svg><span class="nfbadge" id="nfbadge"${NTF.un?'':' hidden'}>${NTF.un>99?'99+':NTF.un}</span></button>`:'';
 function nfBadge(){const b=$('#nfbadge');if(b){b.hidden=!NTF.un;b.textContent=NTF.un>99?'99+':NTF.un}}
@@ -6338,9 +6359,13 @@ async function nfSheet(){openSheet(`<h2>🔔 الإشعارات</h2><div id="nfl
   if(NTF.L.length)nfPaint();await nfLoad();nfPaint();
   if(NTF.un){try{await S.db.table('acc_notify','?seen=is.null',{method:'PATCH',body:JSON.stringify({seen:new Date().toISOString()}),quiet:true});NTF.un=0;nfBadge();for(const n of NTF.L)if(!n.seen)n.seen='x'}catch(e){}}}
 function nfGo(l){l=String(l||'');closeSheet();
-  if(l==='chat')show('chat');else if(l==='pend'){if(typeof pendSheet==='function')pendSheet()}else if(l==='due')show('due');else if(l==='cash')show('cash');else if(l==='att')show('staff');
+  const wc=(id,f)=>{let n=0;const t=setInterval(()=>{if(cust(id)){clearInterval(t);f()}else if(++n>50){clearInterval(t);toast('ما لقيت هالزبون')}},200)};
+  if(l==='chat')show('chat');else if(l.startsWith('chat:')){const r=l.slice(5);show('chat');setTimeout(()=>{if(S.view==='chat'&&chOwner())chOpen(r)},400)}
+  else if(l==='pend'){if(typeof pendSheet==='function')pendSheet()}else if(l==='due')show('due');else if(l==='rep')show('reports');
+  else if(l==='cash'||l.startsWith('k:')){const d=l.slice(2);S.cday=/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=today()?d:today();show('cash')}else if(l==='att')show('staff');
+  else if(l.startsWith('i:')){const[,cid,iv]=l.split(':');wc(cid,()=>{show('detail',cid);setTimeout(()=>{if(S.view==='detail'&&S.cid===cid&&iv)invView(iv)},300)})}
   else if(l==='ord'){if(typeof webSheet==='function')webSheet()}
-  else if(l.startsWith('c:')){const id=l.slice(2);let n=0;const t=setInterval(()=>{if(cust(id)){clearInterval(t);show('detail',id)}else if(++n>50){clearInterval(t);toast('ما لقيت هالزبون')}},200)}
+  else if(l.startsWith('c:')){const id=l.slice(2);wc(id,()=>show('detail',id))}
   else nfSheet()}
 async function nfCfgLoad(){try{const f=await S.db.doc('settings/notify').get();NTF.cfg=f.exists?(f.data()||{}):{}}catch(e){NTF.cfg=NTF.cfg||{}}return NTF.cfg}
 const nfIsOn=k=>{const o=(NTF.cfg&&NTF.cfg.off)||{};return k in o?!o[k]:k!=='att'};
@@ -6453,7 +6478,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261216-1240';
+const BUILD='20261216-1430';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -6498,9 +6523,23 @@ document.addEventListener('contextmenu',e=>{const t=e.target;if(!t||!t.closest||
   /* بعد الضغط المطوّل ما تنفتح المادة كمان مرة لما ترفع إصبعك */
   document.addEventListener('click',e=>{if(S.qmLP&&Date.now()-S.qmLP<2500){S.qmLP=0;e.preventDefault();e.stopImmediatePropagation()}},true)}
 function onPop(e){BK.d=(e.state&&e.state.d)||0;if(BK.ignore>0){BK.ignore--;return}BK.pop=true;try{doBack()}finally{BK.pop=false}navSync()}
+/* download the new page once (kept by sw.js for the next open); onp gets the share downloaded 0..1 */
+function updDl(t,onp){if(LS.get('thiqa-upd-ok')===t)return Promise.resolve();if(S.updP&&S.updV===t){if(onp)S.updOn=onp;return S.updP}
+  S.updV=t;S.updOn=onp;S.updP=fetch(location.pathname+'?v='+encodeURIComponent(t),{cache:'no-store'}).then(async r=>{if(!r.ok)throw new Error('http');
+    const n=+r.headers.get('content-length')||1300000;if(r.body&&r.body.getReader){const rd=r.body.getReader();let got=0;for(;;){const x=await rd.read();if(x.done)break;got+=x.value.length;if(S.updOn)S.updOn(Math.min(.98,got/n))}}else await r.text();
+    LS.set('thiqa-upd-ok',t)}).finally(()=>{S.updP=null});return S.updP}
+/* staff + view: a newer version must be used; no internet = let them in with a red bar */
+function webForce(){if(!EXT||BUILD==='dev'||!S.F||!(isSeller()||isView()))return;const t=S.newVer||'',seen=LS.get('thiqa-upd-seen')||'';
+  if(!(t&&t>BUILD)){if(!t&&seen>BUILD&&!S.updBar){S.updBar=1;const n=$('#notice');if(n){n.innerHTML='🔴 في نسخة جديدة من البرنامج ولازم تحدّث. رح يتحدّث لحالو أول ما يرجع النت.';n.hidden=false}}return}
+  if(S.updGo)return;S.updGo=1;const g=$('#updgate'),bar=$('#updbar'),pc=$('#updpct');
+  const go=()=>{const tr=LS.get('thiqa-upd-try')||'';if(tr!==t){LS.set('thiqa-upd-try',t);location.replace(location.pathname)}else if(tr!==t+'!'){LS.set('thiqa-upd-try',t+'!');location.replace(location.pathname+'?v='+encodeURIComponent(t))}else{g.hidden=true;S.updGo=0;const n=$('#notice');if(n){n.innerHTML='🔴 ما قدرنا نحدّث البرنامج. سكّر التطبيق وافتحو من جديد.';n.hidden=false}}};
+  if(LS.get('thiqa-upd-ok')===t){g.hidden=false;go();return}
+  g.hidden=false;pc.textContent='';updDl(t,p=>{bar.style.width=Math.max(3,Math.round(p*100))+'%';pc.textContent=Math.round(p*100)+'%'}).then(()=>{bar.style.width='100%';pc.textContent='100%';go()})
+    .catch(()=>{g.hidden=true;S.updGo=0;const n=$('#notice');if(n){n.innerHTML='🔴 في نسخة جديدة ولازم تحدّث، بس النت ضعيف هلق. رح نجرّب مرة تانية لحالنا.';n.hidden=false}})}
 function checkUpdate(auto){if(!EXT||BUILD==='dev')return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();if(!t||t===BUILD)return;
+  S.newVer=t;if(t>BUILD)LS.set('thiqa-upd-seen',t);
   /* الشاشة البيضاء: النسخة الجديدة بتنزل بالخلفية وبتشتغل بالفتحة الجاية، بدل ما نعيد تحميل الشاشة وانت فاتح */
-  if(LS.get('thiqa-upd-ok')!==t&&!S.updDl){S.updDl=true;fetch(location.pathname+'?v='+encodeURIComponent(t),{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(()=>{LS.set('thiqa-upd-ok',t)}).catch(()=>{}).finally(()=>{S.updDl=false})}
+  updDl(t).catch(()=>{});if(S.F&&(isSeller()||isView())){webForce();return}
   if(auto)return;
   const n=$('#notice');n.innerHTML='يوجد تحديث جديد للبرنامج. <button class="btn sm" type="button" data-act="app-update">تحديث الآن</button>';n.hidden=false}).catch(()=>{})}
 if(EXT){window.addEventListener('popstate',onPop);

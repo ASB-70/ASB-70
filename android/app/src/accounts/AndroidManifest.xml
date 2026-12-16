@@ -17,6 +17,15 @@
     <uses-feature android:name="android.hardware.location" android:required="false"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <application android:name="com.altheqa.app.PushApp">
+        <!-- 🔔 ضغطة على إشعار ntfy (thiqa://n/<مكان>) بتفتح التطبيق نفسه على المكان المطلوب -->
+        <activity android:name="com.altheqa.app.MainActivity" android:exported="true" android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="thiqa" android:host="n"/>
+            </intent-filter>
+        </activity>
         <!-- 🔔 إشعارات جوجل (Firebase) -->
         <service android:name="com.altheqa.app.PushService" android:exported="false">
             <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT"/></intent-filter>

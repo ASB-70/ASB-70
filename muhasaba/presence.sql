@@ -36,7 +36,7 @@ returns void language plpgsql security definer set search_path to '' as $$
 declare me text := public.acc_my_email();
 begin
   if me = '' or public.acc_is_owner() or not public.acc_chat_member() then return; end if;
-  if p_sec not in ('on','none','old','web') then return; end if;
+  if p_sec not in ('on','none','old','web','pin') then return; end if;
   insert into public.acc_presence(email, at, sec, sec_at)
   values (me, now(), p_sec, now())
   on conflict (email) do update set sec = p_sec, sec_at = now();
