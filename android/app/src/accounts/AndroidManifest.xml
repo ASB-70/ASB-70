@@ -16,7 +16,11 @@
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.location" android:required="false"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
-    <application>
+    <application android:name="com.altheqa.app.PushApp">
+        <!-- 🔔 إشعارات جوجل (Firebase) -->
+        <service android:name="com.altheqa.app.PushService" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT"/></intent-filter>
+        </service>
         <receiver android:name="com.altheqa.app.PrayerAlarm" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

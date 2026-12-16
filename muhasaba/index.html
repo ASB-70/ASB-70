@@ -6336,13 +6336,19 @@ function nfCardHTML(){const c=NTF.cfg||{},big=c.big!=null?c.big:100;
   return `<b>🔔 إعدادات الإشعارات</b><span class="muted small">كل شي شغّال بيوصل لموبايلك حتى لو البرنامج مسكّر. الشي اللي بتعمله انت بإيدك ما بيجيك عليه إشعار.</span>
    ${NTF_KINDS.map(([g,ks])=>`<span class="small nfgrp">${g}</span>${ks.map(([k,l])=>`<button type="button" class="nfsw-row" data-act="ntf-tog" data-k="${k}" aria-pressed="${nfIsOn(k)}"><span>${l}</span><i class="nfsw${nfIsOn(k)?' on':''}"></i></button>${k==='exp'&&nfIsOn(k)?`<div class="field" style="margin:2px 0 6px"><label for="nf-big">المصروف الكبير من (بالدولار)</label><input id="nf-big" type="number" inputmode="decimal" min="0" value="${esc(String(big))}" dir="ltr"></div>`:''}`).join('')}`).join('')}
    <div class="grid2"><button class="btn primary" type="button" data-act="ntf-sub">📲 اشترك بالإشعارات على هالموبايل</button><button class="btn" type="button" data-act="ntf-test">🔔 جرّب إشعار</button></div>
+   ${(()=>{const A=window.Android;if(!A||typeof A.pushOk!=='function')return window.Android?'<span class="small muted">📱 إشعارات جوجل بتحتاج نسخة أندرويد أحدث. <a href="../apk/muhasaba.apk">نزّلها من هون</a></span>':'';if(!A.pushOk())return'';const t=A.pushToken(),ok=A.pushAllowed();return `<span class="small">${t?(ok?'📱 إشعارات جوجل شغّالة على هالموبايل ✅':'📱 إشعارات جوجل مسكّرة من إعدادات الموبايل. افتح إعدادات التطبيق ← الإشعارات ← سماح.'):'📱 إشعارات جوجل عم تتجهّز… إذا طوّلت، افتح البرنامج مرة تانية.'}</span>`})()}
    <span class="small muted">الإشعارات بتوصل عن طريق تطبيق ntfy المجاني. نزّله من Google Play مرة وحدة، بعدين اضغط «اشترك». 🔒 إشعارات المصاري بتوصل للمدير بس.</span>`}
 function nfCard(){if(!nfOn())return'';if(!NTF.cfg)nfCfgLoad().then(()=>{const e=$('#nfcard');if(e)e.innerHTML=nfCardHTML()});return `<div class="card" id="nfcard">${NTF.cfg?nfCardHTML():'<b>🔔 إعدادات الإشعارات</b><span class="muted small">عم حمّل…</span>'}</div>`}
 async function nfSave(){const c={...(NTF.cfg||{})};c.off={...(c.off||{})};try{await S.db.doc('settings/notify').set(c);NTF.cfg=c;return true}catch(e){toast('ما انحفظ، تأكد من النت.');return false}}
 async function nfSubGo(){try{if(!NTF.sub)NTF.sub=await S.db.table('rpc/acc_notify_sub','',{method:'POST',body:'{}'});const t=String(NTF.sub||'').replace(/"/g,'');if(!t)throw 0;
   openSheet(`<h2>📲 الاشتراك بالإشعارات</h2><p class="small">١- نزّل تطبيق <b>ntfy</b> من Google Play (مجاني).<br>٢- ارجع لهون واضغط الزر الأزرق، بيفتح ntfy وبيشترك لحاله.<br>٣- اضغط «جرّب إشعار» لتتأكد.</p><a class="btn" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">⬇️ تنزيل ntfy</a><a class="btn primary" href="ntfy://ntfy.sh/${encodeURIComponent(t)}">📲 اشترك هلّق</a><button class="btn" type="button" data-act="ntf-copy" data-t="${esc(t)}">📋 نسخ اسم الاشتراك (إذا ما اشتغل الزر)</button><span class="small muted">🔒 اسم الاشتراك سرّي، لا تبعته لحدا.</span><button class="btn" type="button" data-act="close">سكّر</button>`)}
   catch(e){toast('ما قدرت جيب الاشتراك، تأكد من النت.')}}
-function nfInit(){if(NTF.init||!nfOn())return;NTF.init=true;setTimeout(nfLoad,4000);NTF.t=setInterval(nfLoad,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)nfLoad()});
+/* 🔔 جوجل (Firebase) جوّا تطبيق الأندرويد: منجيب الإعدادات من السيرفر، والتطبيق بيعطينا رقم الجهاز ومنسجّله */
+async function nfPush(){const A=window.Android;if(!A||typeof A.pushOk!=='function'||!A.pushOk())return;
+  try{if(!NTF.fcm){const c=await S.db.table('rpc/acc_fcm_cfg','',{method:'POST',body:'{}'});NTF.fcm=typeof c==='string'?c:JSON.stringify(c)}A.pushSetup(NTF.fcm)}catch(e){return}
+  for(let i=0;i<20;i++){await sleep(1500);const t=String(A.pushToken()||'');if(t){if(LS.get('thiqa-push-tok')===t&&LS.get('thiqa-push-at')>Date.now()-864e5)return;
+    try{await S.db.table('rpc/acc_push_reg','',{method:'POST',body:JSON.stringify({p_token:t,p_dev:(navigator.userAgent.match(/Android[^;)]*;\s*([^;)]+)/)||[])[1]||'Android'})});LS.set('thiqa-push-tok',t);LS.set('thiqa-push-at',Date.now())}catch(e){}return}}}
+function nfInit(){if(NTF.init||!nfOn())return;NTF.init=true;setTimeout(nfLoad,4000);setTimeout(nfPush,6000);NTF.t=setInterval(nfLoad,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)nfLoad()});
   const h=location.hash;if(h.startsWith('#n=')){const l=decodeURIComponent(h.slice(3));setTimeout(()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}nfGo(l)},1500)}}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^="ntf-"]');if(!b)return;const a=b.dataset.act;
   if(a==='ntf-open')nfSheet();else if(a==='ntf-go')nfGo(b.dataset.l);else if(a==='ntf-set'){closeSheet();show('settings');setTimeout(()=>{const c=$('#nfcard');if(c)c.scrollIntoView({block:'start',behavior:'smooth'})},300)}
@@ -6433,7 +6439,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261216-0300';
+const BUILD='20261216-1000';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}

@@ -6,8 +6,8 @@ android {
     defaultConfig {
         minSdk 24
         targetSdk 34
-        versionCode 18
-        versionName "1.17"
+        versionCode 19
+        versionName "1.18"
     }
     buildFeatures { buildConfig true }
     // مفاتيح التوقيع ما عادت بالملفات: بتجي من سر GitHub اسمه SIGNING_PACK وقت البناء
@@ -65,4 +65,6 @@ android {
 
 dependencies {
     implementation 'androidx.core:core:1.13.1'
+    // 🔔 إشعارات جوجل لتطبيق المحاسبة بس
+    accountsImplementation 'com.google.firebase:firebase-messaging:24.1.0'
 }
