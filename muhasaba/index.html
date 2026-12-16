@@ -33,6 +33,7 @@ button{cursor:pointer}
 .wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .cover{background:linear-gradient(160deg,var(--cover),var(--cover-2));color:var(--on-cover)}
 .cover .wrap{padding-block:18px 22px;display:flex;flex-direction:column;gap:14px}
+.nfbtn{position:relative}.nfbadge{position:absolute;top:-4px;inset-inline-end:-4px;background:var(--debt);color:#fff;border-radius:99px;font-size:10.5px;min-width:17px;line-height:17px;padding:0 4px;font-weight:700}.nfrow.nfnew{background:var(--debt-bg)}.nfbody{display:block;white-space:normal}.nfgrp{color:var(--brand);font-weight:700;margin-top:8px}.nfsw-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px;color:inherit;font:inherit;text-align:start;cursor:pointer}.nfsw{flex:none;width:42px;height:24px;border-radius:12px;background:#94a3b8;position:relative}.nfsw:after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}.nfsw.on{background:#16a34a}.nfsw.on:after{inset-inline-start:21px}
 .eyebtn{border:1px solid var(--on-cover-muted);background:rgba(255,255,255,.1);color:var(--on-cover);border-radius:99px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none}.eyebtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 body.priv #cover .big,body.priv #cover .trio b,body.priv #cover .eyebrow .num,body.priv #cover .totbar b,body.priv #v-home .bar b,body.priv #clist .sechead b,body.priv b.pv{font-size:0!important;user-select:none;-webkit-user-select:none;pointer-events:none}
 body.priv #cover .big::after,body.priv #cover .trio b::after,body.priv #cover .eyebrow .num::after,body.priv #cover .totbar b::after,body.priv #v-home .bar b::after,body.priv #clist .sechead b::after,body.priv b.pv::after{content:'******';font-family:var(--display);font-weight:700;letter-spacing:.08em;direction:ltr;unicode-bidi:isolate}
@@ -671,7 +672,7 @@ async function privReveal(){const bio=BIO.on&&bioKind();
   openSheet(`<h2>أدخل رمز الدخول لإظهار الأرقام</h2><form id="privform"><div class="field"><label for="privpin">رمز الدخول</label><input id="privpin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div><span class="small" id="priverr" style="color:var(--debt)"></span><div class="grid2"><button class="btn primary" type="submit">إظهار</button><button class="btn" type="button" data-act="close">إلغاء</button></div>${bio?'<button class="btn" type="button" data-act="priv-bio">👆 استخدام البصمة</button>':''}</form>`);setTimeout(()=>{const i=$('#privpin');if(i)i.focus()},80)}
 function applyPriv(){document.body.classList.toggle('priv',!!S.priv)}
 function renderCover(){
-  const el=$('#cover');const co=`<div class="brandline"><b style="display:flex;align-items:center;gap:8px;min-width:0"><img src="${LOGO}" alt="" width="34" height="34" style="background:#fff;border-radius:8px;object-fit:contain;padding:2px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(S.settings.company)}</span></b><span style="display:flex;align-items:center;gap:10px">${gsBtn()}${themeBtn()}${eyeBtn()}${syncHTML(false)}</span></div>`;
+  const el=$('#cover');const co=`<div class="brandline"><b style="display:flex;align-items:center;gap:8px;min-width:0"><img src="${LOGO}" alt="" width="34" height="34" style="background:#fff;border-radius:8px;object-fit:contain;padding:2px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(S.settings.company)}</span></b><span style="display:flex;align-items:center;gap:10px">${nfBtn()}${gsBtn()}${themeBtn()}${eyeBtn()}${syncHTML(false)}</span></div>`;
   if(S.view==='detail'){const c=cust(S.cid);if(!c){el.innerHTML=co;return}
     const b=c.balance||0;
     el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><button class="back" type="button" data-view="customers">→ رجوع إلى الزبائن</button>${eyeBtn()}${syncHTML(true)}</div>
@@ -881,6 +882,7 @@ function renderSettings(){
       <span class="small muted">تُستبدل تلقائياً: {الاسم} باسم الزبون، {المبلغ} برصيده، {الشركة} باسم الشركة.</span></div>
     <button class="btn primary" type="submit">حفظ الإعدادات</button></form>
    ${themeCard()}
+   ${nfCard()}
    <div class="card"><b>النسخة الاحتياطية الكاملة</b><span class="muted small">ملف واحد فيه كل شيء: الزبائن والكشوف والفواتير والمخزون والصندوق والموظفون. نزّله كل أسبوع واحفظه خارج الموبايل. ${S.settings.lastBackup?'آخر نسخة: '+dmy(S.settings.lastBackup):'لم تُنزَّل أي نسخة بعد.'}</span>${EXT&&!window.Android&&/Windows/i.test(navigator.userAgent)?`<span class="small">💾 نسخة يومية تلقائية على هالكمبيوتر: ${LS.get('thiqa-autobk-off')?'<b>موقّفة</b>':'شغّالة'+(LS.get('thiqa-autobk')?' · آخر وحدة '+dmy(LS.get('thiqa-autobk')):'')} <button class="btn sm" type="button" data-act="f-abk-tog">${LS.get('thiqa-autobk-off')?'تشغيل':'إيقاف'}</button></span>`:''}
      <button class="btn" type="button" data-act="dup-scan">🔎 فحص الفواتير المكررة</button><button class="btn" type="button" data-act="f-buzz-test">📳 تجربة الهزّة</button>${EXT?'<button class="btn" type="button" data-act="f-lbl-mig">🖼️ نقل الصور الأصلية من «ملصق الأسعار»</button>':''}<div id="dupbox"></div>
      <button class="btn primary" type="button" data-act="backup-xlsx" ${S.dl?'':'disabled'}>📊 تنزيل نسخة احتياطية إكسل (كل البيانات)</button>
@@ -5357,7 +5359,7 @@ function pendSheet(){const P=S.apq||[],D=pendDrafts();openSheet(`<h2>📥 بان
   ${D.length?`<b>فواتير مكتوبة من الموظفين (مسودات)</b><span class="small muted">بتفتح كل وحدة من دفتر الطلبات، بتراجعها، وبتحوّلها لفاتورة. وقتها بس بتنزل من المخزون وبتنضاف على حساب الزبون.</span><div class="list">${D.map(o=>`<div class="row"><span class="who"><b>${esc(o.cname||'')}</b><small><span>رقم <span class="num">${esc(o.no||'')}</span></span><span>${esc(o.byName||o.by||'')}</span><span>${((o.draft||{}).items||[]).length} مادة</span>${o.hist&&o.hist.length?'<span class="chip c-due">✎ معدّلة</span>':''}</small></span></div>`).join('')}</div><button class="btn" type="button" data-act="f-pend-ord">افتح دفتر الطلبات</button>`:''}
   ${!P.length&&!D.length?'<div class="empty">✓ ما في شي بانتظارك</div>':''}<button class="btn" type="button" data-act="close">إغلاق</button>`)}
 async function pendApply(p){if(p.kind==='fix')return fixApply(p);const ref=await pendPost(p);await pendMark(p.id,{st:'ok',okAt:new Date().toISOString(),ref});return true}
-function roleApply(){setTimeout(pendLoad,1500);chatInit();document.body.classList.toggle('role-view',isView());if(isSeller()){LS.set('thiqa-view',String(LS.get('thiqa-email')||'x').toLowerCase());LK.pin='';sellBio();setTimeout(()=>{S.spl=0;sellPendLoad()},2000)}
+function roleApply(){setTimeout(pendLoad,1500);chatInit();nfInit();document.body.classList.toggle('role-view',isView());if(isSeller()){LS.set('thiqa-view',String(LS.get('thiqa-email')||'x').toLowerCase());LK.pin='';sellBio();setTimeout(()=>{S.spl=0;sellPendLoad()},2000)}
   if(isView()){if(S.view==='settings')show('home');LS.set('thiqa-view',String(LS.get('thiqa-email')||'x').toLowerCase());LK.pin='';try{lockHide()}catch(e){}viewLock();sellBio()}else if(!isSeller()){LS.set('thiqa-view',null);/* owner: bring the PIN back if a staff login on this phone had hidden it */const sp=(S.settings||{}).pin;if(sp&&!LK.pin){LK.pin=sp;LS.set('thiqa-pin',sp)}}const sales=!isOwner();document.body.classList.toggle('role-sales',sales);if(sales){S.settings={...S.settings,pmode:S.settings.pmode==='num'?'star':S.settings.pmode};S.pshow=false;if(sellLock(),!['sales','cash','customers','detail','stock'].includes(S.view))show('sales')}try{apkUpd()}catch(e){}}
 /* 👆 per account: link to a staff member + «لازم يسجّل دوامه بالبصمة» */
 function atUserHTML(u){const E=(S.staff||[]).filter(e=>empActive(e)&&!ownerRole(e));const on=u.att===true;
@@ -6309,6 +6311,45 @@ async function chAllSubmit(){const body=($('#chall').value||'').trim();if(!body|
   try{await S.db.table('acc_chat','',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(CH.rooms.map(r=>({room:r.id,by:'',body,bc:true})))});closeSheet();toast('انبعتت الرسالة للكل');await chRooms();if(S.view==='chat')renderChat()}
   catch(e){toast(e&&e.code==='unavailable'?'ما في إنترنت، الرسالة ما انبعتت.':'ما انبعتت الرسالة، جرّب مرة تانية.')}
   finally{CH.busy=false}}
+/* ===== 🔔 الإشعارات (2026-12-16): السيرفر بيكتب acc_notify (notify.sql) وبيبعت للموبايل. هون الجرس + الإعدادات، للمدير بس ===== */
+const NTF={ok:true,L:[],un:0,init:false,cfg:null,sub:''};
+const NTF_KINDS=[['المصاري',[['pay','💵 دفعة من زبون أو قبض بالصندوق'],['pend','🙋 دفعة أو تعديل من البائع بدها موافقتك'],['exp','💸 مصروف كبير'],['fx','💱 تغيّر سعر الصرف']]],['البيع',[['inv','🧾 فاتورة جديدة'],['order','🛒 طلبية جديدة من المتجر']]],['الشغل والمواعيد',[['chat','💬 رسالة شات من موظف'],['att','🕘 بصمة دخول وطلوع الموظفين'],['due','⏰ موعد دفعة الزبون (بالوقت اللي حاطّه)'],['eve','🌙 ملخص آخر النهار']]]];
+const nfOn=()=>EXT&&chOwner()&&NTF.ok;
+const nfBtn=()=>nfOn()?`<button class="eyebtn nfbtn" type="button" data-act="ntf-open" aria-label="الإشعارات" title="الإشعارات"><svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.500 2h-15z"/><path d="M10 20.500a2 2 0 0 0 4 0"/></svg><span class="nfbadge" id="nfbadge"${NTF.un?'':' hidden'}>${NTF.un>99?'99+':NTF.un}</span></button>`:'';
+function nfBadge(){const b=$('#nfbadge');if(b){b.hidden=!NTF.un;b.textContent=NTF.un>99?'99+':NTF.un}}
+async function nfLoad(){if(!nfOn()||!S.db||document.hidden)return;
+  try{const a=await S.db.table('acc_notify','?select=id,at,kind,title,body,link,seen&kind=neq.due_m&order=id.desc&limit=80')||[];NTF.L=a;NTF.un=a.filter(x=>!x.seen).length;nfBadge();if($('#nflist'))nfPaint()}
+  catch(e){if(e&&e.status===404)NTF.ok=false}}
+function nfPaint(){const el=$('#nflist');if(!el)return;
+  el.innerHTML=NTF.L.length?NTF.L.map(n=>`<button type="button" class="row nfrow${n.seen?'':' nfnew'}" data-act="ntf-go" data-l="${esc(n.link||'')}"><span class="who"><b>${esc(n.title)}</b>${n.body?`<small class="muted nfbody">${esc(n.body)}</small>`:''}</span><small class="muted">${esc(chD(n.at)==='اليوم'?chT(n.at):chD(n.at))}</small></button>`).join(''):'<div class="empty">ما في إشعارات بعد. أول ما يصير شي مهم بيطلع هون وعلى موبايلك.</div>'}
+async function nfSheet(){openSheet(`<h2>🔔 الإشعارات</h2><div id="nflist" class="list"><div class="empty">عم حمّل…</div></div><div class="grid2"><button class="btn" type="button" data-act="ntf-set">⚙️ إعدادات الإشعارات</button><button class="btn" type="button" data-act="close">سكّر</button></div>`);
+  if(NTF.L.length)nfPaint();await nfLoad();nfPaint();
+  if(NTF.un){try{await S.db.table('acc_notify','?seen=is.null',{method:'PATCH',body:JSON.stringify({seen:new Date().toISOString()}),quiet:true});NTF.un=0;nfBadge();for(const n of NTF.L)if(!n.seen)n.seen='x'}catch(e){}}}
+function nfGo(l){l=String(l||'');closeSheet();
+  if(l==='chat')show('chat');else if(l==='pend'){if(typeof pendSheet==='function')pendSheet()}else if(l==='due')show('due');else if(l==='cash')show('cash');else if(l==='att')show('staff');
+  else if(l==='ord'){if(typeof webSheet==='function')webSheet()}
+  else if(l.startsWith('c:')){const id=l.slice(2);let n=0;const t=setInterval(()=>{if(cust(id)){clearInterval(t);show('detail',id)}else if(++n>50){clearInterval(t);toast('ما لقيت هالزبون')}},200)}
+  else nfSheet()}
+async function nfCfgLoad(){try{const f=await S.db.doc('settings/notify').get();NTF.cfg=f.exists?(f.data()||{}):{}}catch(e){NTF.cfg=NTF.cfg||{}}return NTF.cfg}
+const nfIsOn=k=>{const o=(NTF.cfg&&NTF.cfg.off)||{};return k in o?!o[k]:k!=='att'};
+function nfCardHTML(){const c=NTF.cfg||{},big=c.big!=null?c.big:100;
+  return `<b>🔔 إعدادات الإشعارات</b><span class="muted small">كل شي شغّال بيوصل لموبايلك حتى لو البرنامج مسكّر. الشي اللي بتعمله انت بإيدك ما بيجيك عليه إشعار.</span>
+   ${NTF_KINDS.map(([g,ks])=>`<span class="small nfgrp">${g}</span>${ks.map(([k,l])=>`<button type="button" class="nfsw-row" data-act="ntf-tog" data-k="${k}" aria-pressed="${nfIsOn(k)}"><span>${l}</span><i class="nfsw${nfIsOn(k)?' on':''}"></i></button>${k==='exp'&&nfIsOn(k)?`<div class="field" style="margin:2px 0 6px"><label for="nf-big">المصروف الكبير من (بالدولار)</label><input id="nf-big" type="number" inputmode="decimal" min="0" value="${esc(String(big))}" dir="ltr"></div>`:''}`).join('')}`).join('')}
+   <div class="grid2"><button class="btn primary" type="button" data-act="ntf-sub">📲 اشترك بالإشعارات على هالموبايل</button><button class="btn" type="button" data-act="ntf-test">🔔 جرّب إشعار</button></div>
+   <span class="small muted">الإشعارات بتوصل عن طريق تطبيق ntfy المجاني. نزّله من Google Play مرة وحدة، بعدين اضغط «اشترك». 🔒 إشعارات المصاري بتوصل للمدير بس.</span>`}
+function nfCard(){if(!nfOn())return'';if(!NTF.cfg)nfCfgLoad().then(()=>{const e=$('#nfcard');if(e)e.innerHTML=nfCardHTML()});return `<div class="card" id="nfcard">${NTF.cfg?nfCardHTML():'<b>🔔 إعدادات الإشعارات</b><span class="muted small">عم حمّل…</span>'}</div>`}
+async function nfSave(){const c={...(NTF.cfg||{})};c.off={...(c.off||{})};try{await S.db.doc('settings/notify').set(c);NTF.cfg=c;return true}catch(e){toast('ما انحفظ، تأكد من النت.');return false}}
+async function nfSubGo(){try{if(!NTF.sub)NTF.sub=await S.db.table('rpc/acc_notify_sub','',{method:'POST',body:'{}'});const t=String(NTF.sub||'').replace(/"/g,'');if(!t)throw 0;
+  openSheet(`<h2>📲 الاشتراك بالإشعارات</h2><p class="small">١- نزّل تطبيق <b>ntfy</b> من Google Play (مجاني).<br>٢- ارجع لهون واضغط الزر الأزرق، بيفتح ntfy وبيشترك لحاله.<br>٣- اضغط «جرّب إشعار» لتتأكد.</p><a class="btn" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">⬇️ تنزيل ntfy</a><a class="btn primary" href="ntfy://ntfy.sh/${encodeURIComponent(t)}">📲 اشترك هلّق</a><button class="btn" type="button" data-act="ntf-copy" data-t="${esc(t)}">📋 نسخ اسم الاشتراك (إذا ما اشتغل الزر)</button><span class="small muted">🔒 اسم الاشتراك سرّي، لا تبعته لحدا.</span><button class="btn" type="button" data-act="close">سكّر</button>`)}
+  catch(e){toast('ما قدرت جيب الاشتراك، تأكد من النت.')}}
+function nfInit(){if(NTF.init||!nfOn())return;NTF.init=true;setTimeout(nfLoad,4000);NTF.t=setInterval(nfLoad,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)nfLoad()});
+  const h=location.hash;if(h.startsWith('#n=')){const l=decodeURIComponent(h.slice(3));setTimeout(()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}nfGo(l)},1500)}}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^="ntf-"]');if(!b)return;const a=b.dataset.act;
+  if(a==='ntf-open')nfSheet();else if(a==='ntf-go')nfGo(b.dataset.l);else if(a==='ntf-set'){closeSheet();show('settings');setTimeout(()=>{const c=$('#nfcard');if(c)c.scrollIntoView({block:'start',behavior:'smooth'})},300)}
+  else if(a==='ntf-tog'){if(!NTF.cfg)await nfCfgLoad();const k=b.dataset.k,c=NTF.cfg;c.off={...(c.off||{})};c.off[k]=nfIsOn(k);if(await nfSave()){const el=$('#nfcard');if(el)el.innerHTML=nfCardHTML();toast(nfIsOn(k)?'انشغل ✅':'انطفى')}}
+  else if(a==='ntf-test'){try{await S.db.table('rpc/acc_notify_test','',{method:'POST',body:'{}'});toast('انبعت إشعار تجربة، شوف موبايلك');setTimeout(nfLoad,1500)}catch(x){toast('ما انبعت، تأكد من النت.')}}
+  else if(a==='ntf-sub')nfSubGo();else if(a==='ntf-copy'){try{await navigator.clipboard.writeText(b.dataset.t);toast('انسخ. بتطبيق ntfy اضغط + والصقه.')}catch(x){toast(b.dataset.t)}}});
+document.addEventListener('change',async e=>{if(e.target&&e.target.id==='nf-big'){const v=Math.max(0,+e.target.value||0);if(!NTF.cfg)await nfCfgLoad();NTF.cfg.big=v;if(await nfSave())toast('انحفظ: المصروف من '+v+'$ وفوق')}});
 function chatInit(){if(!EXT||CH.init)return;CH.init=true;setTimeout(()=>presPing(false),2000);CH.pt=setInterval(()=>{if(!document.hidden)presPing(S.view==='chat')},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)presPing(S.view==='chat')});setTimeout(chUnread,3000);CH.ut=setInterval(chUnread,25000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chUnread()});
   if(location.hash==='#chat')setTimeout(()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}show('chat')},1500)}
 document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefault();chSubmit()}else if(e.target.id==='challform'){e.preventDefault();chAllSubmit()}});
@@ -6392,7 +6433,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261216-0215';
+const BUILD='20261216-0300';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
