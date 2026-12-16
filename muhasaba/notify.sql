@@ -45,6 +45,7 @@ begin
       'title', p_title, 'message', coalesce(nullif(p_body, ''), ' '),
       'click', 'https://asb-70.github.io/ASB-70/muhasaba/#n=' || coalesce(p_link, 'list')));
   exception when others then null; end;
+  perform public.acc_push_kick(nid); -- جوجل (push.sql)
 end $$;
 revoke all on function public.acc_notify_push(text,text,text,text,text) from public, anon, authenticated;
 

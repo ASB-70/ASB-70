@@ -141,7 +141,23 @@ public class MainActivity extends Activity {
                 DownloadManager_enqueue(url, ua, cd, mime);
             } catch (Exception e) { openExternal(Uri.parse(url)); }
         });
-        if (b != null) wv.restoreState(b); else wv.loadUrl(BuildConfig.START_URL);
+        if (b != null) wv.restoreState(b); else wv.loadUrl(BuildConfig.START_URL + nlinkHash(getIntent()));
+    }
+
+    /* 🔔 ضغطة على إشعار جوجل: بيفتح البرنامج على المكان المطلوب */
+    private String nlinkHash(Intent i) {
+        String l = i == null ? null : i.getStringExtra("nlink");
+        if (l == null || l.isEmpty()) return "";
+        try { return "#n=" + java.net.URLEncoder.encode(l, "UTF-8"); } catch (Exception e) { return ""; }
+    }
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        String l = i == null ? null : i.getStringExtra("nlink");
+        if (l == null || l.isEmpty() || wv == null) return;
+        wv.evaluateJavascript("(function(l){if(window.nfGo)nfGo(l);else location.hash='n='+encodeURIComponent(l)})(" + JSONObject.quote(l) + ")", null);
+    }
+    private Object pushCall(String m, Class<?>[] t, Object... a) {
+        try { return Class.forName("com.altheqa.app.Push").getMethod(m, t).invoke(null, a); } catch (Throwable e) { return null; }
     }
 
     private void DownloadManager_enqueue(String url, String ua, String cd, String mime) {
@@ -238,6 +254,28 @@ public class MainActivity extends Activity {
                 ntfAsked = true;
                 ui.post(() -> requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, REQ_NTF));
             }
+        }
+        /* 🔔 إشعارات جوجل: موجودة بتطبيق المحاسبة بس، فمنناديها بالاسم */
+        @JavascriptInterface public boolean pushOk() {
+            try { Class.forName("com.altheqa.app.Push"); return true; } catch (Throwable e) { return false; }
+        }
+        @JavascriptInterface public void pushSetup(String json) {
+            pushCall("setup", new Class<?>[]{android.content.Context.class, String.class}, getApplicationContext(), json);
+            if (Build.VERSION.SDK_INT >= 33 && !has(android.Manifest.permission.POST_NOTIFICATIONS) && !ntfAsked) {
+                ntfAsked = true;
+                ui.post(() -> requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, REQ_NTF));
+            }
+        }
+        @JavascriptInterface public String pushToken() {
+            Object r = pushCall("token", new Class<?>[]{android.content.Context.class}, getApplicationContext());
+            return r == null ? "" : String.valueOf(r);
+        }
+        @JavascriptInterface public String pushErr() {
+            Object r = pushCall("err", new Class<?>[]{android.content.Context.class}, getApplicationContext());
+            return r == null ? "" : String.valueOf(r);
+        }
+        @JavascriptInterface public boolean pushAllowed() {
+            return Build.VERSION.SDK_INT < 33 || has(android.Manifest.permission.POST_NOTIFICATIONS);
         }
         @JavascriptInterface public void retry() {
             ui.post(() -> { offline = false; wv.loadUrl(BuildConfig.START_URL); });
