@@ -37,9 +37,14 @@ function parse(html: string) {
 }
 
 async function notify(title: string, message: string) {
+  // اسم قناة ntfy سرّي: منجيبه من السيرفر (public.acc_ntfy_topic) وما بينكتب هون لأن المستودع عام
+  const h = { apikey: SK, Authorization: 'Bearer ' + SK, 'Content-Type': 'application/json' };
+  const t = await fetch(`${SB}/rest/v1/rpc/acc_ntfy_topic`, { method: 'POST', headers: h, body: '{}' });
+  const topic = t.ok ? await t.json() : '';
+  if (!topic) throw new Error('topic HTTP ' + t.status);
   const r = await fetch(`${SB}/rest/v1/rpc/acc_ntfy_send`, {
     method: 'POST', headers: { apikey: SK, Authorization: 'Bearer ' + SK, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ b: { topic: 'thiqa-acc-c28c08d469f9fc227ec3ac78ab312a8e', title, message, click: 'https://asb-70.github.io/ASB-70/muhasaba/' } }),
+    body: JSON.stringify({ b: { topic, title, message, click: 'https://asb-70.github.io/ASB-70/muhasaba/' } }),
   });
   if (!r.ok) throw new Error('ntfy HTTP ' + r.status);
 }
