@@ -48,6 +48,8 @@ jobs:
           cp android/app/build/outputs/apk/accounts/release/*.apk apk/muhasaba.apk
           cp android/app/build/outputs/apk/office/release/*.apk apk/office.apk
           rm -f apk/build.log
+          # رقم نسخة تطبيق المحاسبة، لإشعار المدير «نزل تطبيق أندرويد جديد» (acc-ver-check)
+          grep -m1 -o 'versionName "[^"]*"' android/app/build.gradle | cut -d'"' -f2 > apk/muhasaba.txt
       - name: Publish build log on failure
         if: failure()
         run: |
