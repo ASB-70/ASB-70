@@ -237,3 +237,28 @@ begin
 end $$;
 revoke all on function public.acc_notify_test() from public, anon;
 grant execute on function public.acc_notify_test() to authenticated;
+
+-- ===== Deep links (2026-12-16, applied live as migration acc_notify_deep_links) =====
+-- Links: i:<cid>:<invId> (invoice), k:<YYYY-MM-DD> (cash day), chat:<email>, cash (fx),
+--        due (morning reminder 'morn'), rep (evening summary 'eve'), ord, pend, att, c:<cid>.
+-- ntfy tap opens the APK via thiqa://n/<link> (APK 1.20+), plus a «فتح بالمتصفح» action.
+create or replace function public.acc_notify_push(p_kind text, p_title text, p_body text, p_link text default null, p_ref text default null)
+returns void language plpgsql security definer set search_path to '' as $function$
+declare nid bigint; l text := coalesce(nullif(p_link, ''), 'list');
+begin
+  if not public.acc_notify_on(p_kind) then return; end if;
+  insert into public.acc_notify(kind, title, body, link, ref, actor)
+    values (p_kind, p_title, p_body, l, p_ref, nullif(public.acc_my_email(), ''))
+    on conflict do nothing returning id into nid;
+  if nid is null then return; end if;
+  begin
+    perform public.acc_ntfy_send(jsonb_build_object('topic', public.acc_ntfy_topic(),
+      'title', p_title, 'message', coalesce(nullif(p_body, ''), ' '),
+      'click', 'thiqa://n/' || l,
+      'actions', jsonb_build_array(jsonb_build_object('action', 'view', 'label', 'فتح بالمتصفح',
+        'url', 'https://asb-70.github.io/ASB-70/muhasaba/#n=' || l))));
+  exception when others then null; end;
+  perform public.acc_push_kick(nid);
+end $function$;
+-- acc_notify_docs / acc_chat_notify / acc_fx_notify2 links were patched in place (see live defs);
+-- acc_evening_summary and acc_daily_reminder now also call acc_notify_push('eve',...,'rep') / ('morn',...,'due').
