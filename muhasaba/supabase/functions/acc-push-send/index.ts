@@ -50,10 +50,14 @@ Deno.serve(async (req) => {
       let ok = 0; const errs: string[] = [];
       for (const t of T) {
         const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, { method: 'POST', headers: { Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: { token: t.token, data: { id: String(n.id), title: n.title || '', body: n.body || '', link: n.link || 'list' }, android: { priority: 'high', ttl: '86400s' } } }) });
+          body: JSON.stringify({ message: { token: t.token,
+            // notification: جوجل نفسه بيعرض الإشعار حتى لو التطبيق مسكّر أو الموبايل (متل Honor) موقّفه بالخلفية
+            notification: { title: n.title || 'شركة الثقة', body: n.body || '' },
+            data: { id: String(n.id), title: n.title || '', body: n.body || '', link: n.link || 'list', nlink: n.link || 'list' },
+            android: { priority: 'high', ttl: '86400s', notification: { icon: 'ic_ntf', color: '#1C3FA0', channel_id: 'thiqa_notify', sound: 'default', tag: 'n' + n.id, notification_priority: 'PRIORITY_HIGH' } } } }) });
         if (r.ok) { ok++; continue }
         const e = (await r.text()).slice(0, 300); errs.push(r.status + '');
-        if (r.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(e)) await rest(`acc_push?token=eq.${encodeURIComponent(t.token)}`, { method: 'PATCH', body: JSON.stringify({ ok: false, last_err: e }) });
+        if (r.status === 404 || /UNREGISTERED|not a valid FCM registration token/.test(e)) await rest(`acc_push?token=eq.${encodeURIComponent(t.token)}`, { method: 'PATCH', body: JSON.stringify({ ok: false, last_err: e }) });
       }
       await mark(n.id, `ok:${ok}/${T.length}` + (errs.length ? ' err:' + errs.join(',') : ''));
       out.push({ id: n.id, ok });

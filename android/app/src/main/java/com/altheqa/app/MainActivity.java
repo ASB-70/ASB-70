@@ -145,14 +145,25 @@ public class MainActivity extends Activity {
     }
 
     /* 🔔 ضغطة على إشعار جوجل: بيفتح البرنامج على المكان المطلوب */
+    private static String nlinkOf(Intent i) {
+        if (i == null) return null;
+        String l = i.getStringExtra("nlink");
+        if (l != null && !l.isEmpty()) return l;
+        Uri u = i.getData();
+        if (u != null && "thiqa".equals(u.getScheme()) && "n".equals(u.getHost())) {
+            String p = u.getPath();
+            if (p != null && p.length() > 1) return p.substring(1);
+        }
+        return null;
+    }
     private String nlinkHash(Intent i) {
-        String l = i == null ? null : i.getStringExtra("nlink");
+        String l = nlinkOf(i);
         if (l == null || l.isEmpty()) return "";
         try { return "#n=" + java.net.URLEncoder.encode(l, "UTF-8"); } catch (Exception e) { return ""; }
     }
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        String l = i == null ? null : i.getStringExtra("nlink");
+        String l = nlinkOf(i);
         if (l == null || l.isEmpty() || wv == null) return;
         wv.evaluateJavascript("(function(l){if(window.nfGo)nfGo(l);else location.hash='n='+encodeURIComponent(l)})(" + JSONObject.quote(l) + ")", null);
     }
