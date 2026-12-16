@@ -24,7 +24,7 @@
 /* dark mode: a few inline text colours were picked for the light look; lift them so they stay readable */
 :root[data-theme="dark"] [style*="color:#1E7A3F"]{color:var(--credit)!important}:root[data-theme="dark"] [style*="color:#c53030"]{color:var(--debt)!important}:root[data-theme="dark"] [style*="color:#9b2c2c"]{color:var(--debt)!important}:root[data-theme="dark"] [style*="color:#9a7212"]{color:var(--due)!important}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) [style*="color:#1E7A3F"]{color:var(--credit)!important}:root:not([data-theme="light"]) [style*="color:#c53030"]{color:var(--debt)!important}:root:not([data-theme="light"]) [style*="color:#9b2c2c"]{color:var(--debt)!important}:root:not([data-theme="light"]) [style*="color:#9a7212"]{color:var(--due)!important}}
-*{box-sizing:border-box}
+*{box-sizing:border-box}html,body{overflow-x:clip;max-width:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -550,9 +550,9 @@ const browserDl={save({filename,data}){const b=data instanceof Blob?data:new Blo
 /* a username without @ (e.g. ASB70) becomes asb70@thiqa.local behind the scenes; real e-mails stay as they are */
 const uName=v=>{v=String(v||'').trim();return v&&!v.includes('@')?v.toLowerCase().replace(/[^a-z0-9._-]/g,'')+'@thiqa.local':v};
 function loginShow(){return new Promise(res=>{$('#lock').hidden=false;$('#lockmsg').textContent='سجّل الدخول إلى حسابات الشركة';$('#lockform').hidden=true;$('#lockbio').hidden=true;$('#lockhelp').hidden=true;$('#loginform').hidden=false;$('#lockerr').textContent='';S.loginRes=res})}
-function syncHTML(short){if(!EXT)return'';const N=S.net,st=N.on===false?'off':(N.sync||N.busy>0||N.pend>0)?'sync':'ok',pn=N.pend?' ('+N.pend+')':'';
+function syncHTML(short){if(!EXT)return'';const sd=short;if(!short&&matchMedia('(max-width:440px)').matches)short=true;const N=S.net,st=N.on===false?'off':(N.sync||N.busy>0||N.pend>0)?'sync':'ok',pn=N.pend?' ('+N.pend+')':'';
   const txt=st==='off'?(short?'غير متصل'+pn:'غير متصل · التعديلات تُحفظ على الجهاز'+pn):st==='sync'?(N.pend&&!N.sync&&!N.busy?(short?'لسا ما انرفع'+pn:'في '+N.pend+' تعديلات لسا ما انرفعت'):short?'مزامنة…':'جارٍ المزامنة مع الموقع…'):(short?'متصل':'متصل'+(N.last?' · آخر مزامنة '+hm12(new Date(N.last)):''));
-  return `<span class="syncpill s-${st}" data-short="${short?1:''}"><span class="sp1"><i></i>${txt}<button type="button" class="refbtn" data-act="f-refresh" aria-label="تحديث البرنامج" title="تحديث">🔄</button></span>${S.F&&S.F.role==='view'?'<span class="vwt">👁 وضع المشاهدة</span>':''}</span>`}
+  return `<span class="syncpill s-${st}" data-short="${sd?1:''}"><span class="sp1"><i></i>${txt}<button type="button" class="refbtn" data-act="f-refresh" aria-label="تحديث البرنامج" title="تحديث">🔄</button></span>${S.F&&S.F.role==='view'?'<span class="vwt">👁 وضع المشاهدة</span>':''}</span>`}
 function paintSync(){document.querySelectorAll('.syncpill').forEach(el=>{el.outerHTML=syncHTML(!!el.dataset.short)})}
 function netStat(ev,n){const N=S.net,was=N.on;if(ev==='ok'){N.on=true;N.last=Date.now()}else if(ev==='off')N.on=false;else if(ev==='w+')N.busy++;else if(ev==='w-')N.busy=Math.max(0,N.busy-1);else if(ev==='q'){if(N.pend>0&&!n&&N.on!==false)setTimeout(offRenum,3000);N.pend=n||0}
   if(was===false&&N.on===true)reconnected();else if(was!==false&&N.on===false)toast('انقطع الاتصال بالإنترنت. تقدر تكمل شغلك، وتعديلاتك تُحفظ على الجهاز وتُرفع تلقائياً عند عودته.');
@@ -6441,7 +6441,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261216-1110';
+const BUILD='20261216-1120';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
