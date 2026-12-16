@@ -6325,7 +6325,7 @@ async function chAllSubmit(){const body=($('#chall').value||'').trim();if(!body|
   finally{CH.busy=false}}
 /* ===== 🔔 الإشعارات (2026-12-16): السيرفر بيكتب acc_notify (notify.sql) وبيبعت للموبايل. هون الجرس + الإعدادات، للمدير بس ===== */
 const NTF={ok:true,L:[],un:0,init:false,cfg:null,sub:''};
-const NTF_KINDS=[['المصاري',[['pay','💵 دفعة من زبون أو قبض بالصندوق'],['pend','🙋 دفعة أو تعديل من البائع بدها موافقتك'],['exp','💸 مصروف كبير'],['fx','💱 تغيّر سعر الصرف']]],['البيع',[['inv','🧾 فاتورة جديدة'],['order','🛒 طلبية جديدة من المتجر']]],['الشغل والمواعيد',[['chat','💬 رسالة شات من موظف'],['att','🕘 بصمة دخول وطلوع الموظفين'],['due','⏰ موعد دفعة الزبون (بالوقت اللي حاطّه)'],['eve','🌙 ملخص آخر النهار']]]];
+const NTF_KINDS=[['المصاري',[['pay','💵 دفعة من زبون أو قبض بالصندوق'],['pend','🙋 دفعة أو تعديل من البائع بدها موافقتك'],['exp','💸 مصروف كبير'],['fx','💱 تغيّر سعر الصرف']]],['البيع',[['inv','🧾 فاتورة جديدة'],['order','🛒 طلبية جديدة من المتجر']]],['الشغل والمواعيد',[['chat','💬 رسالة شات من موظف'],['att','🕘 بصمة دخول وطلوع الموظفين'],['due','⏰ موعد دفعة الزبون (بالوقت اللي حاطّه)'],['eve','🌙 ملخص آخر النهار'],['upd','🆕 نزلت نسخة جديدة من التطبيق']]]];
 const nfOn=()=>EXT&&chOwner()&&NTF.ok;
 const nfBtn=()=>nfOn()?`<button class="eyebtn nfbtn" type="button" data-act="ntf-open" aria-label="الإشعارات" title="الإشعارات"><svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.500 2h-15z"/><path d="M10 20.500a2 2 0 0 0 4 0"/></svg><span class="nfbadge" id="nfbadge"${NTF.un?'':' hidden'}>${NTF.un>99?'99+':NTF.un}</span></button>`:'';
 function nfBadge(){const b=$('#nfbadge');if(b){b.hidden=!NTF.un;b.textContent=NTF.un>99?'99+':NTF.un}}
@@ -6340,8 +6340,12 @@ async function nfSheet(){openSheet(`<h2>🔔 الإشعارات</h2><div id="nfl
 function nfGo(l){l=String(l||'');closeSheet();
   if(l==='chat')show('chat');else if(l==='pend'){if(typeof pendSheet==='function')pendSheet()}else if(l==='due')show('due');else if(l==='cash')show('cash');else if(l==='att')show('staff');
   else if(l==='ord'){if(typeof webSheet==='function')webSheet()}
+  else if(l==='upd')nfUpd();else if(l==='apk')nfApk()
   else if(l.startsWith('c:')){const id=l.slice(2);let n=0;const t=setInterval(()=>{if(cust(id)){clearInterval(t);show('detail',id)}else if(++n>50){clearInterval(t);toast('ما لقيت هالزبون')}},200)}
   else nfSheet()}
+/* إشعار «نزلت نسخة جديدة»: بيحدّث التطبيق فوراً، أو بيفتح تنزيل الـAPK */
+function nfUpd(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();if(t&&t!==BUILD){toast('عم حدّث التطبيق…');setTimeout(()=>location.replace(location.pathname+'?v='+Date.now()),600)}else toast('✅ صرت عالنسخة الجديدة '+BUILD)}).catch(()=>toast('ما في نت هلّق، جرّب بعد شوي'))}
+function nfApk(){openSheet(`<h2>📱 نزل تطبيق أندرويد جديد</h2><div class="note small" style="line-height:2">١. اكبس «تنزيل» تحت.<br>٢. لما تطلع «اكتمل التنزيل» اكبس عليها (أو افتح <span dir="ltr">muhasaba.apk</span> من «التنزيلات»).<br>٣. اكبس «تحديث». البيانات ما بتروح.</div><a class="btn primary" href="../apk/muhasaba.apk?v=${Date.now()}">📲 تنزيل</a><button class="btn" type="button" data-act="close">بعدين</button>`)}
 async function nfCfgLoad(){try{const f=await S.db.doc('settings/notify').get();NTF.cfg=f.exists?(f.data()||{}):{}}catch(e){NTF.cfg=NTF.cfg||{}}return NTF.cfg}
 const nfIsOn=k=>{const o=(NTF.cfg&&NTF.cfg.off)||{};return k in o?!o[k]:k!=='att'};
 function nfCardHTML(){const c=NTF.cfg||{},big=c.big!=null?c.big:100;
@@ -6453,7 +6457,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261216-1210';
+const BUILD='20261216-1330';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
