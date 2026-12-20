@@ -6182,11 +6182,13 @@ function atLocHelp(kind){const A=window.Android||{},w=AT.posErr,btn=(act,t)=>`<b
     :'📍 <b>ما قدرنا نلقط موقعك.</b> قرّب من الباب أو الشباك وجرّب مرة تانية.<br>')+btn(kind==='out'?'at-out':'at-in','👆 جرّب مرة تانية');
   let m=$('#atmsg');if(!m||(($('#attgate').hidden)&&!S.F.sheetAt)){S.F.sheetAt=1;openSheet(`<h2>${kind==='out'?'👋 الانصراف':'👆 الحضور'}</h2><div class="small" id="atmsg"></div><button class="btn" type="button" data-act="close">إغلاق</button>`);m=$('#atmsg')}
   if(m)m.innerHTML=`<div style="line-height:1.9">${h}</div>`}
+/* مسافة البصمة المسموحة: 10 متر من المحل + دقة الـ GPS يلي بيقولها الجوال لحد 25 متر (أبعد شي 35 م). برّاها ⚠️ تنبيه بس، ما بتنمنع */
+const AT_R=10,AT_ACC=25;
 function atDist(a,b){const R=6371000,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))}
 /* where was the fingerprint: ok near a shop, ⚠️ far / no location; tap the pin to open the map */
 function atWhere(r){if(!r)return'';if(r.mock)return'<span class="chip c-debt">🚨 موقع مزيّف (برنامج تزوير موقع)</span>'+atWhere({...r,mock:false});if(r.lat==null)return'<span class="chip c-debt">⚠️ بلا موقع</span>';const map=`<a href="https://maps.google.com/?q=${r.lat},${r.lng}" target="_blank" rel="noopener" class="chip c-zero" style="text-decoration:none">📍 الخريطة</a>`;
   const P=(AT.places||[]).filter(p=>p&&p.lat!=null);if(!P.length)return map;let best=null;for(const p of P){const d=atDist(r,p);if(!best||d<best.d)best={d,n:p.n}}
-  const lim=150+Math.min(Number(r.acc)||0,300);return(best.d<=lim?`<span class="chip c-credit">✅ ${esc(best.n||'بالمحل')}</span>`:`<span class="chip c-debt">⚠️ برّا المحل (${best.d>=1000?(best.d/1000).toFixed(1)+' كم':best.d+' م'})</span>`)+map}
+  const lim=AT_R+Math.min(Number(r.acc)||0,AT_ACC);return(best.d<=lim?`<span class="chip c-credit">✅ ${esc(best.n||'بالمحل')}</span>`:`<span class="chip c-debt">⚠️ برّا المحل (${best.d>=1000?(best.d/1000).toFixed(1)+' كم':best.d+' م'})</span>`)+map}
 
 /* ---- 📴 بصمة بلا نت: الوقت من عدّاد الجوال (بيعدّ من آخر تشغيل وما حدا بيقدر يغيّره) + آخر وقت أخدناه من السيرفر. تغيير ساعة الموبايل ما بيأثر. إذا الجوال انطفى أو التطبيق قديم: بساعة الموبايل وبتستنى موافقة المدير ---- */
 const atOffline=()=>(S.net&&S.net.on===false)||navigator.onLine===false;
@@ -6280,7 +6282,7 @@ async function atDecide(em,day,kind,ok){if(!atOwner())return;await fguard(async(
 async function atUserSet(id,patch){if(!atOwner())return;await fguard(async()=>{const s=await S.db.doc('roles/'+id).get();if(!s.exists)return;await S.db.doc('roles/'+id).update(patch);
   audit('role',patch.att!=null?(patch.att?'فرض تسجيل الدوام بالبصمة':'إلغاء فرض تسجيل الدوام'):'ربط حساب بموظف',{email:id,...patch});AT.rolesAt=0;toast(patch.att!=null?(patch.att?'✅ صار لازم يسجّل دوامه بالبصمة':'انلغى فرض البصمة عليه'):'انربط الحساب بالموظف');usersSheet()})}
 /* shop locations: the owner stands in the shop and taps «أضف مكاني هلق» */
-function atPlacesHTML(){const P=AT.places||[];return`<div class="card"><b>📍 مواقع المحلات</b><span class="small muted">البرنامج بيقارن مكان بصمة الموظف مع هالمواقع. إذا كان أبعد من 150 متر بيطلعلك ⚠️ «برّا المحل»، بس ما بيمنعه. لتضيف محل: كون واقف فيه واكبس الزر.</span>
+function atPlacesHTML(){const P=AT.places||[];return`<div class="card"><b>📍 مواقع المحلات</b><span class="small muted">البرنامج بيقارن مكان بصمة الموظف مع هالمواقع. إذا كان أبعد من 10 متر (مع هامش دقة الجوال لحد 25 متر) بيطلعلك ⚠️ «برّا المحل»، بس ما بيمنعه. لتضيف محل: كون واقف فيه واكبس الزر.</span>
    ${P.length?`<div class="list">${P.map((p,i)=>`<div class="row"><span class="who"><b>${esc(p.n||'محل')}</b><small><a href="https://maps.google.com/?q=${p.lat},${p.lng}" target="_blank" rel="noopener">📍 الخريطة</a></small></span><button class="btn sm" type="button" data-act="at-pl-del" data-i="${i}">إزالة</button></div>`).join('')}</div>`:'<span class="small muted">ما في مواقع بعد.</span>'}
    <div class="field"><label for="at-pln">اسم المحل</label><input id="at-pln" placeholder="مثلاً محل النعيمي"></div><button class="btn" type="button" data-act="at-pl-add">📍 أضف مكاني هلق كمحل</button></div>`}
 async function atPlaceAdd(){const n=(($('#at-pln')||{}).value||'').trim();if(!n){toast('اكتب اسم المحل');return}toast('عم ناخد موقعك…');const p=await atPos();if(!p){toast('ما قدرت آخد الموقع. شغّل الموقع بالجوال واسمح للبرنامج');return}
@@ -6489,7 +6491,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261220-1430';
+const BUILD='20261220-2030';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
