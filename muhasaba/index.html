@@ -6487,7 +6487,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261219-1215';
+const BUILD='20261220-1300';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -6639,14 +6639,14 @@ function plRows(){const q=nrm2(PL.q),st=!!S.stock;let L=Object.entries(S.product
   /* sellers only ever see items in stock (Sam: no price for what we don't have) */if(isSeller()||(PL.av&&st))L=L.filter(([k])=>st&&nv(tripAv(k))>0);
   if(q){const w=q.split(' ').filter(Boolean);L=L.filter(([k,p])=>{const h=nrm2(k+' '+(p.name||'')+' '+(p.cat||p.dept||''));return w.every(x=>h.includes(x))});const qc=q.replace(/\s/g,'');L.sort((a,b)=>{const ac=nrm2(a[0]).startsWith(qc)?0:1,bc=nrm2(b[0]).startsWith(qc)?0:1;return ac-bc||String(a[0]).localeCompare(String(b[0]),'en',{numeric:true})})}
   else L.sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'en',{numeric:true}));return L}
-function plCard(k,p,r){const hw=effP(p,'price'),rt=effP(p,'pt'),im=thumbImg(k),av=S.stock?tripAv(k):null,dz=isDz(p.unit);
+function plItem(k,p,r){const hw=effP(p,'price'),rt=effP(p,'pt'),im=thumbImg(k),av=S.stock?tripAv(k):null,dz=isDz(p.unit);
   const u=v=>v>0?pr(v):'—',u2=v=>v>0?'$'+(Math.round(v*100)/100).toFixed(2):'—',sy=v=>v>0&&r>0?syT(v,r):'—';
   return `<div class="plc"><div class="plit">${im?`<img src="${im}" alt="" loading="lazy" data-act="pl-zoom" data-k="${esc(k)}">`:''}<div class="plnm"><b>${esc(p.name||'')}</b><small><span class="num">${esc(k)}</span>${p.unit?' · '+esc(p.unit):''}${av!==null?` · <span class="plav ${av>0?'':'z'}">${av>0?'متوفر '+f1(av):'خالص'}</span>`:''}</small></div></div>
    <div class="plg"><span></span><span class="h">دولار</span><span class="h">ليرة</span><span class="l hw">نصف جملة</span><span class="v hw">${u(hw)}</span><span class="v hw">${sy(hw)}</span><span class="l rt">مفرق</span><span class="v rt">${u(rt)}</span><span class="v rt">${sy(rt)}</span></div>
    ${dz&&(hw>0||rt>0)?`<div class="plpc">القطعة: نصف جملة ${u2(hw/12)}${r>0&&hw>0?' ('+syT(hw/12,r)+')':''} · مفرق ${u2(rt/12)}${r>0&&rt>0?' ('+syT(rt/12,r)+')':''}</div>`:''}</div>`}
 function plPaint(){const box=$('#pl-list');if(!box)return;const r=nlr(curRate())>0?curRate():0,L=plRows();S.plList=L.map(x=>x[0]);
   $('#pl-n').textContent=L.length+' مادة';
-  box.innerHTML=L.length?L.slice(0,PL.n).map(([k,p])=>plCard(k,p,r)).join('')+(L.length>PL.n?`<button class="btn" type="button" data-act="pl-more" style="width:100%">اعرض كمان (${L.length-PL.n} مادة)</button>`:''):`<div class="empty">${PL.q?'ما لقيت مادة بهالاسم أو الكود':'ما في مواد'}</div>`}
+  box.innerHTML=L.length?L.slice(0,PL.n).map(([k,p])=>plItem(k,p,r)).join('')+(L.length>PL.n?`<button class="btn" type="button" data-act="pl-more" style="width:100%">اعرض كمان (${L.length-PL.n} مادة)</button>`:''):`<div class="empty">${PL.q?'ما لقيت مادة بهالاسم أو الكود':'ما في مواد'}</div>`}
 function plOpen(){PL.n=60;const r=nlr(curRate());
   openSheet(`<div id="plw"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><h2 style="margin:0">💲 نشرة الأسعار</h2><button class="btn sm" type="button" data-act="close">✕ إغلاق</button></div>
    <input id="pl-q" type="search" placeholder="🔍 اكتب الكود أو الاسم…" autocomplete="off" value="${esc(PL.q)}">
