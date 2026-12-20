@@ -1,5 +1,5 @@
 // acc-fx-rate: يجيب سعر الدولار (سعر المبيع، بالليرة الجديدة) من مصدرين ويحفظه بـ acc_docs/settings/fxauto.
-// البرنامج هو اللي بيقرر يطبّقه أو يستنى تأكيد سام (قاعدة 5%).
+// البرنامج بيطبّق سعر LiraScope تلقائي دايماً (قرار سام 2026-12-20)، فالإشعار للعلم بس.
 // - LiraScope (سعر المبيع للحساب + الشراء للعرض): مجاني بلا مفتاح، منسأله كل دقيقة (24 ساعة).
 // - الليرة اليوم (sp-today): 100 طلب بالشهر بس، فمنسأله بس إذا سعر LiraScope تغيّر، وبحد أقصى 3 مرات باليوم.
 const SB = Deno.env.get('SUPABASE_URL')!;
@@ -84,7 +84,7 @@ Deno.serve(async () => {
   // إشعار ntfy لسام لما سعر LiraScope يتغيّر فعلاً (مو كل دقيقة)
   const lastN = prev.ntfV ?? (prev.lira && prev.lira.v);
   if (L && lastN != null && L.v !== lastN) {
-    const ask = out.kind !== 'ok' || Math.abs(L.v - lastN) / lastN > 0.05;
+    const ask = false; // من 2026-12-20 ما في تأكيد: البرنامج بياخد LiraScope لحالو
     try { await rpc('acc_fx_notify2', { p_old: lastN, p_new: L.v, p_ask: ask, p_note: ask ? out.note : '', p_buy: L.b }) } catch (_) { /* الإشعار مو أهم من السعر */ }
   }
   if (L) out.ntfV = L.v;
