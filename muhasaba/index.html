@@ -905,6 +905,9 @@ function abkCard(){const A=S.abk;let body;
   return `<div class="card"><b>النسخ الاحتياطية التلقائية</b><span class="muted small">كل جمعة فجراً ينسخ السيرفر كل بياناتك تلقائياً ويحتفظ بآخر 8 نسخ. لا تحتاج أي تدخل. الاسترجاع يعيد كتابة بيانات تلك النسخة فوق الحالية.</span>${body}<span class="small" id="abkmsg"></span></div>`}
 function loadAbk(){const A=S.abk;if(!EXT||!S.db||!S.db.backups||A.loading)return;A.loading=true;A.err=null;
   S.db.backups.list().then(l=>{A.list=l;A.loading=false;if(l[0])S.abkLast=String(l[0].created_at).slice(0,10);if(S.view==='settings')renderSettings();if(S.view==='home')refresh()}).catch(e=>{A.loading=false;A.err=e&&e.code==='no_table'?'no_table':'x';if(S.view==='settings')renderSettings()})}
+/* موقع الكتالوج بيقرا سطر «__SYP__» من جدول الأسعار العامة: سعر الصرف إذا وضع الليرة شغّال، و0 إذا مطفي (من جهاز المالك بس) */
+let lmPubV=null;function lmPub(){try{if(!S.db||!S.db.table||!isOwner()||!S.setOK)return;const v=LM()?Math.round(nlr(curRate())*100)/100:0;if(v===lmPubV)return;lmPubV=v;
+  S.db.table('pub_prices','?on_conflict=code',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{code:'__SYP__',price:v}])}).catch(()=>{lmPubV=null})}catch(e){}}
 function lmCard(){const on=!!S.settings.liraMode;return `<div class="card" style="${on?'border:2px solid var(--credit)':''}"><b>🇸🇾 وضع الليرة</b>
   <div class="seg"><button type="button" data-act="lm-set" data-v="1" aria-pressed="${on}">شغّال</button><button type="button" data-act="lm-set" data-v="0" aria-pressed="${!on}">مطفي (النظام القديم)</button></div>
   <span class="small muted">${on?'كل ورقة بتطلع للزبون (فاتورة، مسودة، كشف، سند قبض، نشرة، كرت، لائحة أسعار، عرض سعر، رسالة تذكير) بالليرة بس على سعر اليوم، وبلا اسم الشركة ولا لوغو ولا QR شام كاش ولا رقمك. حساباتك جوّا بتضل بالدولار.':'الأوراق بتطلع متل قبل: بالدولار، مع الشعار واسم الشركة. شغّل الوضع لتصير كل الأوراق بالليرة وبلا اسم.'}${nlr(curRate())>0?'':' ⚠️ ما في سعر صرف مسجّل، فالوضع ما رح يشتغل لحتى ينسجّل سعر.'}</span></div>`}
@@ -4286,7 +4289,7 @@ document.addEventListener('click',e=>{
   if(a==='rt-no'){const A=S.arAsk;if(A){const st={...S.settings,rtSkip:A.rate};S.arAsk=null;S.db.doc('settings/main').set(setGuard(st)).then(()=>{S.settings=st}).catch(()=>{});renderCover();toast('تمام، بضل على السعر الحالي')}return}
   if(a==='rt-use'){const i=$('#r-rate');if(i){i.value=b.dataset.v;i.focus()}return}
   if(a==='lm-set'){if(!isOwner())return;const on=b.dataset.v==='1';if(on===!!S.settings.liraMode)return;if(on&&!(nlr(curRate())>0)){toast('ما في سعر صرف مسجّل. سجّل سعر اليوم أول');return}const st={...S.settings,liraMode:on};
-    S.db.doc('settings/main').set(setGuard(st)).then(()=>{S.settings=st;audit('lira-mode',on?'شغّل وضع الليرة':'طفّى وضع الليرة',{on});renderSettings();toast(on?'🇸🇾 وضع الليرة شغّال: كل الأوراق بالليرة وبلا اسم':'رجع النظام القديم: الأوراق بالدولار ومع الشعار')}).catch(()=>toast('ما انحفظ، جرّب كمان مرة'));return}
+    S.db.doc('settings/main').set(setGuard(st)).then(()=>{S.settings=st;lmPub();audit('lira-mode',on?'شغّل وضع الليرة':'طفّى وضع الليرة',{on});renderSettings();toast(on?'🇸🇾 وضع الليرة شغّال: كل الأوراق بالليرة وبلا اسم':'رجع النظام القديم: الأوراق بالدولار ومع الشعار')}).catch(()=>toast('ما انحفظ، جرّب كمان مرة'));return}
   if(a==='rt-resume'){const st={...S.settings,rtMan:'',rtAuto:true};S.db.doc('settings/main').set(setGuard(st)).then(()=>{S.settings=st;closeSheet();arCheck().then(()=>renderCover())}).catch(()=>toast('ما انحفظ'));return}
   if(a==='cash-rate'){S.plBack=0;rateSheet();return}
   if(a==='cash-day'){const d=new Date(S.cday+'T12:00:00');d.setDate(d.getDate()+ +b.dataset.d);const n=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(n>today())return;S.cday=n;loadCash();return}
@@ -4399,7 +4402,7 @@ async function arApply(rate,src){if(S.arBusy)return false;S.arBusy=1;try{const d
   const o=nv(S.settings.rate),st={...S.settings,rate,rtSrc:src,rtAt:new Date().toISOString(),rtSkip:0};await S.db.doc('settings/main').set(setGuard(st));S.settings=st;S.arAsk=null;fxChanged(o);if($('#scrim').hidden)refresh();return true}
   catch(e){return false}finally{S.arBusy=0}}
 /* لما يتغيّر سعر الصرف: النشرة المفتوحة بتتحدّث، والفاتورة الجديدة المفتوحة بتاخد السعر الجديد (المحفوظة ما بتتغيّر) */
-function fxChanged(o){const n=curRate();if(!(n>0))return;try{if($('#pl-list')){const e=$('#plw .plrate');if(e)e.innerHTML=plRateTxt(n);plPaint()}}catch(e){}
+function fxChanged(o){const n=curRate();if(!(n>0))return;lmPub();try{if($('#pl-list')){const e=$('#plw .plrate');if(e)e.innerHTML=plRateTxt(n);plPaint()}}catch(e){}
   const d=S.draft;if(d&&!d.id&&$('#iform')){let ch=0;if(nv(d.sypRate)>0&&Math.abs(nv(d.sypRate)-n)>=0.005){d.sypRate=String(n);ch=1}if(d.pay==='نقدي'&&(d.cashCur||'usd')!=='usd'&&nv(d.cashRate)>0&&Math.abs(nv(d.cashRate)-n)>=0.005){d.cashRate=String(n);try{syncCash(d)}catch(e){}ch=1}
     if(ch){try{renderInv()}catch(e){}toast('💱 السعر بالسوري بالفاتورة تحدّث لسعر اليوم: '+n.toLocaleString('en-US'))}}}
 /* شاشة سعر الصرف: بتنفتح من الصندوق أو من نشرة الأسعار (زر «✏️ عدّل السعر») */
@@ -6508,7 +6511,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261221-0915';
+const BUILD='20261221-1000';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -6615,7 +6618,7 @@ if(!navRestore())show('cash');document.addEventListener('visibilitychange',()=>{
   db.doc('meta/stock').onSnapshot(s=>{if(S.F&&S.F.role==='sales')return;const v=s.exists?s.data():{};S.stock=v.items||{};S.wh=(v.wh&&v.wh.length)?v.wh:[MAINWH];S.stockMeta={...(v.lastCount?{lastCount:v.lastCount}:{}),...(v.counts?{counts:v.counts}:{}),...(v.stkStart?{stkStart:v.stkStart}:{})};S.stockLoaded=true;if(S.view==='stock'&&$('#scrim').hidden)refresh()},()=>{S.stockLoaded=true});
   staffSub();
   /* سعر الصرف التلقائي: الداتابيس بتجيب السعر كل 30 دقيقة (acc-fx-rate) والبرنامج بيقرر يطبّقه أو يسأل */
-  db.doc('settings/fxauto').onSnapshot(s=>{const o=curRate();S.arDoc=s.exists?s.data():null;if(Math.abs(curRate()-o)>=0.005)fxChanged(o);try{arCheck()}catch(e){}if(S.view==='cash')renderCover()},()=>{});
+  db.doc('settings/fxauto').onSnapshot(s=>{const o=curRate();S.arDoc=s.exists?s.data():null;setTimeout(lmPub,1500);if(Math.abs(curRate()-o)>=0.005)fxChanged(o);try{arCheck()}catch(e){}if(S.view==='cash')renderCover()},()=>{});
   /* سعر الصرف لحظي على كل الأجهزة: إذا انغيّر من جهاز تاني بيوصل هون بدون تحديث الصفحة */
   db.doc('settings/main').onSnapshot(s=>{if(!s.exists||!S.setOK)return;const v=s.data()||{},o=curRate(),pk={};const lm0=LM();for(const k of ['rate','rtSrc','rtAt','rtMan','rtAuto','rtSkip','liraMode'])if(v[k]!==undefined)pk[k]=v[k];S.settings={...S.settings,...pk};if(LM()!==lm0){if(S.view==='settings')renderSettings();try{refresh()}catch(e){}}if(Math.abs(curRate()-o)>=0.005){fxChanged(o);if(S.view==='cash')renderCover()}},()=>{});
   db.doc('meta/orders').onSnapshot(s=>{S.orders=s.exists?(s.data().list||[]):[];try{pendPaint()}catch(e){}if(S.view==='sales'&&$('#scrim').hidden)renderSales();if(S.view==='stock'&&$('#scrim').hidden)refresh()},()=>{});
