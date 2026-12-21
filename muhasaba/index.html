@@ -1552,7 +1552,7 @@ async function drawInvoice(c,inv,opt){if(opt&&opt.noPrice==='ship')return drawSh
   const ar=(s,px,py,font,col)=>{x.direction='rtl';x.textAlign='right';x.font=font;x.fillStyle=col;x.fillText(s,px,py)};
   const nu=(s,px,py,font,col,al)=>{x.direction='ltr';x.textAlign=al||'right';x.font=font;x.fillStyle=col;x.fillText(s,px,py)};
   const fit=(s,max,font)=>{s=String(s);x.font=font;if(x.measureText(s).width<=max)return s;while(s.length>1&&x.measureText(s+'…').width>max)s=s.slice(0,-1);return s+'…'};
-  const NAV=AN?'#3F4A63':'#13265C';x.fillStyle='#FFFFFF';x.fillRect(0,0,W,H);x.fillStyle=NAV;x.fillRect(0,0,W,headH);
+  const NAV='#13265C';x.fillStyle='#FFFFFF';x.fillRect(0,0,W,H);x.fillStyle=NAV;x.fillRect(0,0,W,headH);
   const QX=452,QS=160,TW=NP?W-P-(QX+QS+22):W-2*P-430,shr=(t,w,sz,mn,fam)=>{let z=sz;x.font=w+' '+z+'px '+fam;while(z>mn&&x.measureText(t).width>TW){z--;x.font=w+' '+z+'px '+fam}return w+' '+z+'px '+fam};
   const DR=!!inv.draftMode;
   if(AN){const f=shr('بيان أسعار','600',40,24,DF);ar('بيان أسعار',W-P,92,f,'#F3F6FF')}else{const f=shr(S.settings.company,'600',34,24,DF);ar(fit(S.settings.company,TW,f),W-P,78,f,'#F3F6FF')}
@@ -6511,7 +6511,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261221-1000';
+const BUILD='20261221-1030';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
