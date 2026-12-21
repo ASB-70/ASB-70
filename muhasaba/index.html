@@ -395,6 +395,10 @@ const ERR=(()=>{
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+/* «وضع الليرة» (سام 2026-12-21): كل ورقة بتطلع للزبون بالليرة بس وبلا اسم ولا لوغو ولا QR. الحسابات جوّا بتضل بالدولار. بينطفى من الإعدادات فبيرجع كل شي متل قبل */
+const usdM=n=>money(n);
+const LM=()=>!!(S.settings&&S.settings.liraMode)&&nlr(curRate())>0;
+const lmM=(usd,r)=>{const v=Math.round(nv(usd)*nlr(r||curRate()));return(v<0?'−':'')+Math.abs(v).toLocaleString('en-US')+' ل.س'};
 const r2=n=>Math.round(n*100)/100;
 const KIND={inv:'فاتورة',pay:'دفعة',ret:'مرتجع',disc:'حسم'};
 /* gap between a payment and the one before it (first payment: from the first invoice) — shown on screen only, not on the statement image/PDF */
@@ -612,11 +616,11 @@ const whenTxt=iso=>new Date(iso).toLocaleString('ar-SY-u-nu-latn',{weekday:'long
 const isDue=c=>!!c.dueAt&&String(c.dueAt).slice(0,10)<=today()&&(Number(c.balance)||0)>0.005;
 const cust=id=>S.customers.find(c=>c.id===id);
 function waNum(p){let d=String(p||'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='963'+d.slice(1);else if(d.length===9&&d[0]==='9')d='963'+d;return d}
-function fillMsg(c){return S.settings.template.replaceAll('{الاسم}',c.name).replaceAll('{المبلغ}',money(c.balance||0)).replaceAll('{الشركة}',S.settings.company)}
+function fillMsg(c){if(LM())return S.settings.template.replaceAll('{الاسم}',c.name).replaceAll('{المبلغ}',lmM(c.balance||0)).replace(/ ?(لصالح|ل) ?\{الشركة\}/g,'').replaceAll('{الشركة}','');return S.settings.template.replaceAll('{الاسم}',c.name).replaceAll('{المبلغ}',money(c.balance||0)).replaceAll('{الشركة}',S.settings.company)}
 function waLink(c,text){const n=waNum(c.phone);return n?'https://wa.me/'+n+'?text='+encodeURIComponent(text):''}
-function stmtMsg(c,tx){
-  const last=tx.filter(t=>!t.void).slice(-6).map(t=>`${dmy(t.d)} · ${KIND[t.k]}${t.ref?' '+t.ref:''}: ${t.k==='inv'?'+':'−'}${money(t.a)}`).join('\n');
-  return `كشف حساب مختصر — ${S.settings.company}\nالسيد ${c.name}\n\nآخر الحركات:\n${last||'لا توجد حركات'}\n\nالرصيد الحالي: ${money(c.balance||0)} ${typeOf(c.balance||0)==='credit'?'(لكم)':'(عليكم)'}`}
+function stmtMsg(c,tx){const L=LM(),M=L?(v=>lmM(v)):money;
+  const last=tx.filter(t=>!t.void).slice(-6).map(t=>`${dmy(t.d)} · ${KIND[t.k]}${t.ref?' '+t.ref:''}: ${t.k==='inv'?'+':'−'}${M(t.a)}`).join('\n');
+  return `كشف حساب مختصر${L?'':' — '+S.settings.company}\nالسيد ${c.name}\n\nآخر الحركات:\n${last||'لا توجد حركات'}\n\nالرصيد الحالي: ${M(c.balance||0)} ${typeOf(c.balance||0)==='credit'?'(لكم)':'(عليكم)'}`}
 let toastT;function toast(m){S.lastToast=m;const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200)}
 function fail(e){if(!(e&&(e.code==='quota_exceeded'||e.code==='unavailable')))ERR.report(e,'save');toast(e&&e.code==='quota_exceeded'?'امتلأت مساحة التخزين. احذف بيانات قديمة ثم حاول.':e&&e.code==='unavailable'&&EXT?'أنت غير متصل بالإنترنت. التعديل لم يُحفظ، أعده عند عودة الاتصال.':'لم يُحفظ التغيير. تحقق من الاتصال وحاول مرة ثانية.')}
 
@@ -901,9 +905,12 @@ function abkCard(){const A=S.abk;let body;
   return `<div class="card"><b>النسخ الاحتياطية التلقائية</b><span class="muted small">كل جمعة فجراً ينسخ السيرفر كل بياناتك تلقائياً ويحتفظ بآخر 8 نسخ. لا تحتاج أي تدخل. الاسترجاع يعيد كتابة بيانات تلك النسخة فوق الحالية.</span>${body}<span class="small" id="abkmsg"></span></div>`}
 function loadAbk(){const A=S.abk;if(!EXT||!S.db||!S.db.backups||A.loading)return;A.loading=true;A.err=null;
   S.db.backups.list().then(l=>{A.list=l;A.loading=false;if(l[0])S.abkLast=String(l[0].created_at).slice(0,10);if(S.view==='settings')renderSettings();if(S.view==='home')refresh()}).catch(e=>{A.loading=false;A.err=e&&e.code==='no_table'?'no_table':'x';if(S.view==='settings')renderSettings()})}
+function lmCard(){const on=!!S.settings.liraMode;return `<div class="card" style="${on?'border:2px solid var(--credit)':''}"><b>🇸🇾 وضع الليرة</b>
+  <div class="seg"><button type="button" data-act="lm-set" data-v="1" aria-pressed="${on}">شغّال</button><button type="button" data-act="lm-set" data-v="0" aria-pressed="${!on}">مطفي (النظام القديم)</button></div>
+  <span class="small muted">${on?'كل ورقة بتطلع للزبون (فاتورة، مسودة، كشف، سند قبض، نشرة، كرت، لائحة أسعار، عرض سعر، رسالة تذكير) بالليرة بس على سعر اليوم، وبلا اسم الشركة ولا لوغو ولا QR شام كاش ولا رقمك. حساباتك جوّا بتضل بالدولار.':'الأوراق بتطلع متل قبل: بالدولار، مع الشعار واسم الشركة. شغّل الوضع لتصير كل الأوراق بالليرة وبلا اسم.'}${nlr(curRate())>0?'':' ⚠️ ما في سعر صرف مسجّل، فالوضع ما رح يشتغل لحتى ينسجّل سعر.'}</span></div>`}
 function renderSettings(){
   if(!isOwner()){$('#v-settings').innerHTML=`<div class="card"><b>👤 حسابك: بيّاع</b><span class="muted small">بتقدر تعمل فواتير، وتقبض بالصندوق، وتشوف الزبائن. باقي الأقسام للإدارة.</span><span class="small num" dir="ltr">${esc(LS.get('thiqa-email')||'')}</span></div>${themeCard()}${EXT?'<div class="card"><b>الحساب</b><button class="btn danger" type="button" data-act="logout">تسجيل الخروج من هذا الجهاز</button></div>':''}`;return}
-  $('#v-settings').innerHTML=`<form id="setform" class="sec" style="gap:12px">
+  $('#v-settings').innerHTML=`${lmCard()}<form id="setform" class="sec" style="gap:12px">
     <div class="field"><label for="s-company">اسم الشركة</label><input id="s-company" value="${esc(S.settings.company)}" required></div>
     <div class="field"><label for="s-tpl">نص رسالة التذكير</label><textarea id="s-tpl" required>${esc(S.settings.template)}</textarea>
       <span class="small muted">تُستبدل تلقائياً: {الاسم} باسم الزبون، {المبلغ} برصيده، {الشركة} باسم الشركة.</span></div>
@@ -994,7 +1001,8 @@ async function drawStatement(c,tx,lastN){tx=(tx||[]).filter(t=>!t.void);
   let rows=all,open=null;
   if(lastN&&all.length>lastN){open=all[all.length-lastN-1].run;rows=all.slice(-lastN)}
   const BF0='"IBM Plex Sans Arabic",Tahoma,sans-serif',mx=document.createElement('canvas').getContext('2d'),DW=288;
-  const descOf=t=>(KIND[t.k]||'')+(t.ref?' '+t.ref:'')+(t.n?' · '+t.n:'');
+  const LMo=LM(),money=LMo?(v=>lmM(v)):usdM;/* وضع الليرة: كل الأسطر والرصيد بسعر اليوم، فبينجمعوا مزبوط */
+  const descOf=t=>(KIND[t.k]||'')+(t.ref?' '+t.ref:'')+(t.n?' · '+(LMo?String(t.n).replace(/ ?(على|ع) سعر [\d,.]+/g,'').replace(/\$ ?[\d,.]+|[\d,.]+ ?\$/g,''):t.n):'');
   const layD=s=>{s=String(s||'').replace(/\s+/g,' ').trim();const wd=(q,f)=>{mx.font=f;return mx.measureText(q).width},fo=z=>'400 '+z+'px '+BF0;
     if(wd(s,fo(25))<=DW)return{h:RH,sz:25,L:[s]};
     const wrap=f=>{const L=[''];for(const z of s.split(' ')){const c2=L[L.length-1]?L[L.length-1]+' '+z:z;if(wd(c2,f)<=DW||!L[L.length-1])L[L.length-1]=c2;else L.push(z)}return L};
@@ -1010,9 +1018,9 @@ async function drawStatement(c,tx,lastN){tx=(tx||[]).filter(t=>!t.void);
   const fit=(s,max,font)=>{x.font=font;if(x.measureText(s).width<=max)return s;while(s.length>1&&x.measureText(s+'…').width>max)s=s.slice(0,-1);return s+'…'};
   x.fillStyle='#FFFFFF';x.fillRect(0,0,W,H);
   x.fillStyle='#13265C';x.fillRect(0,0,W,headH);
-  ar(fit(S.settings.company,W-2*P-220,'600 34px '+DF),W-P,70,'600 34px '+DF,'#F3F6FF');
-  ar('كشف حساب',W-P,122,'400 26px '+BF,'#AEBBE0');
-  const lg=drawLogo(x,P,34,190);x.direction='ltr';x.textAlign='left';x.font='400 26px '+BF;x.fillStyle='#AEBBE0';x.fillText(dmy(today()),P,lg?268:122);const tw=W-2*P-(lg?220:0);
+  if(LMo)ar('كشف حساب',W-P,100,'600 40px '+DF,'#F3F6FF');else{ar(fit(S.settings.company,W-2*P-220,'600 34px '+DF),W-P,70,'600 34px '+DF,'#F3F6FF');
+  ar('كشف حساب',W-P,122,'400 26px '+BF,'#AEBBE0')}
+  const lg=!LMo&&drawLogo(x,P,34,190);x.direction='ltr';x.textAlign='left';x.font='400 26px '+BF;x.fillStyle='#AEBBE0';x.fillText(dmy(today()),P,lg?268:122);const tw=W-2*P-(lg?220:0);
   ar(fit(c.name,tw,'700 54px '+DF),W-P,205,'700 54px '+DF,'#FFFFFF');
   ar([c.city,open!==null?`آخر ${rows.length} حركة`:`${all.length} حركة`].filter(Boolean).join('  ·  '),W-P,262,'400 28px '+BF,'#AEBBE0');
   // columns (right to left): date 170 | description 304 | invoice 170 | payment 170 | balance 170
@@ -1033,7 +1041,7 @@ async function drawStatement(c,tx,lastN){tx=(tx||[]).filter(t=>!t.void);
   const b=Array.isArray(tx)&&tx.length?r2(tx.reduce((a,t)=>a+eff(t),0)):(c.balance||0);
   ar(typeOf(b)==='credit'?'رصيدكم لدينا':typeOf(b)==='debt'?'الرصيد المستحق عليكم':'الحساب مسدَّد',W-P,y+178,'600 32px '+DF,'#101B33');
   x.direction='ltr';x.textAlign='left';x.font='700 46px '+DF;x.fillStyle=typeOf(b)==='debt'?'#B3261E':'#0B7447';x.fillText(money(Math.abs(b)),P,y+182);
-  ar('لأي ملاحظة على الكشف يرجى التواصل معنا. شكراً لتعاملكم.',W-P,y+226,'400 22px '+BF,'#5A6684');
+  ar(LMo?'المبالغ بالليرة السورية بتاريخ '+dmy(today())+'.':'لأي ملاحظة على الكشف يرجى التواصل معنا. شكراً لتعاملكم.',W-P,y+226,'400 22px '+BF,'#5A6684');
   return cv;
 }
 const hiK=H=>H*3<=15000?3:H*2<=15000?2:1; // output sharpness: 3x when the canvas size allows
@@ -1255,9 +1263,9 @@ const defRate=()=>fxLive()||nv(S.settings.rate)||nv((S.cash||{}).rate)||'';
 /* سعر الصرف بالليرة الجديدة (الأسعار القديمة فوق 1000 = ليرة قديمة) */
 const nlr=r=>{r=nv(r);return r>=1000?r/100:r};
 /* عرض أسعار البيع بالدولار أو بالليرة (عرض بس، بالمخزون وجولة العرض). محفوظ على الجهاز */
-const pcR=()=>(S.pcur||LS.get('thiqa-pcur'))==='syp'?nlr(curRate()):0;
+const pcR=()=>LM()||(S.pcur||LS.get('thiqa-pcur'))==='syp'?nlr(curRate()):0;
 const dpx=v=>pcR()>0&&nv(v)>0?syT(v,pcR()):pr(v);const dmon=v=>pcR()>0?syT(v,pcR()):money(v);
-const pcSeg=()=>{const on=pcR()>0;return `<div class="seg" role="group" aria-label="عملة الأسعار" style="margin-bottom:8px"><button type="button" data-act="f-pcur" data-v="usd" aria-pressed="${!on}">الأسعار بالدولار $</button><button type="button" data-act="f-pcur" data-v="syp" aria-pressed="${on}">الأسعار بالليرة ل.س</button></div>`};
+const pcSeg=()=>{const on=pcR()>0;if(LM())return'<div class="small muted" style="margin-bottom:8px">🇸🇾 وضع الليرة شغّال: الأسعار بالليرة</div>';return `<div class="seg" role="group" aria-label="عملة الأسعار" style="margin-bottom:8px"><button type="button" data-act="f-pcur" data-v="usd" aria-pressed="${!on}">الأسعار بالدولار $</button><button type="button" data-act="f-pcur" data-v="syp" aria-pressed="${on}">الأسعار بالليرة ل.س</button></div>`};
 const sypN=(usd,r)=>Math.round(nv(usd)*nlr(r));
 const syT=(usd,r)=>sypN(usd,r).toLocaleString('en-US')+' ل.س';
 const dSyp=d=>!d?0:d.pay==='نقدي'&&!d.lnk&&d.cashCur&&d.cashCur!=='usd'?nlr(nv(d.cashRate)||defRate()):d.sypOn?nlr(nv(d.sypRate)||defRate()):0;
@@ -1424,7 +1432,7 @@ async function saveInvoice(){
      const sb=document.querySelector('#iform button[type=submit]');if(sb){sb.textContent='⚠️ تأكيد الحفظ (فاتورة جديدة مو مكررة)';sb.style.background='var(--due)'}
      const bx=document.querySelector('#iform');if(bx&&!$('#simwarn')){const w=document.createElement('div');w.id='simwarn';w.className='note';w.innerHTML='⚠️ في فاتورة رقم <b class="num">'+esc(sim.ref||'—')+'</b> بنفس المبلغ <b class="num">'+money(total)+'</b> ونفس التاريخ لهالزبون. إذا هي فاتورة جديدة فعلاً اكبس «تأكيد الحفظ».';const sb2=bx.querySelector('button[type=submit]');(sb2&&sb2.parentElement?sb2.parentElement:bx).before(w)}return}}
   const nmShown=(c.walkin&&(d.wname||'').trim())||c.name;
-  await ref.set({no,cid:c.id,cname:nmShown,phone:(d.phone||c.phone||'').trim(),date:d.date||today(),dest:(d.dest||'').trim(),shipper:d.dest===MYCITY?'':(d.shipper||'').trim(),shipFee:d.dest===MYCITY?'':(d.shipFee||'').trim(),pay:d.pay,seller:d.seller||'',sypRate:d.sypOn?nv(d.sypRate):0,cashCur:d.pay==='نقدي'?(d.cashCur||'usd'):'usd',cashRate:nv(d.cashRate)||0,cashUsd:nv(d.cashUsd)||0,cashSyp:nv(d.cashSyp)||0,note:(d.note||'').trim(),items,total,sub:invSub({items}),disc:discPct(d),discAmt:invDisc({items,disc:d.disc}),sm:nv(d.sm)>0&&smOn(d)?r2(nv(d.sm)):0,...(nv(d.sm)>0&&smOn(d)&&smFr(d)?{smL:'فرايط'}:{}),cartons:r2(invCart({items})),stk:!noStk,...(d.lnk?{lnk:d.lnk}:{}),wh:d.wh||'main',...(pf=>({profit:pf.profit,costTotal:pf.cost,noCost:pf.noCost}))(draftProfit({items,disc:d.disc})),createdAt:d.createdAt||new Date().toISOString()});
+  await ref.set({no,cid:c.id,cname:nmShown,phone:(d.phone||c.phone||'').trim(),date:d.date||today(),dest:(d.dest||'').trim(),shipper:d.dest===MYCITY?'':(d.shipper||'').trim(),shipFee:d.dest===MYCITY?'':(d.shipFee||'').trim(),pay:d.pay,seller:d.seller||'',sypRate:d.sypOn?nv(d.sypRate):LM()?nlr(curRate()):0,cashCur:d.pay==='نقدي'?(d.cashCur||'usd'):'usd',cashRate:nv(d.cashRate)||0,cashUsd:nv(d.cashUsd)||0,cashSyp:nv(d.cashSyp)||0,note:(d.note||'').trim(),items,total,sub:invSub({items}),disc:discPct(d),discAmt:invDisc({items,disc:d.disc}),sm:nv(d.sm)>0&&smOn(d)?r2(nv(d.sm)):0,...(nv(d.sm)>0&&smOn(d)&&smFr(d)?{smL:'فرايط'}:{}),cartons:r2(invCart({items})),stk:!noStk,...(d.lnk?{lnk:d.lnk}:{}),wh:d.wh||'main',...(pf=>({profit:pf.profit,costTotal:pf.cost,noCost:pf.noCost}))(draftProfit({items,disc:d.disc})),createdAt:d.createdAt||new Date().toISOString()});
   const wasOff=!S.curInv&&EXT&&(S.net.on===false||navigator.onLine===false);if(wasOff)offInvAdd(id,c.id);
   d.id=id;
   const lines=[{id:newId(),k:'inv',a:total,d:d.date||today(),ref:no,n:(c.walkin&&(d.wname||'').trim()?(d.wname||'').trim()+' · ':'')+items.length+' مادة',inv:id,...(c.walkin&&d.pay==='نثريات'?{nt:1,nm:(d.wname||'').trim()}:{})}],oldCash=S.ledger.filter(t=>t.inv===id&&t.cash);
@@ -1519,12 +1527,14 @@ async function drawShip(c,inv){
 }
 async function drawInvoice(c,inv,opt){if(opt&&opt.noPrice==='ship')return drawShip(c,inv);
   /* «بلا اسم» (Sam 2026-12-20): nothing that points to the company: no name, logo, Sham Cash QR, item codes or (watermarked) photos */
-  const AN=!!(opt&&opt.noPrice==='anon');if(AN)opt={};const NP=!!(opt&&opt.noPrice);
+  const LMo=LM(),AN=!!(opt&&opt.noPrice==='anon')||LMo;if(opt&&opt.noPrice==='anon')opt={};const NP=!!(opt&&opt.noPrice);
+  /* وضع الليرة: كل المبالغ بالليرة على سعر الفاتورة المحفوظ (أو سعر اليوم) */
+  const LR=LMo?(iSyp(inv)||nlr(curRate())):0,money=LR>0?(v=>lmM(v,LR)):usdM;
   /* worker copy: no prices + «من مستودع» column; a line split over two warehouses becomes one row per warehouse (same #) */
   const WC=NP&&S.wh.length>1,dw=inv.wh||'main',WHC=['#13265C','#C2410C','#0B7447','#7C3AED','#B45309','#0E7490'],whCol=w=>WHC[Math.max(0,S.wh.findIndex(z=>z.id===w))%WHC.length];
   const src=inv.items||[],items=WC?[].concat(...src.map((it,n)=>{const L=Object.entries(wparts(it,dw)).filter(([w,q])=>q>0);if(!L.length)L.push([iw(it,{wh:dw}),nv(it.qty)]);return L.map(([w,q])=>({...it,qty:q,_n:n+1,_w:w,_sp:L.length>1}))})):src;
   try{await Promise.race([Promise.all([document.fonts.load('600 40px "Readex Pro"'),document.fonts.load('400 28px "IBM Plex Sans Arabic"'),document.fonts.load('600 28px "IBM Plex Sans Arabic"')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
-  const SO=!NP&&(nv(inv.sypRate)>0||(inv.pay==='نقدي'&&inv.cashCur&&inv.cashCur!=='usd')||inv.pay==='نثريات')?44:0,W=1080,P=48,RH=66,headH=210,infoH=216,thH=64,footH=(NP?(inv.note?200:150)+(WC?44:0):(inv.note?330:290))+SO;
+  const SO=!NP&&!LMo&&(nv(inv.sypRate)>0||(inv.pay==='نقدي'&&inv.cashCur&&inv.cashCur!=='usd')||inv.pay==='نثريات')?44:0,W=1080,P=48,RH=66,headH=210,infoH=216,thH=64,footH=(NP?(inv.note?200:150)+(WC?44:0):(inv.note?330:290))+SO;
   const BFa='"IBM Plex Sans Arabic",Tahoma,sans-serif',mx=document.createElement('canvas').getContext('2d'),NMW=(WC?296:NP?456:226)+(AN?154:0);
   const lay=items.map(it=>{const t=(String(it.name||'')+(!NP&&nv(it.dp)>0&&nv(it.lp)>0?' (حسم '+f1(nv(it.dp))+'%)':'')).replace(/\s+/g,' ').trim(),fo=sz=>'400 '+sz+'px '+BFa,wd=(s,f)=>{mx.font=f;return mx.measureText(s).width};
     const wrap=f=>{const L=[''];for(const z of t.split(' ')){const c=L[L.length-1]?L[L.length-1]+' '+z:z;if(wd(c,f)<=NMW||!L[L.length-1])L[L.length-1]=c;else L.push(z)}return L};
@@ -1570,7 +1580,7 @@ async function drawInvoice(c,inv,opt){if(opt&&opt.noPrice==='ship')return drawSh
     const pc=pics[i];if(pc){drawFit(x,pc,xs[2]-60,y+(rh-56)/2,56,56)}
     if(!AN)nu(fit(it.code||'',78,nf),xs[1]-6,y+ty,nf,'#5A6684');nm2(lay[i],xs[3]-8,y,rh);
     nu(it.pack?f1(it.pack):'',xs[4]-8,y+ty,nf,'#101B33');nu(nv(pzQ(it)).toLocaleString('en-US'),xs[5]-8,y+ty,'600 24px '+DF,'#101B33');ar(fit(pzU(it),68,tf),xs[6]-8,y+ty,tf,'#101B33');
-    if(!NP){const SR=iSyp(inv);if(SR>0){nu(pr(pzP(it)),xs[7]-8,y+ty-12,nf,'#101B33');nu(syT(pzP(it),SR),xs[7]-8,y+ty+16,'500 18px '+DF,'#13265C');nu(money(lineTot(it)),xs[8]-8,y+ty-12,'600 24px '+DF,'#101B33');nu(syT(lineTot(it),SR),xs[8]-8,y+ty+16,'600 18px '+DF,'#13265C')}else{nu(pr(pzP(it)),xs[7]-8,y+ty,nf,'#101B33');nu(money(lineTot(it)),xs[8]-8,y+ty,'600 24px '+DF,'#101B33')}}nu(lineCart(it)?f1(lineCart(it)):'',xs[9]-8,y+ty,nf,'#5A6684');
+    if(!NP){const SR=LR>0?0:iSyp(inv);if(LR>0){const nN=v=>Math.round(nv(v)*LR).toLocaleString('en-US');nu(nN(pzP(it)),xs[7]-8,y+ty,nf,'#101B33');nu(nN(lineTot(it)),xs[8]-8,y+ty,'600 24px '+DF,'#101B33')}else if(SR>0){nu(pr(pzP(it)),xs[7]-8,y+ty-12,nf,'#101B33');nu(syT(pzP(it),SR),xs[7]-8,y+ty+16,'500 18px '+DF,'#13265C');nu(money(lineTot(it)),xs[8]-8,y+ty-12,'600 24px '+DF,'#101B33');nu(syT(lineTot(it),SR),xs[8]-8,y+ty+16,'600 18px '+DF,'#13265C')}else{nu(pr(pzP(it)),xs[7]-8,y+ty,nf,'#101B33');nu(money(lineTot(it)),xs[8]-8,y+ty,'600 24px '+DF,'#101B33')}}nu(lineCart(it)?f1(lineCart(it)):'',xs[9]-8,y+ty,nf,'#5A6684');
     if(WC){const bw=cols[10][1]-10,bx=xs[10]-bw,f='700 21px '+BF;x.fillStyle=whCol(it._w);x.beginPath();if(x.roundRect)x.roundRect(bx,y+rh/2-22,bw,44,10);else x.rect(bx,y+rh/2-22,bw,44);x.fill();x.direction='rtl';x.textAlign='center';x.font=f;x.fillStyle='#FFFFFF';x.fillText(fit(whName(it._w),bw-14,f),bx+bw/2,y+rh/2+8)}
     y+=rh;rb.push(y*K)});cv._rb=rb;
   if(!items.length)y+=RH;cv._re=y*K;
@@ -1581,7 +1591,7 @@ async function drawInvoice(c,inv,opt){if(opt&&opt.noPrice==='ship')return drawSh
   if(QB){x.fillStyle='#13265C';x.fillRect(P,y+84,QB,160);x.fillStyle='#FFFFFF';x.fillRect(P+8,y+92,144,144);x.imageSmoothingEnabled=false;x.drawImage(SHAM.img,P+10,y+94,140,140);x.imageSmoothingEnabled=true;
    x.direction='rtl';x.textAlign='center';x.font='600 19px '+BF;x.fillStyle='#13265C';x.fillText('ادفع عبر شام كاش',P+80,y+268)}
   ar('قيمة الفاتورة الإجمالية',W-P-24,y+144,'600 30px '+DF,'#FFFFFF');nu(money(inv.total||invTotal(inv)),P+QB+24,y+148,'700 46px '+DF,'#FFFFFF','left');
-  if(!NP&&inv.sypRate>0)ar(sypLine(inv),W-P,y+210,'600 22px '+BF,'#13265C');
+  if(LR>0){}else if(!NP&&inv.sypRate>0)ar(sypLine(inv),W-P,y+210,'600 22px '+BF,'#13265C');
   else if(!NP&&inv.pay==='نقدي'&&inv.cashCur&&inv.cashCur!=='usd'){const Q=cashPlan(inv,nv(inv.total)||invTotal(inv));if(Q.ok)ar('المقبوض نقداً: '+Q.list.map(e=>cm(e.cur,e.a)).join(' + ')+' · سعر الصرف '+Q.rate.toLocaleString('en-US'),W-P,y+210,'400 22px '+BF,'#5A6684')}
   else if(!NP&&inv.pay==='نثريات')ar('نثريات ما انسدّت بعد · لـ '+(inv.cname||''),W-P,y+210,'600 22px '+BF,'#B3261E');
   const b=(S.ledger&&S.cid===c.id)?r2(S.ledger.reduce((a,t)=>a+eff(t),0)):(c.balance||0);
@@ -1834,7 +1844,7 @@ const grpNorm=w=>String(w||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/^ا
 const grpKey=name=>{const w=String(name||'').replace(/[«»"()\-–]/g,' ').trim().split(/\s+/)[0]||'';const k=grpNorm(w);return GRP_SYN[k]||k};
 async function drawBulletin(o){try{await Promise.race([Promise.all([document.fonts.load('600 40px "Readex Pro"'),document.fonts.load('400 28px "IBM Plex Sans Arabic"')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
   try{await Promise.race([loadImgs(),new Promise(r=>setTimeout(r,6000))])}catch(e){}
-  const ST=o.kind==='staff',codes=Object.keys(S.products).filter(k=>{const p=S.products[k];if(o.only)return o.only.has(k);if(p.off)return false;if(!(effP(p,'price')||effP(p,'pt')||effP(p,'p2')))return false;if(o.hideOut&&blAvail(k)<=0)return false;return true})
+  const ST=o.kind==='staff',LMo=LM()&&!ST;if(LMo)o={...o,cur:'syp',phone:'',addr:'',wm:false};const codes=Object.keys(S.products).filter(k=>{const p=S.products[k];if(o.only)return o.only.has(k);if(p.off)return false;if(!(effP(p,'price')||effP(p,'pt')||effP(p,'p2')))return false;if(o.hideOut&&blAvail(k)<=0)return false;return true})
     .sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
   const bpx=k=>{const p=S.products[k];return effP(p,'price')||effP(p,'pt')||0};let rows=codes.map(k=>({k}));
   if((o.sort||'type')==='type'){const G={};for(const k of codes){const pg=grpOf(k),g=pg?'§'+pg:grpKey(S.products[k].name);(G[g]=G[g]||[]).push(k)}
@@ -1862,14 +1872,14 @@ async function drawBulletin(o){try{await Promise.race([Promise.all([document.fon
       for(const sz of [21,19,17]){const f='500 '+sz+'px '+BF,lh=Math.round(sz*1.25),L=wrap2(t,max,f);if(L.length<=2&&L.every(l=>{x.font=f;return x.measureText(l).width<=max})&&lh*2<=rh-6){const y0=ry+rh/2-lh/2+sz*0.36;L.forEach((l,j)=>ar(l,px,y0+j*lh,f,C));return}}
       const sz=17,f='500 '+sz+'px '+BF,lh=Math.round(sz*1.25),L=wrap2(t,max,f),y0=ry+rh/2-lh/2+sz*0.36;ar(fit(L[0],max,f),px,y0,f,C);ar(fit(L.slice(1).join(' '),max,f),px,y0+lh,f,C)};
     x.fillStyle='#FFFFFF';x.fillRect(0,0,W,H);let y;
-    if(pn===0){x.fillStyle='#13265C';x.fillRect(0,0,W,first-20);const lg=drawLogo(x,P,22,ST?130:170);
-      ar(fit(S.settings.company,W-2*P-230,'600 34px '+DF),W-P,70,'600 34px '+DF,'#F3F6FF');
+    if(pn===0){x.fillStyle='#13265C';x.fillRect(0,0,W,first-20);const lg=!LMo&&drawLogo(x,P,22,ST?130:170);
+      if(!LMo)ar(fit(S.settings.company,W-2*P-230,'600 34px '+DF),W-P,70,'600 34px '+DF,'#F3F6FF');
       ar(ST?'نشرة أسعار البيع · للموظفين فقط':(o.title||'نشرة الأسعار'),W-P,ST?124:132,'700 '+(ST?32:44)+'px '+DF,ST?'#FFD27A':'#FFFFFF');
       {const t1=SR>0||CT==='pt'?'بتاريخ '+dmy(today())+' · '+(SR>0?'بالليرة الجديدة':'بالدولار')+(!ST&&CT==='pt'?' · مفرق':'')+' · '+codes.length+' مادة'+hjT(today()):'بتاريخ '+dmy(today())+hjT(today())+' · '+codes.length+' مادة · الأسعار بالدولار';ar(fit(t1,ST?W-2*P-170:W-2*P-500,'400 24px '+BF),W-P,ST?160:182,'400 24px '+BF,'#AEBBE0');}
       if(!ST){const ph=(o.phone||'').trim(),ad=(o.addr||'').trim();if(ph){ar('📞 واتساب:',W-P,226,'500 24px '+BF,'#FFFFFF');x.font='500 24px '+BF;const lw=x.measureText('📞 واتساب: ').width;nu(ph,W-P-lw-6,226,'600 24px '+DF,'#FFFFFF')}if(ad)ar(fit('📍 '+ad,W-2*P-260,'400 22px '+BF),W-P,262,'400 22px '+BF,'#AEBBE0');
-        if(SHAM.img.complete&&SHAM.img.naturalWidth){x.fillStyle='#FFFFFF';x.fillRect(P+(lg?190:0),40,170,170);x.imageSmoothingEnabled=false;x.drawImage(SHAM.img,P+(lg?195:5),45,160,160);x.imageSmoothingEnabled=true;x.direction='rtl';x.textAlign='center';x.font='600 18px '+BF;x.fillStyle='#FFFFFF';x.fillText('ادفع عبر شام كاش',P+(lg?190:0)+85,236)}}
+        if(!LMo&&SHAM.img.complete&&SHAM.img.naturalWidth){x.fillStyle='#FFFFFF';x.fillRect(P+(lg?190:0),40,170,170);x.imageSmoothingEnabled=false;x.drawImage(SHAM.img,P+(lg?195:5),45,160,160);x.imageSmoothingEnabled=true;x.direction='rtl';x.textAlign='center';x.font='600 18px '+BF;x.fillStyle='#FFFFFF';x.fillText('ادفع عبر شام كاش',P+(lg?190:0)+85,236)}}
       y=first}
-    else{x.fillStyle='#13265C';x.fillRect(0,0,W,head-20);ar(fit(S.settings.company,W-2*P-300,'600 26px '+DF),W-P,44,'600 26px '+DF,'#F3F6FF');nu(ST?'للموظفين فقط':dmy(today()),P,44,'500 22px '+DF,ST?'#FFD27A':'#AEBBE0','left');y=head}
+    else{x.fillStyle='#13265C';x.fillRect(0,0,W,head-20);if(!LMo)ar(fit(S.settings.company,W-2*P-300,'600 26px '+DF),W-P,44,'600 26px '+DF,'#F3F6FF');nu(ST?'للموظفين فقط':dmy(today()),P,44,'500 22px '+DF,ST?'#FFD27A':'#AEBBE0','left');y=head}
     x.fillStyle='#E3E8F1';x.fillRect(0,y,W,52);let cx=W-P;const xs=cols.map(([,w])=>{const v=cx;cx-=w;return v});
     cols.forEach(([l,w],j)=>{if(l==='#'){x.direction='ltr';x.textAlign='center';x.font='600 '+(ST?18:21)+'px '+BF;x.fillStyle='#101B33';x.fillText('#',xs[j]-w/2,y+34)}else if(l&&w)ar(fit(l,w-10,'600 '+(ST?18:21)+'px '+BF),xs[j]-6,y+34,'600 '+(ST?18:21)+'px '+BF,'#101B33')});y+=52;
     let r=0;for(const row of PR){if(row.g){x.fillStyle='#EAF0FB';x.fillRect(0,y,W,GH);x.fillStyle=row.m?'#8A94AE':'#13265C';x.fillRect(W-P,y+10,6,GH-20);
@@ -1885,7 +1895,7 @@ async function drawBulletin(o){try{await Promise.race([Promise.all([document.fon
     if(o.wm!==false){x.save();x.globalAlpha=0.06;x.fillStyle='#13265C';x.font='700 40px '+DF;x.direction='rtl';x.textAlign='center';const wt=ST?'شركة الثقة · للموظفين فقط':'شركة الثقة';
       x.translate(W/2,H/2);x.rotate(-Math.PI/6);for(let gy=-H;gy<=H;gy+=230)for(let gx=-W;gx<=W;gx+=520)x.fillText(wt,gx+((gy/230)%2?260:0),gy);x.restore()}
     pn++;x.fillStyle='#13265C';x.fillRect(0,H-foot+14,W,2);
-    ar((ST?'⚠️ للاستعمال الداخلي، لا ترسلها للزبائن. «أقل سعر» = لا تبيع تحته.':'الأسعار قابلة للتغيير · '+S.settings.company)+(SR>0?' · سعر الصرف '+SR.toLocaleString('en-US')+' ل.س لكل $':''),W-P,H-22,'400 19px '+BF,'#5A6684');nu(pn+' / '+total,P,H-22,'500 19px '+DF,'#5A6684','left');
+    ar((ST?'⚠️ للاستعمال الداخلي، لا ترسلها للزبائن. «أقل سعر» = لا تبيع تحته.':'الأسعار قابلة للتغيير'+(LMo?' · بتاريخ '+dmy(today()):' · '+S.settings.company))+(SR>0&&!LMo?' · سعر الصرف '+SR.toLocaleString('en-US')+' ل.س لكل $':''),W-P,H-22,'400 19px '+BF,'#5A6684');nu(pn+' / '+total,P,H-22,'500 19px '+DF,'#5A6684','left');
     pages.push(cv)}
   return{pages,n:codes.length}}
 function bulletinSheet(){const B=S.blt=S.blt||{kind:'cust',hideOut:true,imgs:true,margin:nv(S.settings.blMargin)||10,phone:S.settings.blPhone||'0945 215 551',addr:S.settings.blAddr||'حلب – جامع الكبير – سوق السويقة',sort:S.settings.blSort||'type',lock:S.settings.blLock!==false,wm:S.settings.blWm!==false};if(!B.cur)B.cur='usd';if(!B.tier)B.tier='price';
@@ -1893,7 +1903,7 @@ function bulletinSheet(){const B=S.blt=S.blt||{kind:'cust',hideOut:true,imgs:tru
   openSheet(`<h2>📄 نشرة أسعار PDF</h2>
    <div class="seg">${sg('kind','cust','👥 للزبائن')}${sg('kind','staff','🧑‍💼 للموظفين')}</div>
    <span class="small muted">${B.kind==='staff'?'فيها سعر نصف الجملة والمفرق، والكمية المتاحة بالمخزون، وأقل سعر مسموح البيع فيه. ما فيها التكلفة.':'فيها سعر نصف الجملة بس، مع شعار الشركة ورقم الواتساب ورمز شام كاش.'}</span>
-   <div class="field"><label>العملة</label><div class="seg">${sg('cur','usd','دولار $')}${sg('cur','syp','ليرة سورية')}</div>${B.cur==='syp'?`<span class="small muted">${nlr(curRate())>0?'كل سعر = الدولار × سعر الصرف '+nlr(curRate()).toLocaleString('en-US')+' (ليرة جديدة)':'⚠️ ما في سعر صرف مسجّل'}</span>`:''}</div>
+   ${LM()&&B.kind!=='staff'?'<div class="note">🇸🇾 وضع الليرة شغّال: النشرة بالليرة بس، بلا اسم ولا لوغو ولا رقم ولا QR.</div>':''}<div class="field" ${LM()&&B.kind!=='staff'?'hidden':''}><label>العملة</label><div class="seg">${sg('cur','usd','دولار $')}${sg('cur','syp','ليرة سورية')}</div>${B.cur==='syp'?`<span class="small muted">${nlr(curRate())>0?'كل سعر = الدولار × سعر الصرف '+nlr(curRate()).toLocaleString('en-US')+' (ليرة جديدة)':'⚠️ ما في سعر صرف مسجّل'}</span>`:''}</div>
    ${B.kind==='staff'?'':`<div class="field"><label>السعر اللي بيطلع</label><div class="seg">${sg('tier','price','نصف جملة')}${sg('tier','pt','مفرق')}</div></div>`}
    <div class="seg">${sg('hideOut','true','إخفاء المواد الخالصة')}${sg('hideOut','false','كل المواد')}</div>
    <div class="seg">${sg('imgs','true','مع الصور')}${sg('imgs','false','بدون صور (ملف أخف)')}</div>
@@ -1940,6 +1950,7 @@ async function drawCards(o){try{await Promise.race([Promise.all([document.fonts.
   /* الصور بتنزل 16 سوا بالدور وكل كرت بيترسم أول ما توصل صورتو، وبعدها بتنفضى الصورة من الذاكرة (قبل كانت كل الصور بتنزل سوا وبتعبّي ذاكرة الجوال بالقوائم الكبيرة) */
   const codes=setCollapse(o.codes),pics={},pq={},AH=16;let ci=0;const getP=k=>k===undefined?null:pq[k]||(pq[k]=prodImg(k)?loadPic(k,8000).then(im=>{if(im)pics[k]=im;return im}):Promise.resolve(null));
   for(let i=0;i<AH&&i<codes.length;i++)getP(codes[i]);
+  const LMo=LM();if(LMo)o={...o,cur:'syp',phone:'',addr:'',wm:false};const LG=(...a)=>!LMo&&drawLogo(...a),CO=d=>LMo?'':(S.settings.company||d||'');
   const T=SHC_TPL.some(t=>t[0]===o.tpl)?o.tpl:'classic',SP=o.px!==false,SR=o.cur==='syp'?nlr(curRate()):0,PX=v=>SR>0?syT(v,SR):pr(v),W=1080,H=T==='story'?1920:1350,P=40,DF='"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif',BF='"IBM Plex Sans Arabic",Tahoma,sans-serif',NV='#13265C',OR='#F28C1E',OR2='#F05A0A',GD='#E2B857',pages=[];
   const ph=(o.phone||'').trim(),ad=(o.addr||'').trim();
   const rr=(x,X,Y,w,h,r)=>{x.beginPath();if(x.roundRect)x.roundRect(X,Y,w,h,r);else x.rect(X,Y,w,h)};
@@ -1963,8 +1974,8 @@ async function drawCards(o){try{await Promise.race([Promise.all([document.fonts.
     const wrap=(t,max,f)=>{x.font=f;const w=String(t||'').split(/\s+/).filter(Boolean),L=[''];for(const z of w){const c=L[L.length-1]?L[L.length-1]+' '+z:z;if(x.measureText(c).width<=max||!L[L.length-1])L[L.length-1]=c;else L.push(z)}return L};
     x.fillStyle='#FFFFFF';x.fillRect(0,0,W,H);
     // header: logo + company + WhatsApp
-    x.fillStyle=NV;x.fillRect(0,0,W,140);const lg=drawLogo(x,P,16,108);
-    tx(fit(S.settings.company,W-2*P-140,'600 34px '+DF),W-P,62,'600 34px '+DF,'#F3F6FF');
+    x.fillStyle=NV;x.fillRect(0,0,W,140);const lg=LG(x,P,16,108);
+    tx(fit(CO(),W-2*P-140,'600 34px '+DF),W-P,62,'600 34px '+DF,'#F3F6FF');
     {const ph=(o.phone||'').trim();if(ph){tx('📞 واتساب:',W-P,112,'500 26px '+BF,'#FFFFFF');x.font='500 26px '+BF;const lw=x.measureText('📞 واتساب: ').width;tx(ph,W-P-lw-6,112,'600 26px '+DF,'#FFFFFF','right','ltr')}}
     // photo, whole (contain) in a fixed frame
     const fy=160,fh=740;x.fillStyle='#F4F6FB';rr(x,P,fy,W-2*P,fh,24);x.fill();
@@ -1989,11 +2000,11 @@ async function drawCards(o){try{await Promise.race([Promise.all([document.fonts.
     if(o.wm!==false){x.save();x.globalAlpha=0.05;x.fillStyle=NV;x.font='700 40px '+DF;x.direction='rtl';x.textAlign='center';x.translate(W/2,H/2);x.rotate(-Math.PI/6);for(let gy=-H;gy<=H;gy+=230)for(let gx=-W;gx<=W;gx+=520)x.fillText('شركة الثقة',gx+((gy/230)%2?260:0),gy);x.restore()}
     // footer
     x.fillStyle=NV;x.fillRect(0,H-90,W,2);const ad=(o.addr||'').trim();
-    tx(fit((ad?'📍 '+ad+' · ':'')+(SP?'الأسعار قابلة للتغيير':'جملة فقط')+(SR>0?' · الصرف '+SR.toLocaleString('en-US')+' ل.س':''),W-2*P-200,'400 22px '+BF),W-P,H-38,'400 22px '+BF,'#5A6684');
+    tx(fit((ad?'📍 '+ad+' · ':'')+(SP?'الأسعار قابلة للتغيير':'جملة فقط')+(SR>0&&!LMo?' · الصرف '+SR.toLocaleString('en-US')+' ل.س':''),W-2*P-200,'400 22px '+BF),W-P,H-38,'400 22px '+BF,'#5A6684');
     tx(dmy(today()),P,H-38,'500 22px '+DF,'#5A6684','left','ltr');}
     else if(T==='orange'){
       {const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#EEF2FB');g.addColorStop(.55,'#F7F4FB');g.addColorStop(1,'#FFFFFF');x.fillStyle=g;x.fillRect(0,0,W,H)}wmk(NV,.045);
-      shadow('#13265C30',18,6);x.fillStyle='#FFFFFF';rr(x,P,34,124,124,26);x.fill();noSh();drawLogo(x,P,34,124);
+      if(!LMo){shadow('#13265C30',18,6);x.fillStyle='#FFFFFF';rr(x,P,34,124,124,26);x.fill();noSh();LG(x,P,34,124);}
       if(typ){const f=fsz(typ,520,'700',DF,[42,36,30]);x.font=f;const tw=Math.min(x.measureText(typ).width,520),bw=tw+130,bx=W-P-bw;shadow('#13265C33',18,6);x.fillStyle=NV;rr(x,bx,46,bw,100,50);x.fill();noSh();x.strokeStyle=OR;x.lineWidth=5;rr(x,bx,46,bw,100,50);x.stroke();
         x.fillStyle=OR;x.beginPath();x.arc(bx+54,96,32,0,Math.PI*2);x.fill();tx('★',bx+54,108,'700 34px '+BF,'#FFFFFF','center');tx(fit(typ,520,f),W-P-36,112,f,'#FFFFFF')}
       shadow('#13265C26',40,14);x.fillStyle='#FFFFFF';rr(x,P,184,W-2*P,756,40);x.fill();noSh();photo(k,P,184,W-2*P,756,40,26);
@@ -2008,11 +2019,11 @@ async function drawCards(o){try{await Promise.race([Promise.all([document.fonts.
         tx(pL,W-P-30,ry+64,'500 28px '+BF,'#C9D3EE');x.font='500 28px '+BF;const lw=x.measureText(pL).width;tx(pT,W-P-bw+(bw-lw-30)/2,ry+72,fsz(pT,bw-lw-70,'700',DF,[56,48,40,34]),'#FFFFFF','center','ltr');
         tx('📦 التعبئة بالطرد',P+bw-30,ry+64,'500 28px '+BF,'#5A6684');x.font='500 28px '+BF;const l2=x.measureText('📦 التعبئة بالطرد').width;tx(pkT,P+(bw-l2-30)/2,ry+70,fsz(pkT,bw-l2-60,'700',DF,[48,40,34]),'#101B33','center')}
       else{x.fillStyle='#FFF1E4';rr(x,P,ry,W-2*P,rh,52);x.fill();x.strokeStyle='#FFD2A8';x.lineWidth=3;rr(x,P,ry,W-2*P,rh,52);x.stroke();tx('📦 التعبئة بالطرد: '+pkT,W/2,ry+68,'700 44px '+DF,'#101B33','center')}
-      tx(fit(phoneT()+(ph?'⁦'+ph+'⁩':'')+(ad?' · 📍 '+ad:'')+(SP?' · الأسعار قابلة للتغيير':'')+(SR>0&&SP?' · الصرف '+SR.toLocaleString('en-US')+' ل.س':''),W-2*P-150,'500 21px '+BF),W-P,H-24,'500 22px '+BF,'#5A6684');tx(dt,P,H-24,'500 22px '+DF,'#5A6684','left','ltr')}
+      tx(fit(phoneT()+(ph?'⁦'+ph+'⁩':'')+(ad?' · 📍 '+ad:'')+(SP?' · الأسعار قابلة للتغيير':'')+(SR>0&&SP&&!LMo?' · الصرف '+SR.toLocaleString('en-US')+' ل.س':''),W-2*P-150,'500 21px '+BF),W-P,H-24,'500 22px '+BF,'#5A6684');tx(dt,P,H-24,'500 22px '+DF,'#5A6684','left','ltr')}
     else if(T==='navy'){
       {const g=x.createRadialGradient(W/2,H*.3,40,W/2,H*.3,H*.8);g.addColorStop(0,'#1D3577');g.addColorStop(1,'#0E1C45');x.fillStyle=g;x.fillRect(0,0,W,H)}wmk('#FFFFFF',.035);
-      x.fillStyle=GD;rr(x,P-3,33,116,116,28);x.fill();drawLogo(x,P,36,110);
-      tx(fit(S.settings.company||'شركة الثقة',W-2*P-170,'700 40px '+DF),W-P,86,'700 40px '+DF,'#F3D58A');if(typ)tx(fit(typ,W-2*P-170,'500 28px '+BF),W-P,130,'500 28px '+BF,'#C9D3EE');
+      if(!LMo){x.fillStyle=GD;rr(x,P-3,33,116,116,28);x.fill();LG(x,P,36,110);}
+      tx(fit(CO('شركة الثقة'),W-2*P-170,'700 40px '+DF),W-P,86,'700 40px '+DF,'#F3D58A');if(typ)tx(fit(typ,W-2*P-170,'500 28px '+BF),W-P,130,'500 28px '+BF,'#C9D3EE');
       const fy=176,fh=720,fx=64,fw=W-128;shadow('#0009',60,24);x.fillStyle='#FFFFFF';rr(x,fx,fy,fw,fh,36);x.fill();noSh();photo(k,fx,fy,fw,fh,36,28);x.strokeStyle='#E2B85788';x.lineWidth=6;rr(x,fx-3,fy-3,fw+6,fh+6,39);x.stroke();
       {const f=fsz(k,380,'700',DF,[62,52,44]);x.font=f;const cw=Math.max(240,Math.min(x.measureText(k).width+70,440)),cx=W-110-cw,cy=fy+fh-56;shadow('#0008',24,10);const g=x.createLinearGradient(cx,cy,cx+cw,cy+130);g.addColorStop(0,'#F6DE95');g.addColorStop(1,'#D9A740');x.fillStyle=g;rr(x,cx,cy,cw,130,24);x.fill();noSh();
         tx('رقم الصنف',cx+cw/2,cy+40,'600 26px '+BF,'#1A1406','center');tx(k,cx+cw/2,cy+108,f,'#1A1406','center','ltr')}
@@ -2022,10 +2033,10 @@ async function drawCards(o){try{await Promise.race([Promise.all([document.fonts.
         tx(pL,rx+rw*.75,ry+40,'500 26px '+BF,'#C9D3EE','center');tx(pT,rx+rw*.75,ry+94,fsz(pT,rw/2-40,'700',DF,[48,40,34]),'#FFFFFF','center','ltr');
         tx('التعبئة بالطرد',rx+rw*.25,ry+40,'500 26px '+BF,'#C9D3EE','center');tx(pkT,rx+rw*.25,ry+94,fsz(pkT,rw/2-40,'700',DF,[48,40,34]),'#FFFFFF','center')}
       else{tx('التعبئة بالطرد',W/2,ry+40,'500 26px '+BF,'#C9D3EE','center');tx(pkT,W/2,ry+94,'700 48px '+DF,'#FFFFFF','center')}
-      tx(fit(phoneT()+(ph?'⁦'+ph+'⁩':'')+(ad?' · '+ad:'')+(SR>0&&SP?' · الصرف '+SR.toLocaleString('en-US')+' ل.س':''),W-2*P-210,'500 22px '+BF),W-64,H-28,'500 22px '+BF,'#9FB0D9');tx(dt,64,H-28,'500 22px '+DF,'#9FB0D9','left','ltr')}
+      tx(fit(phoneT()+(ph?'⁦'+ph+'⁩':'')+(ad?' · '+ad:'')+(SR>0&&SP&&!LMo?' · الصرف '+SR.toLocaleString('en-US')+' ل.س':''),W-2*P-210,'500 22px '+BF),W-64,H-28,'500 22px '+BF,'#9FB0D9');tx(dt,64,H-28,'500 22px '+DF,'#9FB0D9','left','ltr')}
     else if(T==='white'){
       x.fillStyle='#FFFFFF';x.fillRect(0,0,W,H);if(pics[k])drawFit(x,pics[k],60,170,W-120,820);else tx('📦 بدون صورة',W/2,560,'500 36px '+BF,'#8A94AE','center');
-      shadow('#0003',14,4);x.fillStyle='#FFFFFF';rr(x,P,30,120,120,26);x.fill();noSh();drawLogo(x,P,30,120);
+      if(!LMo){shadow('#0003',14,4);x.fillStyle='#FFFFFF';rr(x,P,30,120,120,26);x.fill();noSh();LG(x,P,30,120);}
       if(typ){const f=fsz(typ,560,'600',DF,[36,30]);tx(fit(typ,560,f),W-44,96,f,NV);x.font=f;const tw=Math.min(x.measureText(typ).width,560);x.fillStyle=OR;x.fillRect(W-44-tw,112,tw,5)}
       const cy=1125,R=95,cx=W-P-R;x.fillStyle=OR;x.beginPath();x.arc(cx,cy,R+8,0,Math.PI*2);x.fill();x.fillStyle=NV;x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.fill();
       tx('رقم الصنف',cx,cy-28,'500 24px '+BF,'#C9D3EE','center');tx(k,cx,cy+34,fsz(k,2*R-24,'700',DF,[46,38,32,26]),'#FFFFFF','center','ltr');
@@ -2033,10 +2044,10 @@ async function drawCards(o){try{await Promise.race([Promise.all([document.fonts.
         const extra=(NS.size?1:0)+1,lh=parseInt(ff.split(' ')[1])+10,tot=L.length*lh+extra*48;y=cy-tot/2+lh-8;L.forEach(l=>{tx(l,rx,y,ff,'#101B33');y+=lh});
         if(NS.size){tx(fit(NS.size,mx,'600 38px '+DF),rx,y+2,'600 38px '+DF,OR2);y+=50}
         tx(fit('📦 بالطرد '+pkT+(SP?'  ·  '+pL+' '+'⁦'+pT+'⁩':''),mx,'500 32px '+BF),rx,y+4,'500 32px '+BF,'#5A6684')}
-      x.fillStyle=NV;x.fillRect(0,H-96,W,96);tx('شركة الثقة · جملة فقط',W-44,H-36,'600 28px '+BF,'#FFFFFF');tx('@altheqa1994',W/2,H-36,'600 28px '+DF,'#FFC27A','center','ltr');if(ph)tx('📞 '+ph,44,H-36,'600 28px '+DF,'#FFFFFF','left','ltr')}
+      x.fillStyle=NV;x.fillRect(0,H-96,W,96);tx(LMo?'جملة فقط':'شركة الثقة · جملة فقط',W-44,H-36,'600 28px '+BF,'#FFFFFF');if(!LMo)tx('@altheqa1994',W/2,H-36,'600 28px '+DF,'#FFC27A','center','ltr');if(ph)tx('📞 '+ph,44,H-36,'600 28px '+DF,'#FFFFFF','left','ltr')}
     else{ /* story 1080×1920 */
       {const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#FFE9D6');g.addColorStop(.4,'#FFF7EF');g.addColorStop(1,'#EEF2FB');x.fillStyle=g;x.fillRect(0,0,W,H)}wmk(NV,.045);
-      shadow('#F28C1E40',30,10);x.fillStyle='#FFFFFF';rr(x,W/2-85,80,170,170,40);x.fill();noSh();drawLogo(x,W/2-85,80,170);
+      if(!LMo){shadow('#F28C1E40',30,10);x.fillStyle='#FFFFFF';rr(x,W/2-85,80,170,170,40);x.fill();noSh();LG(x,W/2-85,80,170);}
       if(typ)tx(fit(typ,W-120,'700 48px '+DF),W/2,330,'700 48px '+DF,OR2,'center');
       shadow('#13265C26',70,30);x.fillStyle='#FFFFFF';rr(x,60,380,W-120,860,60);x.fill();noSh();photo(k,60,380,W-120,860,60,34);
       {const mx=W-160;if(NS.size){const n=nameL(NS.name,W/2,1340,mx,62,50,'#101B33',78);tx(fit(NS.size,mx,'600 46px '+DF),W/2,n>1?1470:1404,'600 46px '+DF,OR2,'center')}else{const L=wrap(NS.name,mx,'700 62px '+DF);nameL(NS.name,W/2,L.length>1?1360:1400,mx,62,50,'#101B33',78)}}
@@ -2502,7 +2513,7 @@ function tripDay(){const T=today(),O=(S.orders||[]).filter(o=>(o.note||'').inclu
 async function tripQuoteImg(){const T=S.trip,c=cust(T.cid),L=Object.entries(T.items).filter(([k,it])=>nv(it.qty)>0),Q=tripQuote();
   try{await Promise.race([document.fonts.load('600 40px "Readex Pro"'),new Promise(r=>setTimeout(r,1500))])}catch(e){}
   const W=1080,P=40,RH=150,H=300+L.length*RH+(Q.save>0?60:0)+200,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),F='"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif';
-  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#13265C';g.fillRect(0,0,W,200);g.direction='rtl';g.textAlign='right';g.fillStyle='#fff';g.font='600 44px '+F;g.fillText(S.settings.company||'شركة الثقة',W-P,78);
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#13265C';g.fillRect(0,0,W,200);g.direction='rtl';g.textAlign='right';g.fillStyle='#fff';g.font='600 44px '+F;g.fillText(LM()?'عرض سعر':(S.settings.company||'شركة الثقة'),W-P,78);
   g.font='500 30px '+F;g.fillStyle='#C9D3F0';g.fillText('عرض سعر · '+(c?c.name:'')+' · '+dmy(today()),W-P,140);
   const ld=src=>new Promise(r=>{if(!src)return r(null);const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=src});let y=230;
   for(const [k,it] of L){const p=S.products[k]||{},im=await loadPic(k);g.fillStyle='#F3F5FA';g.fillRect(P,y,W-2*P,RH-14);
@@ -2515,7 +2526,7 @@ async function tripQuoteImg(){const T=S.trip,c=cust(T.cid),L=Object.entries(T.it
   if(Q.save>0){g.fillStyle='#1E7A3F';g.fillText('وفّرت عليك',W-P,y+30);g.textAlign='left';g.fillText(dmon(Q.save),P,y+30);g.textAlign='right';y+=60}
   g.fillStyle='#13265C';g.fillRect(P,y,W-2*P,100);g.fillStyle='#fff';g.font='600 40px '+F;g.fillText('المجموع',W-P-24,y+64);g.textAlign='left';g.fillText(dmon(Q.tot),P+24,y+64);
   g.textAlign='center';g.fillStyle='#5A6684';g.font='400 22px '+F;g.fillText((pcR()>0?'الأسعار بالليرة السورية':'الأسعار بالدولار')+' · صالح حسب توفر البضاعة',W/2,y+150);return cv}
-async function tripQuoteSend(){const c=cust(S.trip.cid);const cv=await tripQuoteImg(),Q=tripQuote(),nm=fileName('عرض سعر '+(c?c.name:'')+' '+today(),'png'),txt='عرض سعر من '+(S.settings.company||'شركة الثقة')+' · المجموع '+dmon(Q.tot),num=c?waNum(c.phone):'',b64=cv.toDataURL('image/png').split(',')[1];
+async function tripQuoteSend(){const c=cust(S.trip.cid);const cv=await tripQuoteImg(),Q=tripQuote(),nm=fileName('عرض سعر '+(c?c.name:'')+' '+today(),'png'),txt=(LM()?'عرض سعر':'عرض سعر من '+(S.settings.company||'شركة الثقة'))+' · المجموع '+dmon(Q.tot),num=c?waNum(c.phone):'',b64=cv.toDataURL('image/png').split(',')[1];
   if(window.Android&&num&&typeof window.Android.sendToCompany==='function'){window.Android.sendToCompany(num,txt,nm,'image/png',b64);return}
   if(window.Android&&typeof window.Android.share==='function'){window.Android.share('عرض سعر',txt,nm,'image/png',b64);return}
   const blob=await new Promise(r=>cv.toBlob(r,'image/png')),file=new File([blob],nm,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:txt});return}catch(e){if(e&&e.name==='AbortError')return}}
@@ -3544,7 +3555,7 @@ function openInvFor(id,note,o){show('detail',id);let n=0;const t=setInterval(()=
 $('#v-sales').addEventListener('input',e=>{if(e.target.id!=='sale-q')return;S.rep.sq=e.target.value;const L=invFilt(S.rep.sq);$('#salelist').innerHTML=repInvList(L);$('#salecnt').textContent=L.length});
 function saleCustSheet(){openSheet(`<h2>${S.ordMode?'طلب جديد':'فاتورة جديدة'} · اختر الزبون</h2><div class="tools"><input type="search" id="sp-q" placeholder="اكتب اسم الزبون أو رقمه" autocomplete="off"></div><div id="sp-list" class="list"></div><button class="btn" type="button" data-act="new-customer">＋ زبون جديد</button>`);saleCustList('')}
 /* ---------- 🛒 بيع قطعة (سريع): بلا زبون، نص جملة أو مفرق، كاش أو نثريات ---------- */
-function qsSheet(){if(!S.db)return;const o=S.qs;S.qs={items:{},px:{},pz:{},fn:{},tier:o&&o.tier||'price',pay:'usd',nm:'',q:'',wh:S.wh.length>1?((o&&o.wh)||'main'):'main'};qsRender()}
+function qsSheet(){if(!S.db)return;const o=S.qs;S.qs={items:{},px:{},pz:{},fn:{},tier:o&&o.tier||'price',pay:LM()?'syp':'usd',nm:'',q:'',wh:S.wh.length>1?((o&&o.wh)||'main'):'main'};qsRender()}
 const qsPx=k=>{const Q=S.qs,p=S.products[k]||{};return Q.px[k]!==undefined?nv(Q.px[k]):(effP(p,Q.tier)||defP(p)||0)};
 const qsPz=k=>S.qs&&S.qs.pz&&S.qs.pz[k]?12:0;const qsUP=k=>qsPz(k)?r4(qsPx(k)/12):qsPx(k);
 const qsR=()=>S.qs&&S.qs.pay==='syp'?nlr(curRate()):0;
@@ -4274,6 +4285,8 @@ document.addEventListener('click',e=>{
   if(a==='rt-ok'){const A=S.arAsk;if(A){arApply(A.rate,'auto').then(ok=>toast(ok?'اعتُمد سعر الصرف: '+A.rate.toLocaleString('en-US'):'ما انحفظ، جرّب كمان مرة'))}return}
   if(a==='rt-no'){const A=S.arAsk;if(A){const st={...S.settings,rtSkip:A.rate};S.arAsk=null;S.db.doc('settings/main').set(setGuard(st)).then(()=>{S.settings=st}).catch(()=>{});renderCover();toast('تمام، بضل على السعر الحالي')}return}
   if(a==='rt-use'){const i=$('#r-rate');if(i){i.value=b.dataset.v;i.focus()}return}
+  if(a==='lm-set'){if(!isOwner())return;const on=b.dataset.v==='1';if(on===!!S.settings.liraMode)return;if(on&&!(nlr(curRate())>0)){toast('ما في سعر صرف مسجّل. سجّل سعر اليوم أول');return}const st={...S.settings,liraMode:on};
+    S.db.doc('settings/main').set(setGuard(st)).then(()=>{S.settings=st;audit('lira-mode',on?'شغّل وضع الليرة':'طفّى وضع الليرة',{on});renderSettings();toast(on?'🇸🇾 وضع الليرة شغّال: كل الأوراق بالليرة وبلا اسم':'رجع النظام القديم: الأوراق بالدولار ومع الشعار')}).catch(()=>toast('ما انحفظ، جرّب كمان مرة'));return}
   if(a==='rt-resume'){const st={...S.settings,rtMan:'',rtAuto:true};S.db.doc('settings/main').set(setGuard(st)).then(()=>{S.settings=st;closeSheet();arCheck().then(()=>renderCover())}).catch(()=>toast('ما انحفظ'));return}
   if(a==='cash-rate'){openSheet(`<h2>سعر الصرف</h2><form id="rateform"><div class="field"><label for="r-rate">كم ليرة سورية يساوي الدولار الواحد</label><input id="r-rate" type="number" step="any" min="0" inputmode="decimal" required value="${(S.cday===today()?curRate():0)||nv((S.cash||{}).rate)||''}"></div><span class="small muted">يُستخدم لتقويم الكاش بالليرة ولتحويل دفعات الليرة إلى دولار في ذمم الزبائن. يُحفظ لهذا اليوم ويبقى للأيام التالية حتى تغيّره.</span>${(()=>{if(!arOwner())return'';const F=S.arDoc,st=S.settings;const fb=v=>`<button class="btn sm" type="button" data-act="rt-use" data-v="${nv(v)}">استعمل ${nv(v).toLocaleString('en-US')}</button>`,sp=F&&F.sp&&nv(F.sp.v)>0?F.sp:null;const info=F&&F.lira?`<div>LiraScope (مبيع): <b class="num">${nv(F.lira.v).toLocaleString('en-US')}</b> · ${hm12(F.lira.at||F.at)} ${fb(F.lira.v)}</div>${sp?`<div style="margin-top:4px">الليرة اليوم (مبيع): <b class="num">${nv(sp.v).toLocaleString('en-US')}</b> · ${hm12(sp.at||sp.got)} ${fb(sp.v)}</div>`:''}${F.kind==='diff'?`<div class="muted" style="margin-top:4px">${esc(F.note||'')}</div>`:''}`:'ما وصل سعر من السوق لهلق';
   return`<div class="small" style="padding:8px 10px;border-radius:10px;background:var(--line,#0000000d)">${info}</div><label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="r-auto" ${st.rtAuto===false?'':'checked'}> حدّث السعر تلقائياً من السوق (كل دقيقة)</label><div class="small" style="padding:8px 10px;border-radius:10px;background:var(--line,#0000000d)"><b>💱 تنبيه خسارة الليرة</b><div class="grid2"><div class="field"><label for="fl-l">نبّهني إذا الخسارة فاتت ($)</label><input id="fl-l" type="number" step="any" min="0" inputmode="decimal" value="${FXL_L()}"></div><div class="field"><label for="fl-s">أو الليرة اللي معي فاتت (ل.س)</label><input id="fl-s" type="number" step="any" min="0" inputmode="decimal" value="${FXL_S()}"></div></div></div>${st.rtMan===today()?`<span class="small muted">كتبت السعر بإيدك اليوم، فالتلقائي واقف لآخر اليوم. <button class="btn sm" type="button" data-act="rt-resume">رجّع التلقائي هلق</button></span>`:''}<span class="small muted">لما تكتب سعر بإيدك، التلقائي بيوقف لآخر اليوم. التلقائي بياخد سعر LiraScope دايماً بدون ما يسألك.</span>`})()}<div class="grid2"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`);return}
@@ -4792,16 +4805,16 @@ async function drawVoucher(o){try{await Promise.race([Promise.all([document.font
   const ar=(s,px,py,font,col)=>{x.direction='rtl';x.textAlign='right';x.font=font;x.fillStyle=col;x.fillText(s,px,py)};
   const nu=(s,px,py,font,col,al)=>{x.direction='ltr';x.textAlign=al||'left';x.font=font;x.fillStyle=col;x.fillText(s,px,py)};
   const fit=(s,max,font)=>{s=String(s||'');x.font=font;if(x.measureText(s).width<=max)return s;while(s.length>1&&x.measureText(s+'…').width>max)s=s.slice(0,-1);return s+'…'};
-  const R=o.kind==='r',AC=R?'#0B7447':'#B3261E';
+  const R=o.kind==='r',AC=R?'#0B7447':'#B3261E',LMo=LM()&&R,VR=LMo?nlr(o.rate||curRate()):0,money=LMo?(v=>lmM(v,VR)):usdM,SYA=LMo?(o.raw&&o.cur==='syp'?Math.round(nv(o.raw)):Math.round(nv(o.usd)*VR)):0;
   x.fillStyle='#FFFFFF';x.fillRect(0,0,W,H);x.fillStyle='#13265C';x.fillRect(0,0,W,200);
-  ar(fit(S.settings.company,W-2*P-230,'600 32px '+DF),W-P,70,'600 32px '+DF,'#F3F6FF');
+  if(!LMo)ar(fit(S.settings.company,W-2*P-230,'600 32px '+DF),W-P,70,'600 32px '+DF,'#F3F6FF');
   ar(R?'سند قبض':'سند صرف',W-P,140,'700 50px '+DF,'#FFFFFF');
-  const lg=drawLogo(x,P,22,156);const lx=lg?P+180:P;nu('No.',lx,70,'400 22px '+BF,'#AEBBE0');nu(o.no?String(o.no):'—',lx,128,'700 52px '+DF,'#FFFFFF');nu(dmy(o.date),lx,176,'500 24px '+DF,'#AEBBE0');
+  const lg=!LMo&&drawLogo(x,P,22,156);const lx=lg?P+180:P;nu('No.',lx,70,'400 22px '+BF,'#AEBBE0');nu(o.no?String(o.no):'—',lx,128,'700 52px '+DF,'#FFFFFF');nu(dmy(o.date),lx,176,'500 24px '+DF,'#AEBBE0');
   let y=250;const row=(l,v,ltr,big)=>{ar(l,W-P,y,'400 25px '+BF,'#5A6684');if(ltr)nu(v,P,y,(big?'700 40px ':'600 28px ')+DF,big?AC:'#101B33');else ar(fit(v,W-2*P-260,'600 28px '+BF),W-P-250,y,'600 28px '+BF,'#101B33');x.strokeStyle='#E3E8F1';x.lineWidth=1.5;x.beginPath();x.moveTo(P,y+22);x.lineTo(W-P,y+22);x.stroke();y+=72};
   row(R?'استلمنا من السيد':'صرفنا إلى السيد',o.party||'—');
-  row('المبلغ',money(o.usd),true,true);
-  x.fillStyle=R?'#E2F4EA':'#FBE9E7';x.fillRect(P,y-40,W-2*P,64);ar(fit(usdWords(o.usd),W-2*P-30,'600 25px '+BF),W-P-16,y,'600 25px '+BF,AC);y+=72;
-  if(o.raw&&o.cur==='syp')row('المدفوع فعلياً',sy(o.raw)+(o.rate?'  ·  سعر '+nv(o.rate).toLocaleString('en-US'):''),true);
+  row('المبلغ',LMo?SYA.toLocaleString('en-US')+' ل.س':money(o.usd),true,true);
+  x.fillStyle=R?'#E2F4EA':'#FBE9E7';x.fillRect(P,y-40,W-2*P,64);ar(fit(LMo?'فقط '+(SYA?tafqit(SYA)+' ليرة سورية لا غير':'صفر'):usdWords(o.usd),W-2*P-30,'600 25px '+BF),W-P-16,y,'600 25px '+BF,AC);y+=72;
+  if(!LMo&&o.raw&&o.cur==='syp')row('المدفوع فعلياً',sy(o.raw)+(o.rate?'  ·  سعر '+nv(o.rate).toLocaleString('en-US'):''),true);
   row(R?'طريقة القبض':'طريقة الدفع',o.method||'نقداً');
   row(R?'وذلك عن':'وذلك عن',o.note||(R?'دفعة على الحساب':'مصروف'));
   if(o.bal!=null)row('الرصيد بعد السند',money(Math.abs(o.bal))+(o.bal<-0.005?' (لكم)':o.bal>0.005?' (عليكم)':' (مسدَّد)'),true);
@@ -5856,18 +5869,18 @@ async function plGo(){const f=S.F.pl,c=cust(S.cid);f.q=$('#pl-q').value.trim();c
   const L=Object.entries(S.products).filter(([k,p])=>!p.off&&effP(p,f.tier)>0&&pmatch(k,p,f.q)&&(!only||wq(k,'all')>0)).sort((a,b)=>a[0].localeCompare(b[0],'en',{numeric:true}));if(!L.length){toast('ما في مواد بهالسعر');return}
   try{await S.db.doc('customers/'+c.id).update({tier:f.tier});c.tier=f.tier}catch(e){}
   const box=$('#stmtbox');box.className='empty';box.textContent='جارٍ تجهيز اللائحة…';await loadImgs().catch(()=>{});
-  const SR=f.cur==='syp'?nlr(curRate()):0;if(f.cur==='syp'&&!(SR>0)){toast('ما في سعر صرف مسجّل');box.textContent='';return}const cv=await drawPriceList(c,L,f.tier,SR);outBox(cv,'لائحة أسعار '+c.name)}
+  const SR=f.cur==='syp'||LM()?nlr(curRate()):0;if(f.cur==='syp'&&!(SR>0)){toast('ما في سعر صرف مسجّل');box.textContent='';return}const cv=await drawPriceList(c,L,f.tier,SR);outBox(cv,'لائحة أسعار '+c.name)}
 async function drawPriceList(c,L,tier,SR){try{await Promise.race([document.fonts.load('600 40px "Readex Pro"'),new Promise(r=>setTimeout(r,2000))])}catch(e){}
   const W=1080,P=40,RH=88,headH=230,thH=56,H=headH+thH+L.length*RH+110,cv=document.createElement('canvas'),K=hiK(H);cv.width=W*K;cv.height=H*K;const x=cv.getContext('2d');x.scale(K,K);
   const DF='"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif',BF='"IBM Plex Sans Arabic",Tahoma,sans-serif',ar=(s,px,py,font,col)=>{x.direction='rtl';x.textAlign='right';x.font=font;x.fillStyle=col;x.fillText(s,px,py)},nu=(s,px,py,font,col,al)=>{x.direction='ltr';x.textAlign=al||'right';x.font=font;x.fillStyle=col;x.fillText(s,px,py)};
   const fit=(s,max,font)=>{s=String(s||'');x.font=font;if(x.measureText(s).width<=max)return s;while(s.length>1&&x.measureText(s+'…').width>max)s=s.slice(0,-1);return s+'…'};
-  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#13265C';x.fillRect(0,0,W,headH);ar(fit(S.settings.company,W-2*P-210,'600 32px '+DF),W-P,66,'600 32px '+DF,'#F3F6FF');ar('لائحة أسعار خاصة',W-P,124,'700 40px '+DF,'#fff');ar(fit('السيد '+c.name,W-2*P-210,'400 27px '+BF),W-P,180,'400 27px '+BF,'#AEBBE0');
-  const lg=drawLogo(x,P,22,150);nu(dmy(today()),P,lg?205:70,'500 24px '+DF,'#AEBBE0','left');
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#13265C';x.fillRect(0,0,W,headH);const LMo=LM();if(!LMo)ar(fit(S.settings.company,W-2*P-210,'600 32px '+DF),W-P,66,'600 32px '+DF,'#F3F6FF');ar('لائحة أسعار خاصة',W-P,124,'700 40px '+DF,'#fff');ar(fit('السيد '+c.name,W-2*P-210,'400 27px '+BF),W-P,180,'400 27px '+BF,'#AEBBE0');
+  const lg=!LMo&&drawLogo(x,P,22,150);nu(dmy(today()),P,lg?205:70,'500 24px '+DF,'#AEBBE0','left');
   let y=headH;x.fillStyle='#E3E8F1';x.fillRect(0,y,W,thH);const c0=W-P,c1=c0-150,c2=c1-90,c3=P+330,c4=P+170;ar('الكود',c0-6,y+37,'600 22px '+BF,'#101B33');ar('المادة',c2-6,y+37,'600 22px '+BF,'#101B33');ar('التعبئة',c3,y+37,'600 22px '+BF,'#101B33');ar(SR>0?'السعر ل.س':'السعر $',c4,y+37,'600 22px '+BF,'#101B33');y+=thH;
   const pics=await Promise.all(L.map(([k])=>prodImg(k)?loadPic(k):null));
   L.forEach(([k,p],i)=>{if(i%2){x.fillStyle='#F4F6FB';x.fillRect(0,y,W,RH)}const ty=y+54;nu(fit(k,136,'500 23px '+DF),c0-6,ty,'500 23px '+DF,'#5A6684');const pc2=pics[i];if(pc2){drawFit(x,pc2,c1-82,y+6,76,76)}
     ar(fit(p.name,c2-c3-40,'600 25px '+BF),c2-6,ty,'600 25px '+BF,'#101B33');ar(nv(p.pack)>0?f1(nv(p.pack))+' '+(p.unit||''):'—',c3,ty,'400 22px '+BF,'#5A6684');nu(SR>0?syT(effP(p,tier),SR):pr(effP(p,tier)),P+10,ty,'700 28px '+DF,'#0B7447','left');y+=RH});
-  ar(SR>0?'الأسعار بالليرة السورية الجديدة على سعر صرف '+SR.toLocaleString('en-US')+' بتاريخ اليوم، وقابلة للتغيير.':'الأسعار بالدولار وقابلة للتغيير. للطلب تواصل معنا على واتساب.',W-P,y+60,'400 22px '+BF,'#5A6684');return cv}
+  ar(LMo?'الأسعار بالليرة السورية بتاريخ '+dmy(today())+'، وقابلة للتغيير.':SR>0?'الأسعار بالليرة السورية الجديدة على سعر صرف '+SR.toLocaleString('en-US')+' بتاريخ اليوم، وقابلة للتغيير.':'الأسعار بالدولار وقابلة للتغيير. للطلب تواصل معنا على واتساب.',W-P,y+60,'400 22px '+BF,'#5A6684');return cv}
 
 /* ---------- barcode / QR: camera scan on the phone app, phone browser and laptop; a USB/Bluetooth scanner still types into any search box ---------- */
 let scanStream=null;const libP={};
@@ -6493,7 +6506,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261220-2030';
+const BUILD='20261221-0900';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -6602,7 +6615,7 @@ if(!navRestore())show('cash');document.addEventListener('visibilitychange',()=>{
   /* سعر الصرف التلقائي: الداتابيس بتجيب السعر كل 30 دقيقة (acc-fx-rate) والبرنامج بيقرر يطبّقه أو يسأل */
   db.doc('settings/fxauto').onSnapshot(s=>{const o=curRate();S.arDoc=s.exists?s.data():null;if(Math.abs(curRate()-o)>=0.005)fxChanged(o);try{arCheck()}catch(e){}if(S.view==='cash')renderCover()},()=>{});
   /* سعر الصرف لحظي على كل الأجهزة: إذا انغيّر من جهاز تاني بيوصل هون بدون تحديث الصفحة */
-  db.doc('settings/main').onSnapshot(s=>{if(!s.exists||!S.setOK)return;const v=s.data()||{},o=curRate(),pk={};for(const k of ['rate','rtSrc','rtAt','rtMan','rtAuto','rtSkip'])if(v[k]!==undefined)pk[k]=v[k];S.settings={...S.settings,...pk};if(Math.abs(curRate()-o)>=0.005){fxChanged(o);if(S.view==='cash')renderCover()}},()=>{});
+  db.doc('settings/main').onSnapshot(s=>{if(!s.exists||!S.setOK)return;const v=s.data()||{},o=curRate(),pk={};const lm0=LM();for(const k of ['rate','rtSrc','rtAt','rtMan','rtAuto','rtSkip','liraMode'])if(v[k]!==undefined)pk[k]=v[k];S.settings={...S.settings,...pk};if(LM()!==lm0){if(S.view==='settings')renderSettings();try{refresh()}catch(e){}}if(Math.abs(curRate()-o)>=0.005){fxChanged(o);if(S.view==='cash')renderCover()}},()=>{});
   db.doc('meta/orders').onSnapshot(s=>{S.orders=s.exists?(s.data().list||[]):[];try{pendPaint()}catch(e){}if(S.view==='sales'&&$('#scrim').hidden)renderSales();if(S.view==='stock'&&$('#scrim').hidden)refresh()},()=>{});
   db.doc('meta/stocklog').get().then(s=>{if(s.exists)S.slog=s.data().list||[]}).catch(()=>{});
   finLoad();roleLoad();setTimeout(chatInit,4000);
