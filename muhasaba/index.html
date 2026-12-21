@@ -222,6 +222,8 @@ body.role-view [data-view="settings"]{display:none!important}
   nav button svg{width:24px;height:24px}
   nav button:hover{background:var(--sunk);color:var(--ink)}
   nav .badge{top:4px}
+  /* شاشة لابتوب قصيرة: الأزرار أصغر شوي لحتى يبيّن «الإعدادات» تحت بلا تمرير */
+  @media (max-height:860px){nav{padding:6px}nav .in,.role-sales nav .in{gap:2px}nav button,html:not(.noext) body:not(.role-sales) nav button{padding:5px 2px;gap:2px;font-size:11.5px}nav button svg{width:20px;height:20px}}
   .fab{bottom:24px}.toast{bottom:28px}#peye{bottom:28px;right:120px}#calcbtn{bottom:88px}
   /* النوافذ (الفواتير، الإدخال…) بنص الشاشة متل نافذة كمبيوتر بدل ما تطلع من تحت */
   .scrim{align-items:center;padding:24px 24px 24px 128px}
@@ -6527,7 +6529,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261221-1130';
+const BUILD='20261221-1200';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
