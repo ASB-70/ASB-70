@@ -515,7 +515,7 @@ function makeSbDb(stat){stat=stat||(()=>{});
     if(r.status>=500||r.status===408||r.status===429){stat('off');throw netErr()}
     stat('ok');
     if(r.status===401){tok=null;exp=0}
-    if(!r.ok)throw Object.assign(new Error('db '+r.status),{code:r.status===401?'auth':r.status===404?'no_table':'unavailable',status:r.status});return r.status===204?null:r.json().catch(()=>null)}
+    if(!r.ok){let dt='';try{dt=String((JSON.parse(await r.text())||{}).message||'')}catch(x){}throw Object.assign(new Error('db '+r.status),{code:r.status===401?'auth':r.status===404?'no_table':'unavailable',status:r.status,detail:dt})}return r.status===204?null:r.json().catch(()=>null)}
   const snapDoc=(id,row,c)=>({id,exists:!!row,data:()=>row?row.data:undefined,metadata:meta(c)});
   /* offline outbox: writes made without internet are kept on the device and uploaded when the connection returns */
   const pend=new Map(),qn=()=>stat('q',pend.size),persist=()=>KV.set('outbox',[...pend.values()]),isNet=e=>!!e&&e.code==='unavailable'&&e.message==='network';
@@ -6212,6 +6212,14 @@ function atLocHelp(kind){const A=window.Android||{},w=AT.posErr,btn=(act,t)=>`<b
   if(m)m.innerHTML=`<div style="line-height:1.9">${h}</div>`}
 /* مسافة البصمة المسموحة: 10 متر من المحل + دقة الـ GPS يلي بيقولها الجوال لحد 25 متر (أبعد شي 35 م). برّاها ⚠️ تنبيه بس، ما بتنمنع */
 const AT_R=10,AT_ACC=25;
+/* refused by the server on purpose (4xx), not a network problem: never keep it on the phone to retry */
+const atRefused=e=>!!e&&e.status>=400&&e.status<500;
+const atFarMsg=m=>'📍 انت بعيد '+m+' متر عن المحل. البصمة بتنقبل بس من جوّا المحل (لحد '+(AT_R+AT_ACC)+' متر). قرّب وجرّب مرة تانية.';
+/* shop places for the employee's own phone (server function, kept on the phone for no-internet) */
+async function atPlacesMe(){if(!atOffline()){try{const L=await S.db.table('rpc/acc_att_places','',{method:'POST',quiet:true,body:'{}'});if(Array.isArray(L)){LS.set('thiqa-att-pl',JSON.stringify(L));return L}}catch(e){}}
+  try{return JSON.parse(LS.get('thiqa-att-pl')||'[]')}catch(e){return[]}}
+/* metres away from the nearest shop when outside the allowed distance, else 0 */
+async function atFar(p){const P=(await atPlacesMe()).filter(x=>x&&x.lat!=null);if(!P.length)return 0;const d=Math.min(...P.map(x=>atDist(p,x)));return d<=AT_R+Math.min(Math.max(Number(p.acc)||0,0),AT_ACC)?0:d}
 function atDist(a,b){const R=6371000,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))}
 /* where was the fingerprint: ok near a shop, ⚠️ far / no location; tap the pin to open the map */
 function atWhere(r){if(!r)return'';if(r.mock)return'<span class="chip c-debt">🚨 موقع مزيّف (برنامج تزوير موقع)</span>'+atWhere({...r,mock:false});if(r.lat==null)return'<span class="chip c-debt">⚠️ بلا موقع</span>';const map=`<a href="https://maps.google.com/?q=${r.lat},${r.lng}" target="_blank" rel="noopener" class="chip c-zero" style="text-decoration:none">📍 الخريطة</a>`;
@@ -6230,7 +6238,7 @@ const atDayOf=t=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:atTZ,year
 async function atFlush(){const L=atQ();if(!L.length||atOffline()||AT.flushing||!atOn())return;AT.flushing=true;let n=0;
   try{while(true){const L2=atQ();if(!L2.length)break;const x=L2[0];
     try{await S.db.table('rpc/acc_att_mark4','',{method:'POST',body:JSON.stringify({p_kind:x.kind,p_lat:x.lat,p_lng:x.lng,p_acc:x.acc,p_off:new Date(x.t).toISOString(),p_trust:!!x.trust,p_mock:x.mock==null?null:x.mock})});n++}
-    catch(e){if(e&&e.code==='unavailable')break;/* refused by the server (too old / account off): drop it, nothing to retry */}
+    catch(e){if(e&&e.code==='unavailable'&&!atRefused(e))break;/* refused by the server (too old / account off / outside the shop): drop it, nothing to retry */if(e&&e.status===409)toast('⚠️ بصمة بلا نت ('+atH12(x.t)+') انرفضت لأنها كانت برّا المحل')}
     atQset(atQ().slice(1))}}finally{AT.flushing=false}
   if(n){await atMine(true);atBar();toast('📤 انرفعت '+(n>1?n+' بصمات':'بصمتك')+' اللي انعملت بلا نت')}}
 window.addEventListener('online',()=>setTimeout(()=>{try{atFlush()}catch(e){}},3000));
@@ -6261,13 +6269,13 @@ async function atMark(kind,cl,nt){if(AT.busy)return;const msg=t=>{const m=$('#at
     if(!bioKind()){msg('جهازك ما فيه بصمة أو قفل. سجّل من تطبيق الجوال');return}
     if(window.Android&&typeof window.Android.locOn==='function'){let on=true;try{on=window.Android.locOn()}catch(e){}if(!on){AT.posErr='off';atLocHelp(kind);return}}
     msg('حط بصمتك…');S.bioWait=true;let ok=false;try{ok=await bioAuth()}finally{S.bioWait=false}if(!ok){msg('ما زبطت البصمة، جرّب مرة تانية');return}
-    const now=atNowSafe();msg('عم ناخد موقعك…');const p=await atPos();if(!p){atLocHelp(kind);return}msg('عم نسجّل…');
+    const now=atNowSafe();msg('عم ناخد موقعك…');const p=await atPos();if(!p){atLocHelp(kind);return}{const far=await atFar(p);if(far){msg(atFarMsg(far));return}}msg('عم نسجّل…');
     const offSave=()=>{atQset([...atQ().filter(x=>!(x.kind==='out'&&kind==='out'&&atDayOf(x.t)===atDayOf(now.t))),{kind,t:now.t,trust:now.trust,lat:p.lat,lng:p.lng,acc:p.acc,mock:p.mock}]);atMerge(AT.me&&AT.meDay===today()?AT.me:{});$('#attgate').hidden=true;if(S.F.sheetAt)closeSheet();S.F.sheetAt=0;atBar();
       toast('📴 ما في نت: انحفظت بصمتك عالجوال '+atH12(now.t)+'، وبتنرفع لحالها لما يرجع النت')};
     if(atOffline()&&!cl){offSave();return}let at;
-    try{at=await S.db.table('rpc/acc_att_mark4','',{method:'POST',body:JSON.stringify({p_kind:kind,p_lat:p.lat,p_lng:p.lng,p_acc:p.acc,p_claim:cl||null,p_note:nt||null,p_mock:p.mock==null?null:p.mock})})}catch(e){if(e&&e.code==='unavailable'&&!cl){offSave();return}throw e}if(S.F.sheetAt)closeSheet();S.F.sheetAt=0;
+    try{at=await S.db.table('rpc/acc_att_mark4','',{method:'POST',body:JSON.stringify({p_kind:kind,p_lat:p.lat,p_lng:p.lng,p_acc:p.acc,p_claim:cl||null,p_note:nt||null,p_mock:p.mock==null?null:p.mock})})}catch(e){if(e&&e.code==='unavailable'&&!cl&&!atRefused(e)){offSave();return}throw e}if(S.F.sheetAt)closeSheet();S.F.sheetAt=0;
     await atMine(true);$('#attgate').hidden=true;atBar();toast((kind==='in'?'✅ انسجّل حضورك ':'👋 انسجّل انصرافك ')+atH12(at||Date.now())+(cl?' · وكتبت '+atH12v(cl)+'، ناطر موافقة المدير':''))}
-  catch(e){console.error(e);msg(e&&e.status===400?(cl?'الساعة اللي كتبتها لازم تكون قبل هلق':'تسجيل الدوام مو مفعّل لحسابك، احكي المدير'):'ما انسجّل، جرّب مرة تانية')}finally{AT.busy=false}}
+  catch(e){console.error(e);const fm=e&&e.status===409&&/^far:(\d+)/.exec(e.detail||'');if(fm){msg(atFarMsg(fm[1]));return}msg(e&&e.status===400?(cl?'الساعة اللي كتبتها لازم تكون قبل هلق':'تسجيل الدوام مو مفعّل لحسابك، احكي المدير'):'ما انسجّل، جرّب مرة تانية')}finally{AT.busy=false}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="at-"]');if(!b)return;const a=b.dataset.act,D=b.dataset;e.preventDefault();e.stopPropagation();
   if(a==='at-in'){const box=$('#atcl'),cl=box&&!box.hidden?(($('#at-cl')||{}).value||''):'',nt=box&&!box.hidden?(($('#at-nt')||{}).value||'').trim():'';if(box&&!box.hidden&&!cl){const m=$('#atmsg');if(m)m.textContent='اكتب الساعة اللي وصلت فيها';return}atMark('in',cl,nt);return}
   if(a==='at-gate'){AT.skip=false;atGate();return}if(a==='at-clt'){const x=$('#atcl');if(x)x.hidden=!x.hidden;return}
@@ -6310,7 +6318,7 @@ async function atDecide(em,day,kind,ok){if(!atOwner())return;await fguard(async(
 async function atUserSet(id,patch){if(!atOwner())return;await fguard(async()=>{const s=await S.db.doc('roles/'+id).get();if(!s.exists)return;await S.db.doc('roles/'+id).update(patch);
   audit('role',patch.att!=null?(patch.att?'فرض تسجيل الدوام بالبصمة':'إلغاء فرض تسجيل الدوام'):'ربط حساب بموظف',{email:id,...patch});AT.rolesAt=0;toast(patch.att!=null?(patch.att?'✅ صار لازم يسجّل دوامه بالبصمة':'انلغى فرض البصمة عليه'):'انربط الحساب بالموظف');usersSheet()})}
 /* shop locations: the owner stands in the shop and taps «أضف مكاني هلق» */
-function atPlacesHTML(){const P=AT.places||[];return`<div class="card"><b>📍 مواقع المحلات</b><span class="small muted">البرنامج بيقارن مكان بصمة الموظف مع هالمواقع. إذا كان أبعد من 10 متر (مع هامش دقة الجوال لحد 25 متر) بيطلعلك ⚠️ «برّا المحل»، بس ما بيمنعه. لتضيف محل: كون واقف فيه واكبس الزر.</span>
+function atPlacesHTML(){const P=AT.places||[];return`<div class="card"><b>📍 مواقع المحلات</b><span class="small muted">البرنامج بيقارن مكان بصمة الموظف مع هالمواقع. إذا كان أبعد من 10 متر (مع هامش دقة الجوال لحد 25 متر) البصمة بتنمنع وبيطلعله كم متر بعيد. لتضيف محل: كون واقف فيه واكبس الزر.</span>
    ${P.length?`<div class="list">${P.map((p,i)=>`<div class="row"><span class="who"><b>${esc(p.n||'محل')}</b><small><a href="https://maps.google.com/?q=${p.lat},${p.lng}" target="_blank" rel="noopener">📍 الخريطة</a></small></span><button class="btn sm" type="button" data-act="at-pl-del" data-i="${i}">إزالة</button></div>`).join('')}</div>`:'<span class="small muted">ما في مواقع بعد.</span>'}
    <div class="field"><label for="at-pln">اسم المحل</label><input id="at-pln" placeholder="مثلاً محل النعيمي"></div><button class="btn" type="button" data-act="at-pl-add">📍 أضف مكاني هلق كمحل</button></div>`}
 async function atPlaceAdd(){const n=(($('#at-pln')||{}).value||'').trim();if(!n){toast('اكتب اسم المحل');return}toast('عم ناخد موقعك…');const p=await atPos();if(!p){toast('ما قدرت آخد الموقع. شغّل الموقع بالجوال واسمح للبرنامج');return}
@@ -6519,7 +6527,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261221-1100';
+const BUILD='20261221-1130';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
