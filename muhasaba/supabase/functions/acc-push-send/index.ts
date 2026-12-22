@@ -1,4 +1,5 @@
-// acc-push-send: بيبعت إشعارات acc_notify الجديدة لموبايلات المدير المسجّلة (acc_push) عن طريق جوجل (Firebase FCM).
+// acc-push-send: بيبعت إشعارات acc_notify الجديدة عن طريق جوجل (Firebase FCM)، كل إشعار لموبايلات صاحبه بس:
+// acc_push_targets(id) بترجّع أجهزة المدير إذا to_email فاضي، أو أجهزة هالموظف وحده.
 // مفتاح جوجل سرّي: سام حطّه بإيده بأسرار Supabase باسم FCM_SA (ملف service account كامل). ما بينكتب بالمستودع.
 // بيبعت بس الإشعارات اللي لسا ما انبعتت (fcm فاضي)، فما حدا بيقدر يبعت نص من عنده.
 const SB = Deno.env.get('SUPABASE_URL')!;
@@ -40,11 +41,12 @@ Deno.serve(async (req) => {
     const mark = (nid: number, v: string, only = false) => rest(`acc_notify?id=eq.${nid}${only ? '&fcm=is.null' : ''}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ fcm: v }) });
     if (!SA) { for (const n of L) await mark(n.id, 'nosa', true); return Response.json({ sent: 0, why: 'no FCM_SA' }); }
     const sa = JSON.parse(SA);
-    const T: any[] = await (await rest('acc_push?ok=eq.true&select=token')).json();
     let at = ''; const out: any[] = [];
     for (const n of L) {
       const c = await (await mark(n.id, 'sending', true)).json();
       if (!Array.isArray(c) || !c.length) continue; // حدا تاني بعته
+      const T: any[] = await (await rest('rpc/acc_push_targets', { method: 'POST', body: JSON.stringify({ p_id: n.id }) })).json();
+      if (!Array.isArray(T)) { await mark(n.id, 'notargets'); continue; }
       if (!T.length) { await mark(n.id, 'notoken'); continue; }
       if (!at) at = await gToken(sa);
       let ok = 0; const errs: string[] = [];
