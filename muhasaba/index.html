@@ -497,59 +497,163 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)LK.hid=Date
 const KV=(()=>{let p=null;const open=()=>p||(p=new Promise(res=>{try{const r=indexedDB.open('thiqa-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}}));
   return{get:k=>open().then(d=>d?new Promise(res=>{try{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(undefined)}catch(e){res(undefined)}}):undefined),
     set:(k,v)=>open().then(d=>{if(d)try{d.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}),
-    clear:()=>open().then(d=>{if(d)try{d.transaction('kv','readwrite').objectStore('kv').clear()}catch(e){}})}})();
+    /* متل set بس بيستنى لحتى ينكتب فعلاً عالجهاز (للتعديلات اللي ناطرة الرفع) */
+    setw:(k,v)=>open().then(d=>d?new Promise(res=>{try{const t=d.transaction('kv','readwrite');t.oncomplete=()=>res(true);t.onerror=t.onabort=()=>res(false);t.objectStore('kv').put(v,k)}catch(e){res(false)}}):false),
+    /* keep: بيمسح النسخة المحفوظة وبيترك هالمفاتيح (التعديلات اللي لسا ما انرفعت ما لازم تضيع) */
+    clear:keep=>open().then(d=>{if(d)try{const o=d.transaction('kv','readwrite').objectStore('kv');o.clear();for(const k in keep||{})o.put(keep[k],k)}catch(e){}})}})();
+/* ---------- دمج التعديلات اللي انعملت بلا نت ----------
+   b = النسخة اللي بلّش منها الجهاز، l = نسخة الجهاز، s = نسخة السيرفر هلق. بيترفع بس اللي غيّره هالجهاز.
+   إذا نفس الحركة أو نفس الفاتورة تعدّلت من جهازين: تعارض حقيقي، بتضل نسخة السيرفر ونسخة الجهاز بتنحفظ بـ conflicts. */
+const OM=(()=>{
+  /* same content = same text, whatever the order of the fields (the server returns them in another order) */
+  const canon=v=>{if(v===undefined||v===null)return'null';if(typeof v!=='object')return JSON.stringify(v);if(Array.isArray(v))return'['+v.map(canon).join(',')+']';return'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}'};
+  const eq=(a,b)=>canon(a)===canon(b),idk=t=>t&&t.id!=null?'t:'+t.id:'x:'+canon(t);
+  const group=(L,key)=>{const m=new Map();for(const t of L||[]){const k=key(t);if(m.has(k))m.get(k).push(t);else m.set(k,[t])}return m};
+  /* list of entries: a group (one entry, or all the lines of one invoice) is taken whole */
+  function list(b,l,s,key,skip,join){const B=group(b,key),L=group(l,key),R=group(s,key),lost=[];
+    for(const k of new Set([...B.keys(),...L.keys()])){const x=B.get(k),y=L.get(k),z=R.get(k);if(eq(x,y))continue;
+      if(skip&&(y||x).some(skip)){lost.push(k);continue}
+      if(eq(y,z))continue;
+      if(eq(x,z)){if(y)R.set(k,y);else R.delete(k);continue}
+      const j=join&&x&&y&&z&&x.length===1&&y.length===1&&z.length===1?join(x[0],y[0],z[0]):null;if(j){R.set(k,[j]);continue}
+      if(y&&z&&y.every(t=>t.void||t.rv)&&z.every(t=>t.void||t.rv))continue;
+      lost.push(k)}
+    return{v:[...R.values()].flat(),lost}}
+  /* record: field by field. soft = fields where the server simply wins, own = fields handled by the caller */
+  function rec(b,l,s,soft,own){b=b||{};const v={...s},lost=[];for(const k of new Set([...Object.keys(b),...Object.keys(l)])){if((own||[]).includes(k)||eq(b[k],l[k])||eq(l[k],s[k]))continue;
+      if(eq(b[k],s[k])){if(l[k]===undefined)delete v[k];else v[k]=l[k]}else if(!(soft||[]).includes(k))lost.push(k)}return{v,lost}}
+  const ledKey=t=>t.inv?'i:'+t.inv:idk(t),cashKey=t=>t.invoice?'i:'+t.invoice:t.rev?'r:'+t.rev:idk(t),ORDF=['invNo','invId','st','doneAt','no'];
+  const chg=(a,b)=>[...new Set([...Object.keys(a||{}),...Object.keys(b||{})])].filter(k=>!eq((a||{})[k],(b||{})[k]));
+  /* stock: what this device added or took from each warehouse */
+  function stkDiff(a,b){a=a||{};b=b||{};const o={};for(const k of new Set([...Object.keys(a),...Object.keys(b)])){const x=a[k],y=b[k];if(eq(x,y))continue;if(!y){o[k]={del:1};continue}if(!x){o[k]={add:y};continue}
+      const wx=getW(x),wy=getW(y),w={},f={};for(const i of new Set([...Object.keys(wx),...Object.keys(wy)])){const d=r4(nv(wy[i])-nv(wx[i]));if(d)w[i]=d}
+      for(const i of chg(x,y))if(i!=='w'&&i!=='q')f[i]=y[i]===undefined?null:y[i];o[k]={w,f}}return o}
+  function stkApply(items,d){const out={...(items||{})};const sum=w=>r4(Object.values(w).reduce((x,y)=>x+nv(y),0));
+    for(const k in d){const c=d[k],r=out[k];if(c.del){if(r&&!nv(r.q))delete out[k];continue}if(c.add&&!r){out[k]=c.add;continue}
+      const dw=c.add?getW(c.add):c.w,e=r?{...r}:{},w=r?{...getW(r)}:{};for(const i in dw)w[i]=r4(nv(w[i])+nv(dw[i]));
+      for(const i in c.f||{}){if(c.f[i]===null)delete e[i];else e[i]=c.f[i]}e.w=w;e.q=sum(w);out[k]=e}return out}
+  /* returns {v, lost}: lost = what could not be applied (a real conflict). null = this kind of file is not merged */
+  function merge(path,b,l,s,bad,steps){const col=path.slice(0,path.lastIndexOf('/')),A=v=>Array.isArray(v)?v:[],B=b||{},isBad=x=>!!x&&bad.has(x);
+    if(path==='meta/stock'){if(!steps)return null;const m=rec(b,l,s,['ops'],['items','ops','counts']);let it=s.items||{};const ops=A(s.ops).slice(),lost=m.lost;
+      for(const x of steps){if(ops.includes(x.op))continue;if(x.tag&&bad.has(x.tag)){lost.push('inv:'+x.tag);continue}it=stkApply(it,x.d);ops.push(x.op)}
+      const c=rec(B.counts,l.counts||{},s.counts||{},Object.keys(l.counts||{})).v;return{v:{...m.v,items:it,ops:ops.slice(-60),...(Object.keys(c).length?{counts:c}:{})},lost}}
+    if(col==='ledgers'){const m=rec(b,l,s,[],['tx']),t=list(A(B.tx),A(l.tx),A(s.tx),ledKey,x=>isBad(x.inv)||isBad(x.rinv));return{v:{...m.v,tx:t.v},lost:[...m.lost,...t.lost]}}
+    if(col==='cash'){const m=rec(b,l,s,['open','rate','date'],['tx','closed']),by=new Map([...A(l.tx),...A(B.tx)].map(x=>[x.id,x])),bd=x=>{const o=x.rev&&by.get(x.rev);return isBad(x.invoice)||isBad(x.retof)||!!o&&(isBad(o.invoice)||isBad(o.retof))};
+      const t=list(A(B.tx),A(l.tx),A(s.tx),cashKey,bd);
+      /* a counted box stays counted only if nothing was added after the count */
+      const closed=eq(t.v,l.tx)?l.closed:eq(t.v,s.tx)&&eq(l.closed,B.closed)?s.closed:null;return{v:{...m.v,tx:t.v,closed:closed===undefined?null:closed},lost:[...m.lost,...t.lost]}}
+    if(col==='customers')return rec(b,l,s,['balance','age','lastPay','dueAt','lastSent']);
+    if(col==='staff'){const m=rec(b,l,s,[],['log']),t=list(A(B.log),A(l.log),A(s.log),idk);return{v:{...m.v,log:t.v},lost:[...m.lost,...t.lost]}}
+    if(path==='meta/orders'){const t=list(A(B.list),A(l.list),A(s.list),idk,null,(x,y,z)=>{const c=chg(x,y),e=chg(x,z);return(c.every(k=>ORDF.includes(k))||e.every(k=>ORDF.includes(k)))&&!c.some(k=>e.includes(k))?rec(x,y,z).v:null});return{v:{...s,list:t.v},lost:t.lost}}
+    if(path==='meta/stocklog'){const k=t=>t.t+'|'+t.code+'|'+t.kind+'|'+t.w,t=list([],A(l.list).filter(x=>!A(B.list).some(y=>k(y)===k(x)&&eq(x,y))),A(s.list),k);return{v:{...s,list:t.v.sort((x,y)=>String(y.t).localeCompare(String(x.t))).slice(0,1000)},lost:[]}}
+    if(path==='meta/products'){const m=rec(b,l,s,[],['items']),i=rec(B.items,l.items||{},s.items||{});return{v:{...m.v,items:i.v},lost:[...m.lost,...i.lost]}}
+    if(col==='invoices'&&b){const c=chg(b,l),e=chg(b,s),all=[...c,...e],R=A(B.rets);let ok=false;
+      if(c.every(k=>k==='printed')||e.every(k=>k==='printed'))ok=!c.some(k=>e.includes(k));
+      else if(all.every(k=>k==='printed'||k==='rets'))ok=true;
+      if(!ok)return null;const m=rec(b,l,s,['printed'],['rets']);if(!all.includes('rets'))return m;const t=list(R,A(l.rets),A(s.rets),idk);if(t.lost.length)return null;
+      /* two devices must not return more than what was sold */
+      const sold={},back={};for(const x of A(s.items))sold[x.code]=nv(sold[x.code])+nv(x.qty);for(const r of t.v)if(!r.void)for(const x of r.items||[])back[x.code]=nv(back[x.code])+nv(x.qty);
+      if(Object.keys(back).some(k=>back[k]>nv(sold[k])+0.0001))return null;return{v:{...m.v,rets:t.v},lost:m.lost}}
+    return null}
+  /* files whose changes can be added on top of a version this device never saw */
+  const open=p=>/^(ledgers|cash|customers|staff)\//.test(p)||/^meta\/(orders|products|stocklog)$/.test(p);
+  return{canon,eq,merge,stkDiff,open}})();
 const SB={url:'https://ecvzyptrpekgsouhgbdb.supabase.co',key:'sb_publishable_UpaManLT8I-L0lcQi53BaQ_Y52DzNpt',table:'acc_docs'};
 const EXT=/(^|\.)github\.io$/.test(location.hostname)||location.hostname==='localhost'||location.protocol==='file:';
 if(!EXT)document.documentElement.classList.add('noext');
 function makeSbDb(stat){stat=stat||(()=>{});
   let tok=null,exp=0,refresh=LS.get('thiqa-rt')||'',tp=null;const subs=new Set(),enc=encodeURIComponent,meta=c=>({fromCache:!!c,hasPendingWrites:false});
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)),netErr=()=>Object.assign(new Error('network'),{code:'unavailable'});
+  /* سرعة بلا نت: بعد ما نتأكد إن النت مقطوع، ما منعيد نفس الانتظار بكل طلب. منشتغل من نسخة الجهاز 15 ثانية وبعدها منجرّب من جديد */
+  let offUntil=0;const off=()=>{offUntil=Date.now()+15000;stat('off')},again=(e,k)=>k<2&&navigator.onLine!==false&&!(e&&e.name==='AbortError');
+  window.addEventListener('online',()=>{offUntil=0});
   /* every request has a time limit, so a weak connection can never freeze the app; it is retried, then treated as offline */
   async function tfetch(url,o,ms){const ac=typeof AbortController!=='undefined'?new AbortController():null,t=ac?setTimeout(()=>ac.abort(),ms):0;try{return await fetch(url,ac?{...o,signal:ac.signal}:o)}finally{if(t)clearTimeout(t)}}
-  async function auth(body,grant){let r;for(let k=0;;k++){try{r=await tfetch(SB.url+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(body)},20000);if(r.status>=500&&k<2){await sleep(1500*(k+1));continue}break}catch(e){if(k<2){await sleep(1500*(k+1));continue}stat('off');throw netErr()}}const j=await r.json().catch(()=>({}));
+  async function auth(body,grant){let r;for(let k=0;;k++){try{r=await tfetch(SB.url+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(body)},20000);if(r.status>=500&&k<2){await sleep(1500*(k+1));continue}break}catch(e){if(again(e,k)){await sleep(1500*(k+1));continue}off();throw netErr()}}const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.access_token)throw Object.assign(new Error(j.error_description||j.msg||'auth'),{code:r.status>=500?'unavailable':'auth'});tok=j.access_token;exp=Date.now()+(j.expires_in||3600)*1000-60000;refresh=j.refresh_token||'';LS.set('thiqa-rt',refresh||null)}
   async function token(){if(tok&&Date.now()<exp)return tok;if(!refresh)throw Object.assign(new Error('login'),{code:'auth'});if(!tp)tp=auth({refresh_token:refresh},'refresh_token').finally(()=>{tp=null});await tp;return tok}
-  async function rq(q,opt){opt=opt||{};const wr=!!opt.method&&!opt.quiet;let r,re401=false;if(wr)stat('w+');
+  async function rq(q,opt){opt=opt||{};const wr=!!opt.method&&!opt.quiet,doc=!opt.table||opt.table===SB.table;let r,re401=false;if(doc&&!opt.force&&Date.now()<offUntil)throw netErr();if(wr)stat('w+');
     try{for(let k=0;;k++){const t=await token();
-      try{r=await tfetch(SB.url+'/rest/v1/'+(opt.table||SB.table)+q,{...opt,headers:{apikey:SB.key,Authorization:'Bearer '+t,'Content-Type':'application/json',...(opt.headers||{})}},wr?30000:20000)}
-      catch(e){if(k<2){await sleep(1200*(k+1));continue}stat('off');throw netErr()}
+      try{r=await tfetch(SB.url+'/rest/v1/'+(opt.table||SB.table)+q,{...opt,headers:{apikey:SB.key,Authorization:'Bearer '+t,'Content-Type':'application/json',...(opt.headers||{})}},opt.ms||(wr?30000:20000))}
+      catch(e){if(doc?again(e,k):k<2){await sleep(1200*(k+1));continue}off();throw netErr()}
       if(r.status===401&&!re401){re401=true;tok=null;exp=0;continue}
       if((r.status>=500||r.status===408||r.status===429)&&k<2){await sleep(1500*(k+1));continue}
       break}}
     finally{if(wr)stat('w-')}
-    if(r.status>=500||r.status===408||r.status===429){stat('off');throw netErr()}
-    stat('ok');
+    if(r.status>=500||r.status===408||r.status===429){off();throw netErr()}
+    offUntil=0;stat('ok');
     if(r.status===401){tok=null;exp=0}
     if(!r.ok){let dt='';try{dt=String((JSON.parse(await r.text())||{}).message||'')}catch(x){}throw Object.assign(new Error('db '+r.status),{code:r.status===401?'auth':r.status===404?'no_table':r.status===423?'daylock':'unavailable',status:r.status,detail:dt})}return r.status===204?null:r.json().catch(()=>null)}
   /* قفل الأيام السابقة: السيرفر رفض الكتابة على يوم مقفل → بيطلب البصمة وكلمة السر وبيعيد الحفظ */
   const lkTry=async fn=>{try{return await fn()}catch(e){if(e.status!==423||!(await dlSrv(e.detail)))throw e;return fn()}};
   const snapDoc=(id,row,c)=>({id,exists:!!row,data:()=>row?row.data:undefined,metadata:meta(c)});
   /* offline outbox: writes made without internet are kept on the device and uploaded when the connection returns */
-  const pend=new Map(),qn=()=>stat('q',pend.size),persist=()=>KV.set('outbox',[...pend.values()]),isNet=e=>!!e&&e.code==='unavailable'&&e.message==='network';
-  const ready=KV.get('outbox').then(a=>{for(const e of a||[])pend.set(e.path,e);qn();if(pend.size)setTimeout(()=>flush(),2500)}).catch(()=>{});
+  const pend=new Map(),qn=()=>stat('q',pend.size),persist=()=>KV.setw('outbox',[...pend.values()]),isNet=e=>!!e&&e.code==='unavailable'&&e.message==='network';
+  const ready=KV.get('outbox').then(async a=>{for(const e of a||[])pend.set(e.path,e);const x=await KV.get('outside');for(const k of(x&&x.bad)||[])bad.add(k);for(const k of(x&&x.recalc)||[])recalc.add(k);qn();if(pend.size||recalc.size)setTimeout(()=>flush(),2500)}).catch(()=>{});
   let qToast=0,flushing=false;
-  function enqueue(path,col,op,data,base){const prev=pend.get(path);pend.delete(path);pend.set(path,{path,col,op,data:data===undefined?null:data,base:prev?prev.base:base,ts:Date.now()});persist();qn();if(Date.now()-qToast>60000){qToast=Date.now();toast('غير متصل: حُفظ التعديل على جهازك وسيُرفع تلقائياً عند عودة الإنترنت.')}}
+  const canon=OM.canon,eqv=OM.eq,who=()=>(LS.get('thiqa-email')||'').toLowerCase();
+  /* bad = فواتير طلع عليها تعارض حقيقي (حركاتها من هالجهاز ما بتنرفع)، recalc = زبائن لازم ينحسب رصيدهم من كشفهم بعد الدمج. محفوظين عالجهاز لحتى يخلصوا */
+  const bad=new Set(),recalc=new Set(),side=()=>KV.setw('outside',{bad:[...bad],recalc:[...recalc]}),stale=new Set();
+  const dSet=(path,v)=>KV.set('d:'+path,{v:v===undefined?null:v,t:Date.now()});
+  /* آخر نسخة معروفة من ملف: من نسخته هو أو من القائمة المحفوظة، الأحدث فيهن */
+  async function cached(path){const col=path.slice(0,path.lastIndexOf('/')),[d,ct]=await Promise.all([KV.get('d:'+path),KV.get('ct:'+col)]);if(d&&!(ct>(d.t||0)))return d;
+    const L=await KV.get('c:'+col),r=L&&L.find(x=>x.path===path);if(r)return{v:r.data};if(d)return d;return col==='cash'?{v:null}:undefined}
+  async function enqueue(path,col,op,data,opt){opt=opt||{};let c,au=0;if(!pend.has(path)){c=await cached(path);/* يوم صندوق جديد: رصيد بدايته بينحسب من جديد وقت الرفع إذا كان محسوب لحالو */if(col==='cash'&&op==='set'&&c&&!c.v)try{au=eqv(await prevClose(path.slice(5)),data.open)?1:0}catch(x){}}
+    const prev=pend.get(path),e={path,col,op,data:data===undefined?null:cl(data),base:prev?prev.base:c?canon(c.v):undefined,ts:Date.now(),u:who()};
+    if(prev?prev.auto:au)e.auto=1;
+    if(path==='meta/stock'&&op==='set'){const from=prev?prev.data:c&&c.v;if(prev?prev.steps:from)e.steps=[...(prev?prev.steps:[]),{op:opt.op||newId(),d:OM.stkDiff(from.items,data.items),...(opt.tag?{tag:opt.tag}:{})}]}
+    pend.delete(path);pend.set(path,e);await persist();qn();if(!opt.quiet&&Date.now()-qToast>60000){qToast=Date.now();toast('غير متصل: حُفظ التعديل على جهازك وسيُرفع تلقائياً عند عودة الإنترنت.')}}
   const ovDoc=(id,o,c)=>snapDoc(id,o.op==='set'?{data:o.data}:null,c);
   const overlay=(col,r)=>{let any=false;for(const e of pend.values())if(e.col===col){any=true;break}if(!any)return r;const rows=r.rows.filter(x=>!pend.has(x.path));for(const e of pend.values())if(e.col===col&&e.op==='set')rows.push({path:e.path,data:e.data});rows.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);return{rows,cached:r.cached}};
   /* سرعة: السيرفر بيرجّع وقت الحفظ، فالبرنامج بيعرف إنو هالتعديل منّو وما بيرجع ينزّل القائمة كلها */
-  const upsert=(path,col,data)=>rq('?on_conflict=path&select=updated_at',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify([{path,col,data}])}).then(a=>{const u=a&&a[0]&&a[0].updated_at;if(u)seenAt.set(path,u);return a});
+  const upsert=(path,col,data,o)=>rq('?on_conflict=path&select=updated_at',{...(o||{}),method:'POST',ms:col==='pimg'||(o&&o.force)?0:15000,headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify([{path,col,data}])}).then(a=>{const u=a&&a[0]&&a[0].updated_at;if(u)seenAt.set(path,u);return a});
   /* آخر نسخة نزلت من كل قائمة (mem) وآخر شي انكتب من هالجهاز لكل ملف (dmem): بعد الحفظ بتتحدّث عالجهاز بلا ما تنزل من جديد */
   const mem=new Map(),dmem=new Map(),cl=v=>v==null?v:JSON.parse(JSON.stringify(v));
   function memPut(path,data){dmem.set(path,cl(data));const col=path.slice(0,path.lastIndexOf('/')),R=mem.get(col);if(!R)return;const i=R.findIndex(r=>r.path===path);
     if(data==null){if(i>=0)R.splice(i,1);return}const row={path,data:cl(data)};if(i>=0){R[i]=row;return}let j=R.findIndex(r=>r.path>path);if(j<0)j=R.length;R.splice(j,0,row)}
-  async function flush(){await ready;if(flushing||!pend.size||!refresh)return;flushing=true;let done=0,conf=0;
-    try{for(const e of [...pend.values()]){
-      if(e.lk&&!dlOpen(e.path.slice(5)))continue;
-      try{
-        if(e.base!==undefined){const a=await rq('?path=eq.'+enc(e.path)+'&select=data'),row=a&&a[0],cur=JSON.stringify(row?row.data:null);
-          if(cur!==e.base&&cur!==JSON.stringify(e.op==='set'?e.data:null)){
-            await upsert('conflicts/c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),'conflicts',{path:e.path,op:e.op,local:e.data,server:row?row.data:null,at:new Date().toISOString()});
-            pend.delete(e.path);persist();qn();KV.set('d:'+e.path,{v:row?row.data:null});poke(e.path);conf++;continue}}
-        if(e.op==='set')await upsert(e.path,e.col,e.data);else await rq('?path=eq.'+enc(e.path),{method:'DELETE',headers:{Prefer:'return=minimal'}});
-        KV.set('d:'+e.path,{v:e.op==='set'?e.data:null});memPut(e.path,e.op==='set'?e.data:null);pend.delete(e.path);persist();qn();poke(e.path,true);done++
-      }catch(x){if(x&&x.status===423){e.lk=1;dlWait(e.path.slice(5));continue}break}}}
-    finally{flushing=false}
-    if(conf)toast('رُفعت التعديلات، لكن '+conf+' منها تعارضت مع تعديل من جهاز آخر فبقيت نسخة الخادم وحُفظت نسختك في سجل التعارضات.');
+  /* رفع تعديل واحد. الكتابة ما بتمشي إلا إذا نسخة السيرفر لسا هي نفسها اللي قريناها، وإلا منقرا من جديد ومندمج */
+  async function sendOne(e){const at='?path=eq.'+enc(e.path),F={force:1};
+    for(let k=0;k<5;k++){
+      if(e.op==='set'&&e.base===undefined&&!OM.open(e.path)&&!e.steps){await upsert(e.path,e.col,e.data,F);return{v:e.data}}
+      const a=await rq(at+'&select=data,updated_at',F),row=a&&a[0],sv=row?row.data:null,cur=canon(sv),same=cur===(e.base===undefined?'null':e.base);let v=e.data,lost=null;
+      const mine=e.col==='macc'&&e.data&&/^inv:/.test(e.data.link||'')&&bad.has(e.data.link.slice(4))||e.col==='invoices'&&bad.has(e.path.slice(9));if(mine)return{v:sv,lost:['inv']};
+      if(cur===canon(e.data))return{v:sv};
+      if(e.op==='delete'){if(!same)return{v:sv,lost:['delete']};await rq(at+(row?'&updated_at=eq.'+enc(row.updated_at):''),{method:'DELETE',headers:{Prefer:'return=minimal'},force:1});return{v:null}}
+      if(row&&(!same||bad.size)){const b=e.base===undefined?null:JSON.parse(e.base);let st=e.steps;if(!st&&e.path==='meta/stock'&&b)st=[{op:'q'+e.ts,d:OM.stkDiff(b.items,e.data.items)}];
+        const m=OM.merge(e.path,b,e.data,sv,bad,st);if(m){v=m.v;lost=m.lost.length?m.lost:null}else if(!same)return{v:sv,lost:['all']}}
+      else if(!row&&!same&&e.base!==undefined)return{v:null,lost:['deleted']};
+      else if(!row&&e.col==='cash'&&e.auto)v={...v,open:await prevClose(e.path.slice(5))};
+      if(row&&canon(v)===cur)return{v:sv,lost};
+      let r;if(row)r=await rq(at+'&updated_at=eq.'+enc(row.updated_at)+'&select=updated_at',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data:v}),force:1});
+      else try{r=await rq('?select=updated_at',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify([{path:e.path,col:e.col,data:v}]),force:1})}catch(x){if(x.status!==409)throw x;continue}
+      if(r&&r[0]){seenAt.set(e.path,r[0].updated_at);return{v,lost}}}
+    throw netErr()}
+  /* رصيد بطاقة الزبون بينحسب من كشفه الكامل بعد الدمج */
+  async function rebal(){for(const id of [...recalc]){if(pend.has('ledgers/'+id)||pend.has('customers/'+id))continue;const cp='customers/'+id;let ok=false;
+      for(let k=0;k<5&&!ok;k++){const [a,b]=await Promise.all([rq('?path=eq.'+enc('ledgers/'+id)+'&select=data',{force:1}),rq('?path=eq.'+enc(cp)+'&select=data,updated_at',{force:1})]),c=b&&b[0];if(!c||!a||!a[0]){ok=true;break}
+        const v={...c.data,...custCache(a[0].data.tx)};if(eqv(v,c.data)){ok=true;break}
+        const r=await rq('?path=eq.'+enc(cp)+'&updated_at=eq.'+enc(c.updated_at)+'&select=updated_at',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data:v}),force:1});if(r&&r[0]){seenAt.set(cp,r[0].updated_at);dSet(cp,v);memPut(cp,v);poke(cp,true);ok=true}}
+      if(ok){recalc.delete(id);await side()}}}
+  let more=false;
+  async function flush(){await ready;if(flushing){more=true;return}if(!(pend.size||recalc.size)||!refresh)return;flushing=true;let done=0,conf=[];
+    try{/* الفواتير أول شي: إذا وحدة منهن عليها تعارض، حركاتها بالكشف والصندوق والمخزون ما بتنرفع */
+      for(const e of [...pend.values()].sort((a,b)=>(b.col==='invoices')-(a.col==='invoices'))){
+      if(pend.get(e.path)!==e||(e.u&&who()&&e.u!==who()))continue;if(e.lk&&!dlOpen(e.path.slice(5)))continue;
+      try{const r=await sendOne(e);
+        if(r.lost){conf.push(e);if(e.col==='invoices')bad.add(e.path.slice(9));
+          const rec={path:e.path,op:e.op,local:e.data,server:r.v,lost:r.lost,at:new Date().toISOString()};
+          try{await upsert('conflicts/c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),'conflicts',rec,{force:1})}catch(x){if(isNet(x))throw x;/* البيّاع ما إلو صلاحية عالسجل: النسخة بتضل عالجهاز */const L=await KV.get('conf-local')||[];await KV.setw('conf-local',[...L,rec].slice(-50))}}
+        if(e.col==='ledgers'||e.col==='customers')recalc.add(e.path.slice(e.col.length+1));if(r.lost||recalc.size)await side();
+        dSet(e.path,r.v);memPut(e.path,r.v);stale.delete(e.path);
+        /* انكتب شي جديد عنفس الملف وهو عم يترفع: بيضل ناطر، وبينبني عاللي انرفع */
+        const n=pend.get(e.path);if(n===e)pend.delete(e.path);else if(n)n.base=canon(e.data);
+        await persist();qn();poke(e.path,!pend.has(e.path));if(!r.lost)done++
+      }catch(x){if(x&&x.status===423){e.lk=1;dlWait(e.path.slice(5));continue}if(isNet(x)||x.code==='auth')break;console.warn('outbox',e.path,x)}}
+      try{await rebal()}catch(x){}
+      if(!pend.size&&bad.size){bad.clear();await side()}}
+    finally{flushing=false;if(more){more=false;if(Date.now()>=offUntil)setTimeout(()=>flush(),200)}}
+    if(conf.length){const iv=conf.filter(e=>e.col==='invoices').map(e=>(e.data&&e.data.no)||'').filter(Boolean);audit('conflict',iv.length?'فاتورة تعدّلت من جهازين: '+iv.join('، '):'تعديل من جهازين على نفس الشي',{n:conf.map(e=>e.path).join(' · ').slice(0,300)});
+      toast(iv.length?'⚠️ فاتورة '+iv.join('، ')+' تعدّلت من جهازين. بقي تعديل الجهاز التاني، وتعديلك ما انحسب. راجعها.':'⚠️ رُفعت التعديلات، بس '+conf.length+' منها تعدّلت كمان من جهاز تاني فبقيت نسخة الجهاز التاني. راجعها.')}
     else if(done)toast('رُفعت '+done+' تعديلات كانت محفوظة على جهازك.')}
   setInterval(()=>{flush()},15000);window.addEventListener('online',()=>setTimeout(()=>flush(),1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()});
   /* light change check: ask the server only which records changed since the last look (a few bytes),
@@ -569,13 +673,21 @@ function makeSbDb(stat){stat=stat||(()=>{});
   setInterval(runAll,12000);document.addEventListener('visibilitychange',()=>runAll());window.addEventListener('focus',()=>runAll());window.addEventListener('online',()=>setTimeout(()=>runAll(true),2500));
   function watcher(key,fetcher,sig,next,err){let busy=false,again=false,last;const o={...key,run:async loc=>{if(busy){again=true;return}busy=true;try{do{const l=loc&&!again;again=false;loc=false;const v=await fetcher(l),j=sig(v);if(j!==last){last=j;next(v)}}while(again)}catch(e){if(e.code==='auth'&&err)err(e)}busy=false}};return sub(o)}
   async function fetchAll(col,loc){await ready;if(loc&&mem.has(col))return overlay(col,{rows:mem.get(col).slice(),cached:false});return fetchAll0(col).then(r=>overlay(col,r))}
-  async function fetchAll0(col){try{const out=[];for(let off=0;;off+=1000){const a=await rq('?col=eq.'+enc(col)+'&select=path,data&order=path&limit=1000&offset='+off)||[];out.push(...a);if(a.length<1000)break}KV.set('c:'+col,out);mem.set(col,out.slice());return{rows:out,cached:false}}
+  async function fetchAll0(col){try{const t0=Date.now(),out=[];for(let off=0;;off+=1000){const a=await rq('?col=eq.'+enc(col)+'&select=path,data&order=path&limit=1000&offset='+off)||[];out.push(...a);if(a.length<1000)break}KV.set('c:'+col,out);KV.set('ct:'+col,t0);mem.set(col,out.slice());return{rows:out,cached:false}}
     catch(e){if(e.code==='unavailable'){const c=await KV.get('c:'+col);if(c)return{rows:c,cached:true}}throw e}}
   function docRef(path){const cut=path.lastIndexOf('/'),id=path.slice(cut+1),col=path.slice(0,cut);
-    const get=async loc=>{await ready;const o=pend.get(path);if(loc===true&&!o&&dmem.has(path)){const v=dmem.get(path);return snapDoc(id,v==null?null:{data:cl(v)})}try{const a=await rq('?path=eq.'+enc(path)+'&select=data'),row=a&&a[0];KV.set('d:'+path,{v:row?row.data:null});return o?ovDoc(id,o):snapDoc(id,row)}catch(e){if(e.code==='unavailable'){if(o)return ovDoc(id,o,true);const c=await KV.get('d:'+path);if(c)return snapDoc(id,c.v?{data:c.v}:null,true)}throw e}};
-    const set=async data=>{await ready;let ok=false;try{await lkTry(()=>upsert(path,col,data));ok=true;KV.set('d:'+path,{v:data});memPut(path,data);if(pend.delete(path)){persist();qn()}}catch(e){if(!isNet(e))throw e;const c=await KV.get('d:'+path);enqueue(path,col,'set',data,pend.has(path)?undefined:(c?JSON.stringify(c.v):undefined))}poke(path,ok)};
+    const get=async loc=>{await ready;const o=pend.get(path);if(loc===true&&!o&&dmem.has(path)){const v=dmem.get(path);return snapDoc(id,v==null?null:{data:cl(v)})}
+      try{const a=await rq('?path=eq.'+enc(path)+'&select=data',{ms:path.startsWith('pimg/')?0:8000}),row=a&&a[0];dSet(path,row?row.data:null);stale.delete(path);const n=pend.get(path);return n?ovDoc(id,n):snapDoc(id,row)}
+      catch(e){if(e.code==='unavailable'){const n=pend.get(path);if(n)return ovDoc(id,n,true);const c=await cached(path);if(c){stale.add(path);return snapDoc(id,c.v?{data:cl(c.v)}:null,true)}}throw e}};
+    /* write: online = straight to the server. If this file still has a waiting change, or was read from the saved copy, it goes through the outbox, which merges instead of overwriting */
+    const write=async(op,data,opt)=>{await ready;opt=opt||{};
+      if(path==='meta/stock'&&op==='set'){opt.op=newId();const c=pend.get(path)||{data:((await KV.get('d:'+path))||{}).v};data={...data,ops:[...(((c&&c.data)||{}).ops||[]),opt.op].slice(-60)}}
+      if(pend.has(path)||stale.has(path)){await enqueue(path,col,op,data,{...opt,quiet:Date.now()>=offUntil});poke(path,false);if(Date.now()>=offUntil)flush();return}
+      let ok=false;try{await lkTry(()=>op==='set'?upsert(path,col,data):rq('?path=eq.'+enc(path),{method:'DELETE',headers:{Prefer:'return=minimal'}}));ok=true;const v=op==='set'?data:null;dSet(path,v);memPut(path,v)}
+      catch(e){if(!isNet(e))throw e;await enqueue(path,col,op,data,opt)}poke(path,ok)};
+    const set=(data,opt)=>write('set',data,opt);
     return{id,path,get,set,update:async patch=>{const x=await get();if(!x.exists)throw Object.assign(new Error('missing'),{code:'invalid_argument'});await set({...x.data(),...patch})},
-      delete:async()=>{await ready;let ok=false;try{await lkTry(()=>rq('?path=eq.'+enc(path),{method:'DELETE',headers:{Prefer:'return=minimal'}}));ok=true;KV.set('d:'+path,{v:null});memPut(path,null);if(pend.delete(path)){persist();qn()}}catch(e){if(!isNet(e))throw e;const c=await KV.get('d:'+path);enqueue(path,col,'delete',null,pend.has(path)?undefined:(c?JSON.stringify(c.v):undefined))}poke(path,ok)},
+      delete:()=>write('delete',null),
       onSnapshot:(next,err)=>watcher({path},get,v=>JSON.stringify(v.data()??null),next,err),collection:c=>colRef(path+'/'+c)}}
   function colRef(col,q){q=q||{w:[],o:null,l:0};
     const apply=({rows,cached})=>{let L=rows.map(r=>({id:r.path.slice(r.path.lastIndexOf('/')+1),data:r.data}));
@@ -589,7 +701,7 @@ function makeSbDb(stat){stat=stat||(()=>{});
   const backups={list:()=>rq('?select=id,created_at,n,bytes&order=id.desc&limit=12',{table:'acc_backups'}).then(a=>a||[]),get:id=>rq('?id=eq.'+enc(id)+'&select=data',{table:'acc_backups'}).then(a=>a&&a[0]&&a[0].data)};
   const storage={async put(bucket,path,blob,type){const t=await token();const r=await tfetch(SB.url+'/storage/v1/object/'+bucket+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t,'Content-Type':type||blob.type||'image/jpeg','x-upsert':'true','cache-control':'max-age=31536000'},body:blob},60000);if(!r.ok)throw Object.assign(new Error('upload '+r.status),{code:'unavailable'});return true},
     async get(bucket,path){const t=await token();const r=await tfetch(SB.url+'/storage/v1/object/authenticated/'+bucket+'/'+path.split('/').map(encodeURIComponent).join('/'),{headers:{apikey:SB.key,Authorization:'Bearer '+t}},60000);if(!r.ok)throw new Error('get '+r.status);return r.blob()}};
-  return{storage,flush,pending:()=>pend.size,backups,table:(t,q,o)=>rq(q,{...(o||{}),table:t}),doc:docRef,collection:c=>colRef(c),login:(email,password)=>auth({email,password},'password'),logout(){tok=null;refresh='';LS.set('thiqa-rt',null);KV.clear()},async logoutAll(){const t=await token();const r=await tfetch(SB.url+'/auth/v1/logout?scope=global',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t}},20000);if(!r.ok&&r.status!==204)throw Object.assign(new Error('logout'),{code:'unavailable'});tok=null;refresh='';LS.set('thiqa-rt',null);KV.clear()},async fn(name,body){const t=await token();let r;try{r=await tfetch(SB.url+'/functions/v1/'+name,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body)},120000)}catch(e){throw netErr()}const j=await r.json().catch(()=>({}));return{...j,status:r.status}},signedIn:()=>!!refresh,resync:()=>{lastFull=0;return Promise.all([...subs].map(x=>x.run()))},bulk(v){paused=!!v;if(!paused)for(const x of subs)x.run()}}}
+  return{storage,flush,pending:()=>pend.size,waiting:p=>pend.has(p),backups,table:(t,q,o)=>rq(q,{...(o||{}),table:t}),doc:docRef,collection:c=>colRef(c),login:(email,password)=>auth({email,password},'password'),logout(keep){tok=null;refresh='';LS.set('thiqa-rt',null);KV.clear(keep&&pend.size?{outbox:[...pend.values()],outside:{bad:[...bad],recalc:[...recalc]}}:null)},async logoutAll(){const t=await token();const r=await tfetch(SB.url+'/auth/v1/logout?scope=global',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t}},20000);if(!r.ok&&r.status!==204)throw Object.assign(new Error('logout'),{code:'unavailable'});tok=null;refresh='';LS.set('thiqa-rt',null);KV.clear()},async fn(name,body){const t=await token();let r;try{r=await tfetch(SB.url+'/functions/v1/'+name,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body)},120000)}catch(e){throw netErr()}const j=await r.json().catch(()=>({}));return{...j,status:r.status}},signedIn:()=>!!refresh,resync:()=>{lastFull=0;return Promise.all([...subs].map(x=>x.run()))},bulk(v){paused=!!v;if(!paused)for(const x of subs)x.run()}}}
 const browserDl={save({filename,data}){const b=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);return Promise.resolve({status:'saved'})}};
 /* a username without @ (e.g. ASB70) becomes asb70@thiqa.local behind the scenes; real e-mails stay as they are */
 const uName=v=>{v=String(v||'').trim();return v&&!v.includes('@')?v.toLowerCase().replace(/[^a-z0-9._-]/g,'')+'@thiqa.local':v};
@@ -1162,7 +1274,7 @@ const numOf=v=>{v=String(v==null?'':v).trim();return /^\d+$/.test(v)?+v:0};
 function localMax(){let m=S.gmax||0;for(const v of S.rep.inv||[])m=Math.max(m,numOf(v.no));for(const o of S.orders||[])m=Math.max(m,numOf(o.no),numOf(o.invNo));for(const t of S.ledger||[])if(t.k==='inv'&&t.inv)m=Math.max(m,numOf(t.ref));return m}
 async function allInvs(){
   /* سرعة: بيسأل السيرفر عن أرقام الفواتير بس (بدل ما ينزّل كل الفواتير كاملة). بلا نت أو بتعديلات لسا ما انرفعت: الطريقة القديمة */
-  if(EXT&&S.db&&S.db.table&&!(S.db.pending&&S.db.pending())){try{const out=[];for(let off=0;;off+=1000){const a=await S.db.table('acc_docs','?col=eq.invoices&select=path,no:data->>no&order=path&limit=1000&offset='+off)||[];for(const r of a)out.push({id:r.path.slice(r.path.lastIndexOf('/')+1),no:String(r.no==null?'':r.no).trim()});if(a.length<1000)break}return out}catch(e){}}
+  if(EXT&&S.db&&S.db.table&&!(S.db.pending&&S.db.pending())){try{const out=[];for(let off=0;;off+=1000){const a=await S.db.table('acc_docs','?col=eq.invoices&select=path,no:data->>no&order=path&limit=1000&offset='+off,{ms:8000})||[];for(const r of a)out.push({id:r.path.slice(r.path.lastIndexOf('/')+1),no:String(r.no==null?'':r.no).trim()});if(a.length<1000)break}return out}catch(e){}}
   const sn=await S.db.collection('invoices').get();return sn.docs.map(d=>({id:d.id,no:String((d.data()||{}).no||'').trim()}))}
 async function gMax(){let m=0;try{for(const v of await allInvs())m=Math.max(m,numOf(v.no));S.gmax=Math.max(S.gmax||0,m)}catch(e){}const r=await ordFresh();if(r)for(const o of r)m=Math.max(m,numOf(o.no),numOf(o.invNo));return Math.max(m,localMax())}
 function nextNo(){return String(localMax()+1)}
@@ -1451,7 +1563,7 @@ async function saveInvoice(){
      const bx=document.querySelector('#iform');if(bx&&!$('#simwarn')){const w=document.createElement('div');w.id='simwarn';w.className='note';w.innerHTML='⚠️ في فاتورة رقم <b class="num">'+esc(sim.ref||'—')+'</b> بنفس المبلغ <b class="num">'+money(total)+'</b> ونفس التاريخ لهالزبون. إذا هي فاتورة جديدة فعلاً اكبس «تأكيد الحفظ».';const sb2=bx.querySelector('button[type=submit]');(sb2&&sb2.parentElement?sb2.parentElement:bx).before(w)}return}}
   const nmShown=(c.walkin&&(d.wname||'').trim())||c.name;
   await ref.set({no,cid:c.id,cname:nmShown,phone:(d.phone||c.phone||'').trim(),date:d.date||today(),dest:(d.dest||'').trim(),shipper:d.dest===MYCITY?'':(d.shipper||'').trim(),shipFee:d.dest===MYCITY?'':(d.shipFee||'').trim(),pay:d.pay,seller:d.seller||'',sypRate:d.sypOn?nv(d.sypRate):LM()&&!PTM()?nlr(curRate()):0,cashCur:d.pay==='نقدي'?(d.cashCur||'usd'):'usd',cashRate:nv(d.cashRate)||0,cashUsd:nv(d.cashUsd)||0,cashSyp:nv(d.cashSyp)||0,note:(d.note||'').trim(),items,total,sub:invSub({items}),disc:discPct(d),discAmt:invDisc({items,disc:d.disc}),sm:nv(d.sm)>0&&smOn(d)?r2(nv(d.sm)):0,...(nv(d.sm)>0&&smOn(d)&&smFr(d)?{smL:'فرايط'}:{}),cartons:r2(invCart({items})),stk:!noStk,...(d.lnk?{lnk:d.lnk}:{}),wh:d.wh||'main',...(pf=>({profit:pf.profit,costTotal:pf.cost,noCost:pf.noCost}))(draftProfit({items,disc:d.disc})),createdAt:d.createdAt||new Date().toISOString()});
-  const wasOff=!S.curInv&&EXT&&(S.net.on===false||navigator.onLine===false);if(wasOff)offInvAdd(id,c.id);
+  const wasOff=!(S.curInv&&S.curInv.id===id)&&EXT&&(S.net.on===false||navigator.onLine===false||!!(S.db.waiting&&S.db.waiting('invoices/'+id)));if(wasOff)offInvAdd(id,c.id);
   d.id=id;
   const lines=[{id:newId(),k:'inv',a:total,d:d.date||today(),ref:no,n:(c.walkin&&(d.wname||'').trim()?(d.wname||'').trim()+' · ':'')+items.length+' مادة',inv:id,...(c.walkin&&d.pay==='نثريات'?{nt:1,nm:(d.wname||'').trim()}:{})}],oldCash=S.ledger.filter(t=>t.inv===id&&t.cash);
   if(PAID.includes(d.pay))lines.push({id:newId(),k:'pay',a:total,d:d.date||today(),ref:no,n:d.pay,inv:id,...(d.pay==='نقدي'&&!d.lnk?{cash:d.date||today()}:{}),...(d.pay==='شام كاش'?{via:'sham'}:{})});
@@ -1469,7 +1581,7 @@ async function saveInvoice(){
   {normOld(d);const nm=noStk?{}:whMap(items,d.wh||'main'),om=d.old||{},st={...S.stock};let chg=false;const tr=k=>S.products[k]||st[k];
    for(const w in om)for(const k in om[w]||{})if(om[w][k]&&tr(k)){addW(st,k,w,om[w][k]);chg=true}
    for(const w in nm)for(const k in nm[w])if(nm[w][k]&&tr(k)){addW(st,k,w,-nm[w][k]);chg=true}
-   if(chg)jobs.push(saveStock(st).then(()=>{d.old=nm;d.oldWh=d.wh||'main'}));else{d.old=nm;d.oldWh=d.wh||'main'}}
+   if(chg)jobs.push(saveStock(st,null,id).then(()=>{d.old=nm;d.oldWh=d.wh||'main'}));else{d.old=nm;d.oldWh=d.wh||'main'}}
   let ch=false;const P={...S.products};for(const it of items)if(it.code&&!it.set){const p={name:it.name,pack:it.pack,unit:it.unit,price:it.price};if(!P[it.code]){P[it.code]=p;ch=true}}
   if(ch)jobs.push(saveProducts(P).catch(()=>{S.products=P}));
   const wasSham=S.curInv&&S.curInv.id===id&&S.curInv.pay==='شام كاش';
@@ -1682,7 +1794,7 @@ function mergeStock(prev,next,remote){prev=prev||{};const out={...(remote||{})};
     const e={...r,...b,w:wr};e.q=r4(Object.values(wr).reduce((x,y)=>x+nv(y),0));if(a&&nv(a.cost)===nv(b.cost))e.cost=nv(r.cost);out[k]=e}
   return out}
 async function saveProducts(P){const f=await freshDoc('meta/products');if(f.ok&&f.v)P=mergeMap(S.products,P,f.v.items||{});P=ptApply(P);await S.db.doc('meta/products').set({items:P});S.products=P;return P}
-async function saveStock(items,meta){const m={...S.stockMeta,...(meta||{})};const f=await freshDoc('meta/stock');if(f.ok&&f.v)items=mergeStock(S.stock,items,f.v.items||{});await S.db.doc('meta/stock').set({items,wh:S.wh,...m});S.stock=items;S.stockMeta=m}
+async function saveStock(items,meta,tag){const m={...S.stockMeta,...(meta||{})};const f=await freshDoc('meta/stock');if(f.ok&&f.v)items=mergeStock(S.stock,items,f.v.items||{});await S.db.doc('meta/stock').set({items,wh:S.wh,...m},tag?{tag}:undefined);S.stock=items;S.stockMeta=m}
 async function addLog(entries){const by=(S.F&&S.F.rname)||'المدير';entries=entries.map(e=>e.by?e:{...e,by});S.slog=[...entries,...S.slog].slice(0,1000);try{await S.db.doc('meta/stocklog').set({list:S.slog})}catch(e){}}
 function loadInvStats(){if(S.invStats||!S.db)return;S.db.collection('invoices').limit(1000).get().then(s=>{const m=today().slice(0,7);let profit=0,n=0;for(const d of s.docs){const v=d.data();if(v.void)continue;for(const r of v.rets||[])if(!r.void&&(r.date||'').startsWith(m)&&v.profit!=null)profit-=nv(r.profit);if((v.date||'').startsWith(m)&&v.profit!=null){profit+=v.profit;n++}}S.invStats={profit:r2(profit),n};if(S.view==='stock')renderCover()}).catch(()=>{})}
 const rndTol=()=>{const v=S.settings&&S.settings.rnd;return v===undefined||v===null?1.5:nv(v)};
@@ -4376,7 +4488,7 @@ document.addEventListener('click',e=>{
   if(a==='wa-direct'){const c=cust(S.cid),num=c&&waNum(c.phone);if(!num||!S.stmtCv)return;const send=(b64,ext,mime)=>window.Android.sendToCompany(num,S.outName,fileName(S.outName+(S.outNP?' NoPrices':'')+' '+today(),ext),mime,b64);
     try{if(b.dataset.kind==='png')send(S.stmtCv.toDataURL('image/png').split(',')[1],'png','image/png');else{const r=new FileReader();r.onload=()=>send(String(r.result).split(',')[1],'pdf','application/pdf');r.readAsDataURL(stmtPDF(S.stmtCv))}}catch(er){toast('تعذّر الإرسال المباشر')}return}
   if(a==='app-update'){const ok=LS.get('thiqa-upd-ok');location.replace(location.pathname+(ok&&ok!==BUILD?'':'?v='+Date.now()));return}
-  if(a==='logout'){b.disabled=true;nfOff().finally(()=>{S.db.logout();LS.set('thiqa-email',null);location.reload()});return}
+  if(a==='logout'){const np=S.db.pending?S.db.pending():0;if(np&&S.armed!=='lout'){S.armed='lout';b.textContent='⚠️ في '+np+' تعديلات لسا ما انرفعت ورح تضيع. اكبس مرة تانية إذا متأكد';return}S.armed=null;b.disabled=true;nfOff().finally(()=>{S.db.logout();LS.set('thiqa-email',null);location.reload()});return}
   if(a==='logout-all'){if(S.armed!=='lall'){S.armed='lall';b.textContent='⚠️ أكيد؟ اكبس مرة تانية: رح يطلع كل جهاز (وهاد كمان)';return}S.armed=null;b.disabled=true;
     S.db.logoutAll().then(()=>{LS.set('thiqa-email',null);try{indexedDB.databases&&indexedDB.databases().then(L=>L.forEach(d=>d.name&&indexedDB.deleteDatabase(d.name)))}catch(e){}toast('✔ طلعت كل الأجهزة من الحساب');setTimeout(()=>location.reload(),1500)}).catch(()=>{b.disabled=false;toast('ما زبط، لازم يكون في إنترنت. جرّب مرة تانية')});return}
   if(a==='backup'){if(S.dl)guard(doBackup);return}
@@ -4401,7 +4513,7 @@ document.addEventListener('click',e=>{
   if(a==='bio-unlock'){tryBio();return}
   if(a==='lock-chk'){noLockRetry();return}
   if(a==='sec-bio'){b.disabled=true;bioEnroll().then(ok=>{b.disabled=false;if(ok){BIO.on=true;LS.set('thiqa-bio','1');S.bioOk=true;LK.pin='';secDone('on')}else $('#lockerr').textContent='ما تفعّلت البصمة. تأكد إنو في بصمة بالجوال، أو اعمل رمز سرّي تحت.'});return}
-  if(a==='sp-forgot'){LS.set(spKey(),null);try{S.db.logout()}catch(e){}LS.set('thiqa-email',null);location.reload();return}
+  if(a==='sp-forgot'){LS.set(spKey(),null);try{S.db.logout(true)}catch(e){}LS.set('thiqa-email',null);location.reload();return}
   if(a==='bio-on'){b.disabled=true;bioEnroll().then(ok=>{if(ok){BIO.on=true;LS.set('thiqa-bio','1');toast('فُعّل الدخول بالبصمة على هذا الجهاز')}else toast('لم تُفعَّل البصمة. تأكد أن في الجهاز بصمة مسجّلة وحاول ثانية.');renderSettings()});return}
   if(a==='bio-off'){BIO.on=false;LS.set('thiqa-bio',null);LS.set('thiqa-bio-id',null);renderSettings();toast('أُوقف الدخول بالبصمة');return}
   if(a==='q-cash'){quickCash(b.dataset.dir,b.dataset.cur);return}
@@ -4463,7 +4575,7 @@ document.addEventListener('click',e=>{
   else if(a==='ws-auto'){const d=S.draft,i=+b.dataset.i;if(d&&d.items[i]){delete d.items[i].wsm;autoWs(d,i,true)}S.wsEdit=null;renderInv()}
   else if(a==='del-item'){S.wsEdit=null;if(S.draft){S.draft.items.splice(+b.dataset.i,1);if(!S.draft.items.length)S.draft.items.push(blankItem());renderInv()}}
   else if(a==='del-inv'){if(!S.curInv)return;if(S.armed!=='inv'){S.armed='inv';b.textContent='اضغط ثانية لتأكيد الحذف';return}
-    guard(async()=>{const id=S.curInv.id,oc=S.ledger.filter(t=>t.inv===id&&t.cash);if(!await dlNeed(...oc.map(o=>o.cash),S.curInv.lnk?S.curInv.lnk.day:''))return;await S.db.doc('invoices/'+id).delete();await saveLedger(S.ledger.filter(t=>t.inv!==id));try{const ow=(S.orders||[]).find(x=>x.invId===id);if(ow){await ordPatch(ow.id,{st:'w',invNo:null,invId:null,doneAt:null});setTimeout(()=>toast('رجعت مسودة الطلب لـ«بالانتظار» لأن فاتورتها انحذفت'),2600)}}catch(e){}for(const o of oc)await cashRemove(o.cash,e=>e.ltx===o.id);if(S.curInv.lnk)await ncUnlink(S.curInv.lnk);if(S.curInv.stk){const st={...S.stock},M=whMap(S.curInv.items,S.curInv.wh||'main');let n=0;for(const w in M)for(const k in M[w])if(S.products[k]||st[k]){addW(st,k,w,M[w][k]);n++}if(n)await saveStock(st)}S.invStats=null;S.curInv=null;closeSheet();toast('حُذفت الفاتورة: أُزيلت من الذمة ورجعت البضاعة للمخزون')})}
+    guard(async()=>{const id=S.curInv.id,oc=S.ledger.filter(t=>t.inv===id&&t.cash);if(!await dlNeed(...oc.map(o=>o.cash),S.curInv.lnk?S.curInv.lnk.day:''))return;await S.db.doc('invoices/'+id).delete();await saveLedger(S.ledger.filter(t=>t.inv!==id));try{const ow=(S.orders||[]).find(x=>x.invId===id);if(ow){await ordPatch(ow.id,{st:'w',invNo:null,invId:null,doneAt:null});setTimeout(()=>toast('رجعت مسودة الطلب لـ«بالانتظار» لأن فاتورتها انحذفت'),2600)}}catch(e){}for(const o of oc)await cashRemove(o.cash,e=>e.ltx===o.id);if(S.curInv.lnk)await ncUnlink(S.curInv.lnk);if(S.curInv.stk){const st={...S.stock},M=whMap(S.curInv.items,S.curInv.wh||'main');let n=0;for(const w in M)for(const k in M[w])if(S.products[k]||st[k]){addW(st,k,w,M[w][k]);n++}if(n)await saveStock(st,null,id)}S.invStats=null;S.curInv=null;closeSheet();toast('حُذفت الفاتورة: أُزيلت من الذمة ورجعت البضاعة للمخزون')})}
   else if(a==='new-tx'){if(S.ledger)txSheet(null,b.dataset.k)}
   else if(a==='edit-tx'){const t=(S.ledger||[]).find(x=>x.id===b.dataset.tx);if(t)txSheet(t)}
   else if(a==='del-tx')guard(async()=>{const o=S.ledger.find(x=>x.id===b.dataset.tx);if(o&&o.cash&&!await dlNeed(o.cash))return;await saveLedger(S.ledger.filter(x=>x.id!==b.dataset.tx));if(o&&o.cash)await cashRemove(o.cash,e=>e.ltx===o.id);closeSheet();toast(o&&o.cash?'حُذفت الدفعة وأُزيلت من الصندوق':'حُذفت الحركة')});
@@ -4912,7 +5024,7 @@ async function invVoid(why){const inv=S.curInv,c=cust(S.cid);if(!inv||!c)return;
   const nl=list.map(t=>t.inv===id&&!t.void?{...t,void:vd}:t);await S.db.doc('ledgers/'+c.id).set({tx:nl});await S.db.doc('customers/'+c.id).update(custCache(nl));S.ledger=nl;Object.assign(c,custCache(nl));
   for(const t of mine){if(t.cash)await cashVoidLinked(t.cash,x=>x.ltx===t.id,why);await maccVoidLink('led:'+t.id,why)}
   if(d.lnk)await ncUnlink(d.lnk);
-  if(d.stk){const st={...S.stock},M=whMap(d.items,d.wh||'main');let n=0;for(const w in M)for(const k in M[w])if(S.products[k]||st[k]){addW(st,k,w,M[w][k]);n++}if(n)await saveStock(st)}
+  if(d.stk){const st={...S.stock},M=whMap(d.items,d.wh||'main');let n=0;for(const w in M)for(const k in M[w])if(S.products[k]||st[k]){addW(st,k,w,M[w][k]);n++}if(n)await saveStock(st,null,id)}
   try{const ow=(S.orders||[]).find(x=>x.invId===id);if(ow)await ordPatch(ow.id,{st:'w',invNo:null,invId:null,doneAt:null})}catch(e){}
   S.invStats=null;if(S.rep.inv){const r=S.rep.inv.find(v=>v.id===id);if(r)r.void=vd}
   audit('inv-void','إلغاء فاتورة',{no:d.no,c:c.name,total:d.total,why});S.curInv=null;closeSheet();toast('أُلغيت الفاتورة رقم '+d.no+': رجعت البضاعة للمخزون وانشال أثرها من الحساب. رقمها بيضل محجوز.')}
@@ -5063,7 +5175,7 @@ async function saveRet(){const f=S.F.rf,inv0=S.curInv,c=cust(S.cid);if(!f||!inv0
   if(f.refund==='cash')lines.push({id:newId(),k:'inv',a:tot,d,ref:String(inv.no),n:'ردّ نقدي لمرتجع فاتورة '+inv.no,rinv:inv.id,rid,cash:d});
   const fr=await freshDoc('ledgers/'+c.id),L=fr.ok&&fr.v?(fr.v.tx||[]):(S.ledger||[]),nl=[...L,...lines];await S.db.doc('ledgers/'+c.id).set({tx:nl});await S.db.doc('customers/'+c.id).update(custCache(nl));S.ledger=nl;Object.assign(c,custCache(nl));
   if(f.refund==='cash'){const a=f.cur==='syp'?Math.round(tot*rate):tot;await cashAdd(d,{id:newId(),t:new Date().toISOString(),dir:'out',cur:f.cur,a,n:'ردّ مرتجع فاتورة '+inv.no+' · '+c.name+(f.cur==='syp'?' (على سعر '+rate.toLocaleString('en-US')+')':''),cid:c.id,cname:c.name,ltx:lines[1].id,usd:tot,retof:inv.id})}
-  if(rStk){const st={...S.stock},XI=expItems(items);for(const i of XI)if(i.code&&(S.products[i.code]||st[i.code]))addW(st,i.code,i.w||wh,i.qty);await saveStock(st);
+  if(rStk){const st={...S.stock},XI=expItems(items);for(const i of XI)if(i.code&&(S.products[i.code]||st[i.code]))addW(st,i.code,i.w||wh,i.qty);await saveStock(st,null,inv.id);
   await addLog(XI.filter(i=>i.code).map(i=>({t:new Date().toISOString(),code:i.code,kind:'ret',d:i.qty,q:nv((S.stock[i.code]||{}).q),w:i.w||wh})))}
   S.invStats=null;if(S.rep.inv){const r=S.rep.inv.find(v=>v.id===inv.id);if(r)r.rets=[...(r.rets||[]),ret]}
   audit('ret-add','مرتجع بضاعة',{no:inv.no,c:c.name,total:tot,refund:f.refund==='cash'?'نقدي':'من الحساب'});S.F.rf=null;toast('انحفظ المرتجع: رجعت البضاعة للمستودع'+(f.refund==='cash'?' وطلع المبلغ من الصندوق':' وانخصمت قيمته من الحساب'));invView(inv.id)}
@@ -5072,7 +5184,7 @@ async function retVoid(rid,why){const inv0=S.curInv,c=cust(S.cid);if(!inv0||!c)r
   const fr=await freshDoc('ledgers/'+c.id),L=fr.ok&&fr.v?(fr.v.tx||[]):(S.ledger||[]),mine=L.filter(t=>t.rid===rid&&!t.void),nl=L.map(t=>t.rid===rid&&!t.void?{...t,void:vd}:t);
   await S.db.doc('ledgers/'+c.id).set({tx:nl});await S.db.doc('customers/'+c.id).update(custCache(nl));S.ledger=nl;Object.assign(c,custCache(nl));
   for(const t of mine)if(t.cash)await cashVoidLinked(t.cash,x=>x.ltx===t.id,why);
-  if(r.stk!==false){const st={...S.stock};for(const i of expItems(r.items))if(i.code&&(S.products[i.code]||st[i.code]))addW(st,i.code,i.w||r.wh||'main',-nv(i.qty));await saveStock(st)}
+  if(r.stk!==false){const st={...S.stock};for(const i of expItems(r.items))if(i.code&&(S.products[i.code]||st[i.code]))addW(st,i.code,i.w||r.wh||'main',-nv(i.qty));await saveStock(st,null,inv0.id)}
   S.invStats=null;if(S.rep.inv){const x=S.rep.inv.find(v=>v.id===inv0.id);if(x)x.rets=d.rets.map(z=>z.id===rid?{...z,void:vd}:z)}
   audit('ret-void','إلغاء مرتجع',{no:d.no,c:c.name,total:r.total,why});toast('أُلغي المرتجع');invView(inv0.id)}
 const retsHTML=inv=>{const R=inv.rets||[];if(!R.length)return'';return`<div class="card"><b>↩️ المرتجعات على هالفاتورة</b><div class="list">${R.map(r=>`<div class="row" style="${r.void?'opacity:.6':''}"><span class="who"><b>${r.void?'<s>':''}${dmy(r.date)} · ${(r.items||[]).map(i=>esc(i.name||i.code)+' × '+f1(i.qty)).join('، ')}${r.void?'</s>':''}</b><small><span>${r.refund==='cash'?'ردّ نقدي':'من الحساب'}</span>${r.n?`<span>${esc(r.n)}</span>`:''}${r.void?`<span class="chip c-debt">ملغى: ${esc(r.void.why||'')}</span>`:''}</small></span><span class="amt"><b class="t-credit">−${money(nv(r.total))}</b></span>${r.void||!isOwner()?'':`<button class="btn sm danger" type="button" data-act="f-ret-void" data-id="${esc(r.id)}">إلغاء</button>`}</div>`).join('')}</div></div>`};
@@ -5516,7 +5628,7 @@ function finSettingsHTML0(){const lk=lockUpTo(),m=today().slice(0,7),opts=[1,2,3
   ${fyCard()}
   <div class="card"><b>🔍 سجل التعديلات</b><span class="muted small">كل إلغاء أو تعديل على فاتورة أو دفعة أو مصروف أو حركة صندوق بيتسجل هون لحاله: شو صار، وإيمتى، ومن أي جهاز، وليش.</span><button class="btn" type="button" data-act="f-audit">فتح سجل التعديلات</button></div>
   ${EXT?`<div class="card"><b>👥 المستخدمين والصلاحيات</b><span class="muted small">تعطي موظف حساب دخول بصلاحية «بيّاع»: بيعمل فواتير وبيقبض بالصندوق بس. ما بيشوف الأرباح ولا التكاليف ولا المصاريف ولا الموظفين، وما بيقدر يلغي أو يعدّل.</span><button class="btn" type="button" data-act="f-users">إدارة المستخدمين</button></div>`:''}`}
-const AL={'inv-void':'إلغاء فاتورة','inv-add':'فاتورة جديدة','inv-edit':'تعديل فاتورة','led-void':'إلغاء حركة زبون','led-add':'حركة زبون','led-edit':'تعديل حركة زبون','cash-void':'إلغاء حركة صندوق','cash-edit':'تعديل حركة صندوق','exp-add':'مصروف','exp-void':'إلغاء مصروف','exp-cat':'تغيير بند','ret-add':'مرتجع','ret-void':'إلغاء مرتجع','pur-add':'فاتورة شراء','sup-pay':'دفعة لمورد','sup-disc':'حسم مورد','sup-ret':'مرتجع لمورد','sup-void':'إلغاء حركة مورد','acc-mv':'حركة حساب','acc-void':'إلغاء حركة حساب','cust-del':'حذف زبون','prod-del':'حذف مادة','prod-off':'إخفاء مادة','prod-on':'إرجاع مادة مخفية','emp-del':'حذف موظف','staff-del':'حذف حركة موظف','ord-del':'حذف مسودة','lock':'إقفال فترة','unlock':'فتح إقفال','daylock-open':'🔓 فتح يوم مقفل','daylock-bad':'🚫 كلمة سر صندوق غلط','daylock-pw':'🔑 كلمة سر الصندوق','fy':'السنة المالية','fy-close':'إقفال سنة','asset':'أصل ثابت','role':'صلاحيات','limit':'سقف دين','price':'تعديل سعر','stock-set':'تصحيح كمية','stock-fix':'تعديل حركة مخزون'};
+const AL={'conflict':'تعارض بين جهازين','inv-void':'إلغاء فاتورة','inv-add':'فاتورة جديدة','inv-edit':'تعديل فاتورة','led-void':'إلغاء حركة زبون','led-add':'حركة زبون','led-edit':'تعديل حركة زبون','cash-void':'إلغاء حركة صندوق','cash-edit':'تعديل حركة صندوق','exp-add':'مصروف','exp-void':'إلغاء مصروف','exp-cat':'تغيير بند','ret-add':'مرتجع','ret-void':'إلغاء مرتجع','pur-add':'فاتورة شراء','sup-pay':'دفعة لمورد','sup-disc':'حسم مورد','sup-ret':'مرتجع لمورد','sup-void':'إلغاء حركة مورد','acc-mv':'حركة حساب','acc-void':'إلغاء حركة حساب','cust-del':'حذف زبون','prod-del':'حذف مادة','prod-off':'إخفاء مادة','prod-on':'إرجاع مادة مخفية','emp-del':'حذف موظف','staff-del':'حذف حركة موظف','ord-del':'حذف مسودة','lock':'إقفال فترة','unlock':'فتح إقفال','daylock-open':'🔓 فتح يوم مقفل','daylock-bad':'🚫 كلمة سر صندوق غلط','daylock-pw':'🔑 كلمة سر الصندوق','fy':'السنة المالية','fy-close':'إقفال سنة','asset':'أصل ثابت','role':'صلاحيات','limit':'سقف دين','price':'تعديل سعر','stock-set':'تصحيح كمية','stock-fix':'تعديل حركة مخزون'};
 async function auditSheet(){openSheet('<h2>🔍 سجل التعديلات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('audit').get();L=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.t).localeCompare(String(a.t)))}catch(e){}S.F.al2=L;S.F.alf='all';auditRender()}
 function auditRender(){const f=S.F.alf,L=(S.F.al2||[]).filter(x=>f==='all'||(f==='void'?/void|del/.test(x.act):!/void|del/.test(x.act)));const fmt=v=>typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:2}):esc(String(v));
   const IK={a:'المبلغ',total:'الإجمالي',no:'رقم',c:'الزبون',why:'السبب',n:'البيان',cur:'العملة',d:'التاريخ',day:'اليوم',cat:'البند',from:'من',to:'إلى',ref:'رقم',pay:'الدفع',k:'النوع',refund:'الرد',paid:'المدفوع',items:'مواد',raw:'المبلغ',acc:'الحساب',dir:'الاتجاه',upTo:'لغاية',name:'الاسم',role:'الصلاحية',email:'الإيميل',limit:'السقف',old:'قبل',new:'بعد'};
@@ -6840,7 +6952,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261223-0100';
+const BUILD='20261223-0130';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -6932,7 +7044,7 @@ if(!navRestore())show('cash');document.addEventListener('visibilitychange',()=>{
     for(;;){if(!db.signedIn())await loginShow();
       const slow=setTimeout(()=>{const m=$('#lockmsg');if(m&&!$('#lock').hidden&&$('#loginform').hidden)m.textContent='النت ضعيف، عم حاول… 📶'},6000);
       try{await db.doc('settings/main').get();clearTimeout(slow);break}
-      catch(e){clearTimeout(slow);if(e.code==='auth'){db.logout();continue}
+      catch(e){clearTimeout(slow);if(e.code==='auth'){db.logout(true);continue}
         /* النت مقطوع وما في نسخة محفوظة: منضل نحاول لحالنا بدل ما يوقف البرنامج */
         if(e.code==='unavailable'){const m=$('#lockmsg');if(m&&!$('#lock').hidden)m.textContent='ما في اتصال بالنت، عم حاول كل شوي… 📶';await new Promise(r=>setTimeout(r,8000));continue}
         notice.textContent=e.code==='no_table'?'قاعدة البيانات غير مجهزة بعد. شغّل كود الإعداد في Supabase مرة واحدة ثم أعد فتح الصفحة.':'تعذّر الاتصال بقاعدة البيانات. تحقق من الإنترنت ثم أعد فتح الصفحة.';notice.hidden=false;S.loaded=true;lockHide();refresh();return}}}
