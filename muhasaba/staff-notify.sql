@@ -212,13 +212,21 @@ alter table public.acc_presence add column if not exists ntf text;
 alter table public.acc_presence add column if not exists ntf_at timestamptz;
 create or replace function public.acc_presence_ntf(p_ntf text) returns void
 language plpgsql security definer set search_path to '' as $$
-declare me text := public.acc_my_email();
+declare me text := public.acc_my_email(); was text;
 begin
   if me = '' or public.acc_is_owner() or not public.acc_chat_member() then return; end if;
   if p_ntf not in ('on','off','nogoogle','web') then return; end if;
+  select p.ntf into was from public.acc_presence p where p.email = me;
   -- اللابتوب (web) ما بيغطّي حالة الموبايل
   insert into public.acc_presence as p (email, at, ntf, ntf_at) values (me, now(), p_ntf, now())
     on conflict (email) do update set ntf = p_ntf, ntf_at = now() where p_ntf <> 'web' or p.ntf is null;
+  -- خبر للمدير أول ما تشتغل عند موظف (مرة باليوم بالكتير لكل واحد)
+  if p_ntf = 'on' and was is distinct from 'on' then
+    begin
+      perform public.acc_notify_push('ntfon', '🔔 اشتغلت الإشعارات عند ' || public.acc_notify_name(me), 'موبايله صار يستقبل إشعارات غوغل ✅', 'list',
+        'ntfon:' || me || ':' || to_char(now() at time zone 'Asia/Damascus', 'YYYY-MM-DD'));
+    exception when others then null; end;
+  end if;
 end $$;
 revoke all on function public.acc_presence_ntf(text) from public, anon;
 grant execute on function public.acc_presence_ntf(text) to authenticated;
