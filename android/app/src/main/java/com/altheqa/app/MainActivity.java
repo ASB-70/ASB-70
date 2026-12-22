@@ -428,6 +428,35 @@ public class MainActivity extends Activity {
             });
         }
 
+        /* several ready pages (price bulletin, prep sheet...): each image on its own A4 sheet. b64s = base64 images joined by "," */
+        @JavascriptInterface public void printImages(String name, String mime, String b64s) {
+            ui.post(() -> {
+                try {
+                    final String job = (name == null || name.isEmpty()) ? "Document" : name;
+                    final WebView pv = new WebView(MainActivity.this);
+                    pv.getSettings().setJavaScriptEnabled(false);
+                    pv.setWebViewClient(new WebViewClient() {
+                        @Override public void onPageFinished(WebView v, String url) {
+                            try {
+                                PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
+                                PrintAttributes pa = new PrintAttributes.Builder()
+                                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                                        .setMinMargins(PrintAttributes.Margins.NO_MARGINS).build();
+                                pm.print(job, v.createPrintDocumentAdapter(job), pa);
+                            } catch (Exception e) { toast("تعذرت الطباعة"); }
+                        }
+                    });
+                    StringBuilder h = new StringBuilder("<html><head><meta name='viewport' content='width=device-width'><style>@page{margin:0}body{margin:0}.p{height:100vh;overflow:hidden;page-break-after:always;break-after:page}.p:last-child{page-break-after:auto;break-after:auto}img{display:block;margin:0 auto;max-width:100%;max-height:100vh}</style></head><body>");
+                    for (String b : (b64s == null ? "" : b64s).split(",")) {
+                        if (b.isEmpty()) continue;
+                        h.append("<div class='p'><img src='data:").append(mime).append(";base64,").append(b).append("'></div>");
+                    }
+                    h.append("</body></html>");
+                    pv.loadDataWithBaseURL(null, h.toString(), "text/html", "UTF-8", null);
+                } catch (Exception e) { toast("تعذرت الطباعة"); }
+            });
+        }
+
         @JavascriptInterface public void share(String title, String text, String name, String mime, String b64) {
             ui.post(() -> {
                 try {
