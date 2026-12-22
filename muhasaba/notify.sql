@@ -58,7 +58,7 @@ $$;
 create or replace function public.acc_notify_money(a numeric, cur text) returns text
 language sql immutable set search_path to '' as $$
   select case when cur = 'syp' then to_char(a, 'FM999,999,999,990') || ' ل.س'
-              else rtrim(to_char(a, 'FM999,999,990.##'), '.') || '$' end
+              else rtrim(to_char(a, 'FM999,999,990.99'), '.') || '$' end
 $$;
 
 -- الحارس على acc_docs: فواتير، دفعات، موافقات، صندوق
