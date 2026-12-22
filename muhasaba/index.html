@@ -6552,7 +6552,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261221-1330';
+const BUILD='20261222-2100';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -6602,6 +6602,10 @@ function updDl(t,onp){if(LS.get('thiqa-upd-ok')===t)return Promise.resolve();if(
   S.updV=t;S.updOn=onp;S.updP=fetch(location.pathname+'?v='+encodeURIComponent(t),{cache:'no-store'}).then(async r=>{if(!r.ok)throw new Error('http');
     const n=+r.headers.get('content-length')||1300000;if(r.body&&r.body.getReader){const rd=r.body.getReader();let got=0;for(;;){const x=await rd.read();if(x.done)break;got+=x.value.length;if(S.updOn)S.updOn(Math.min(.98,got/n))}}else await r.text();
     LS.set('thiqa-upd-ok',t)}).finally(()=>{S.updP=null});return S.updP}
+/* اللابتوب والمدير: النسخة الجديدة بتشتغل لحالها أول ما الشاشة تكون فاضية (ما في نافذة مفتوحة ولا خانة عم تكتب فيها)، بدل ما تستنى تسكير البرنامج. مرة وحدة لكل نسخة حتى ما يعلق بإعادة تحميل */
+function updAuto(){const t=S.newVer||'';if(!EXT||BUILD==='dev'||!t||!(t>BUILD)||S.updGo||(S.F&&(isSeller()||isView())))return;if(LS.get('thiqa-upd-ok')!==t)return;
+  const sc=$('#scrim'),a=document.activeElement;if(sc&&!sc.hidden)return;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
+  if(LS.get('thiqa-upd-auto')===t)return;LS.set('thiqa-upd-auto',t);S.updGo=1;toast('⬆️ في نسخة جديدة، عم تشتغل هلق…');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(t)),1200)}
 /* staff + view: a newer version must be used; no internet = let them in with a red bar */
 function webForce(){if(!EXT||BUILD==='dev'||!S.F||!(isSeller()||isView()))return;const t=S.newVer||'',seen=LS.get('thiqa-upd-seen')||'';
   if(!(t&&t>BUILD)){if(!t&&seen>BUILD&&!S.updBar){S.updBar=1;const n=$('#notice');if(n){n.innerHTML='🔴 في نسخة جديدة من البرنامج ولازم تحدّث. رح يتحدّث لحالو أول ما يرجع النت.';n.hidden=false}}return}
@@ -6613,13 +6617,14 @@ function webForce(){if(!EXT||BUILD==='dev'||!S.F||!(isSeller()||isView()))return
 function checkUpdate(auto){if(!EXT||BUILD==='dev')return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();if(!t||t===BUILD)return;
   S.newVer=t;if(t>BUILD)LS.set('thiqa-upd-seen',t);
   /* الشاشة البيضاء: النسخة الجديدة بتنزل بالخلفية وبتشتغل بالفتحة الجاية، بدل ما نعيد تحميل الشاشة وانت فاتح */
-  updDl(t).catch(()=>{});if(S.F&&(isSeller()||isView())){webForce();return}
-  if(auto)return;
+  updDl(t).then(updAuto).catch(()=>{});if(S.F&&(isSeller()||isView())){webForce();return}
   const n=$('#notice');n.innerHTML='يوجد تحديث جديد للبرنامج. <button class="btn sm" type="button" data-act="app-update">تحديث الآن</button>';n.hidden=false}).catch(()=>{})}
 if(EXT){window.addEventListener('popstate',onPop);
   new MutationObserver(()=>{if(!$('#scrim').hidden)navPush();navSync()}).observe($('#scrim'),{attributes:true,attributeFilter:['hidden']});
   new MutationObserver(navSync).observe($('#lock'),{attributes:true,attributeFilter:['hidden']});
-  checkUpdate(true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate(false)})}
+  checkUpdate(true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate(false)});
+  /* اللابتوب بيضل فاتح ساعات: منفحص كل 10 دقايق، وكل دقيقة منشوف إذا الشاشة فاضية لنشغّل النسخة الجديدة */
+  setInterval(()=>checkUpdate(true),600000);setInterval(updAuto,60000);new MutationObserver(()=>{if($('#scrim').hidden)setTimeout(updAuto,1500)}).observe($('#scrim'),{attributes:true,attributeFilter:['hidden']})}
 /* auto full sync of the catalog (prices + items + photos) at most once an hour while the link is on */
 let _catBusy=false;
 async function catAuto(){try{if(_catBusy||!EXT||!S.db||!S.db.table||!S.products||!Object.keys(S.products).length||!isOwner()||!catSync().on)return;
