@@ -978,15 +978,15 @@ async function remSend(c,b){const num=waNum(c.phone);if(!num){toast('أضف رق
   }catch(e){console.error(e);toast('تعذّر تجهيز التذكير، حاول مرة ثانية')}
   finally{S.busy=false;b.disabled=false;b.textContent=t0}}
 /* Sham Cash payments: every customer payment recorded as Sham Cash (or outside the cash box), from all customers */
-const isSham=t=>t.k==='pay'&&(t.via==='sham'||/شام كاش/.test(t.n||''));
+const isSham=t=>(t.k==='pay'||t.po)&&(t.via==='sham'||/شام كاش/.test(t.n||''));
 async function shamSheet(){S.sham=S.sham||{per:'month'};openSheet('<h2>💳 دفعات شام كاش</h2><div id="shbox" class="empty">جارٍ جمع الدفعات من كل الزبائن…</div>');
   try{const sn=await S.db.collection('ledgers').limit(5000).get(),L=[];for(const d of sn.docs){const c=cust(d.id);for(const t of (d.data().tx||[]))if(!t.void&&(isSham(t)||(t.k==='pay'&&/بدون الصندوق/.test(t.n||''))))L.push({...t,cid:d.id,cname:c?c.name:'(زبون محذوف)',sham:isSham(t)})}
     L.sort((a,b)=>(b.d||'').localeCompare(a.d||''));S.shamL=L;shamRender()}catch(e){const b=$('#shbox');if(b)b.textContent='تعذّر جمع الدفعات. تحقق من الاتصال.'}}
 function shamRender(){const box=$('#shbox');if(!box||!S.shamL)return;const per=S.sham.per,T=today(),m=T.slice(0,7);
-  const L=S.shamL.filter(t=>per==='all'||(per==='month'?(t.d||'').startsWith(m):per==='today'?t.d===T:true)),sh=L.filter(t=>t.sham),ot=L.filter(t=>!t.sham),sum=a=>r2(a.reduce((x,t)=>x+nv(t.a),0));
-  const row=t=>`<button class="row" type="button" data-open="${esc(t.cid)}"><span class="who"><b>${esc(t.cname)}</b><small><span class="num">${dmy(t.d||'')}</span>${t.ref?`<span>فاتورة <span class="num">${esc(t.ref)}</span></span>`:''}${t.n?`<span>${esc(t.n)}</span>`:''}</small></span><span class="amt"><b class="t-credit">${money(nv(t.a))}</b><small>حساب الزبون</small></span></button>`;
+  const L=S.shamL.filter(t=>per==='all'||(per==='month'?(t.d||'').startsWith(m):per==='today'?t.d===T:true)),sh=L.filter(t=>t.sham),ot=L.filter(t=>!t.sham),shI=sh.filter(t=>!t.po),shO=sh.filter(t=>t.po),sum=a=>r2(a.reduce((x,t)=>x+nv(t.a),0));
+  const row=t=>`<button class="row" type="button" data-open="${esc(t.cid)}"><span class="who"><b>${esc(t.cname)}</b><small><span class="num">${dmy(t.d||'')}</span>${t.ref?`<span>فاتورة <span class="num">${esc(t.ref)}</span></span>`:''}${t.n?`<span>${esc(t.n)}</span>`:''}</small></span><span class="amt"><b class="${t.po?'t-debt':'t-credit'}">${t.po?'−':''}${money(nv(t.a))}</b><small>${t.po?'دفعنا للزبون':'حساب الزبون'}</small></span></button>`;
   box.className='sec';box.innerHTML=`<div class="seg">${[['today','اليوم'],['month','هذا الشهر'],['all','الكل']].map(([v,l])=>`<button type="button" data-act="sham-per" data-v="${v}" aria-pressed="${per===v}">${l}</button>`).join('')}</div>
-   <div class="card" style="flex-direction:row;justify-content:space-between;align-items:center"><b>مجموع شام كاش</b><b class="num t-credit" style="font-size:20px">${money(sum(sh))}</b></div><span class="small muted">${sh.length} دفعة · ما بتدخل صندوق الكاش. كبسة على أي دفعة بتفتح حساب الزبون.</span>
+   <div class="card" style="flex-direction:row;justify-content:space-between;align-items:center"><b>مجموع شام كاش</b><b class="num t-credit" style="font-size:20px">${money(sum(shI))}</b></div>${shO.length?`<div class="card" style="gap:6px"><div class="sechead"><span>دفعنا للزباين شام كاش</span><b class="num t-debt">−${money(sum(shO))}</b></div><div class="sechead"><b>الصافي</b><b class="num">${money(r2(sum(shI)-sum(shO)))}</b></div></div>`:''}<span class="small muted">${sh.length} دفعة · ما بتدخل صندوق الكاش. كبسة على أي دفعة بتفتح حساب الزبون.</span>
    ${sh.length?`<div class="list">${sh.map(row).join('')}</div>`:'<div class="empty">ما في دفعات شام كاش بهالفترة.</div>'}
    ${ot.length?`<div class="sechead" style="margin-top:12px"><h2>دفعات «بدون الصندوق» (قديمة أو غير شام كاش)</h2><small>${money(sum(ot))}</small></div><div class="list">${ot.map(row).join('')}</div>`:''}
    <button class="btn" type="button" data-act="close">إغلاق</button>`}
@@ -1105,12 +1105,12 @@ function txSheet(t,k){
      <div class="field" id="prbox" hidden><label for="t-rate">سعر الصرف (ليرة لكل دولار)</label><input id="t-rate" type="number" step="any" min="0" inputmode="decimal" value="${nv(S.settings.rate)||''}"><span class="small muted">تُخصم من ذمة الزبون بما يعادلها بالدولار.</span></div>
      <div class="seg" id="pvia" role="group" aria-label="طريقة الدفع"><button type="button" data-pv="cash" aria-pressed="true">💵 كاش (يدخل الصندوق)</button><button type="button" data-pv="sham" aria-pressed="false">💳 شام كاش</button><button type="button" data-pv="none" aria-pressed="false">بدون الصندوق</button></div>
      <input type="checkbox" id="t-cash" checked hidden></div>`}
-   ${t&&t.cash?'<div class="note">هذه الدفعة مسجّلة في الصندوق اليومي. لتعديلها احذفها ثم أدخلها من جديد.</div>':''}
+   ${t&&t.po&&!t.cash?'<div class="note">مدفوعة شام كاش، والصندوق ما تغيّر. لتعديلها ألغِها واعملها من جديد.</div>':''}${t&&t.cash?'<div class="note">هذه الدفعة مسجّلة في الصندوق اليومي. لتعديلها احذفها ثم أدخلها من جديد.</div>':''}
    <div class="grid2"><div class="field"><label for="t-a" id="t-al">المبلغ ($)</label><input id="t-a" type="number" step="0.01" min="0.01" inputmode="decimal" required value="${t?t.a:''}"></div>
    <div class="field"><label for="t-d">التاريخ</label><input id="t-d" type="date" value="${t?esc(t.d||''):today()}"></div></div>
    <div class="field"><label for="t-ref">رقم الوصل</label><input id="t-ref" inputmode="numeric" value="${esc(t?.ref||'')}"></div>
    <div class="field"><label for="t-n">بيان</label><input id="t-n" placeholder="مثال: مرتجع صواني ستانلس عدد 56" value="${esc(t?.n||'')}"></div>
-   <div class="grid2">${t&&t.cash?'':'<button class="btn primary" type="submit">حفظ</button>'}<button class="btn" type="button" data-act="close">إلغاء</button></div>
+   <div class="grid2">${t&&(t.cash||t.po)?'':'<button class="btn primary" type="submit">حفظ</button>'}<button class="btn" type="button" data-act="close">إلغاء</button></div>
    ${t&&(t.k!=='inv'||t.po)&&!t.void?`<button class="btn wa" type="button" data-act="f-rcpt" data-tx="${esc(t.id)}">🧾 سند ${t.po?'الصرف':t.k==='pay'?'القبض':'الحركة'}${t.rno?' رقم '+esc(t.rno):''}</button>`:''}
    ${t&&!t.void&&isOwner()?`<button class="btn danger" type="button" data-act="f-tx-void" data-tx="${esc(t.id)}">إلغاء هذه الحركة</button>`:''}</form>`)}
 function scheduleSheet(c){
@@ -4303,7 +4303,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
       await S.db.doc('ledgers/'+ref.id).set({tx});closeSheet();toast('أُضيف الزبون');show('detail',ref.id)}});
   if(f.id==='tform')guard(async()=>{
     const k=$('#kseg button[aria-pressed=true]').dataset.k;let a=r2(parseFloat($('#t-a').value));if(!(a>0)||!S.ledger)return;
-    const c=cust(S.cid),old=f.dataset.tx?S.ledger.find(x=>x.id===f.dataset.tx):null;if(old&&old.cash)return;let ex=null,note=$('#t-n').value.trim();
+    const c=cust(S.cid),old=f.dataset.tx?S.ledger.find(x=>x.id===f.dataset.tx):null;if(old&&(old.cash||old.po))return;let ex=null,note=$('#t-n').value.trim();
     if(!old&&k==='pay'&&$('#pcur')){const cur=$('#pcur button[aria-pressed=true]').dataset.pc,raw=a;
       if(cur==='syp'){const rate=nv($('#t-rate').value);if(!(rate>0)){toast('أدخل سعر الصرف');return}a=r2(raw/rate);note=(note?note+' · ':'')+sy(raw)+' على سعر '+rate.toLocaleString('en-US')}
       const pv=($('#pvia button[aria-pressed=true]')||{dataset:{pv:'cash'}}).dataset.pv;ex={cur,raw,toCash:pv==='cash',sham:pv==='sham'};if(ex.sham)note='شام كاش'+(note?' · '+note:'')}
@@ -5145,30 +5145,33 @@ async function rcptOpen(cid,txid){const c=cust(cid);if(!c)return;let list=S.ledg
   outBox(cv,(t.po?'سند صرف ':'سند قبض ')+(t.rno||'')+' '+c.name)}
 /* دفع للزبون من اللي إلو عندنا: بيطلع من الصندوق، بينكتب بكشفه «دفعنا للزبون»، وبيطلع سند صرف */
 const poCred=b=>r2(Math.max(0,-nv(b))),poCan=c=>!!c&&!c.walkin&&isOwner()&&!isView()&&poCred(c.balance)>0.005;
-const poNote=(cur,a,rate)=>cur==='syp'?sy(a)+' على سعر '+rate.toLocaleString('en-US'):'نقداً';
-function poSheet(){const c=cust(S.cid);if(!poCan(c))return;const cr=poCred(c.balance);S.F.po={cid:c.id,cr,cur:'usd',a:String(cr),rate:curRate()||'',auto:true};poRender()}
+const poNote=(cur,a,rate,sham)=>(sham?'شام كاش ':'')+(cur==='syp'?sy(a)+' على سعر '+rate.toLocaleString('en-US'):sham?'':'نقداً');
+function poSheet(){const c=cust(S.cid);if(!poCan(c))return;const cr=poCred(c.balance);S.F.po={cid:c.id,cr,via:'cash',cur:'usd',a:String(cr),rate:curRate()||'',auto:true};poRender()}
 /* المبلغ بالدولار. فرق فراطة الليرة (لحد 5 سنت) بينحسب تصفية كاملة */
 function poUsd(f){const a=nv(f.a),r=nv(f.rate);if(!(a>0)||(f.cur==='syp'&&!(r>0)))return 0;const u=f.cur==='usd'?r2(a):r2(a/r);return f.cur==='syp'&&Math.abs(u-f.cr)<=0.05?f.cr:u}
-function poRender(){const f=S.F.po,c=cust(f.cid),sg=(v,l)=>`<button type="button" data-act="f-po-cur" data-v="${v}" aria-pressed="${f.cur===v}">${l}</button>`;
+function poRender(){const f=S.F.po,c=cust(f.cid),sg=(v,l)=>`<button type="button" data-act="f-po-cur" data-v="${v}" aria-pressed="${f.cur===v}">${l}</button>`,vg=(v,l)=>`<button type="button" data-act="f-po-via" data-v="${v}" aria-pressed="${f.via===v}">${l}</button>`;
   openSheet(`<h2>💸 دفع للزبون · ${esc(c.name)}</h2><div class="note">إلو عندنا <b class="num">${money(f.cr)}</b></div><form id="poform">
-   <div class="seg">${sg('usd','💵 دولار')}${sg('syp','💴 ليرة')}</div>
+   <div class="seg" role="group" aria-label="من وين دفعتلو">${vg('cash','💵 كاش من الصندوق')}${vg('sham','💳 شام كاش')}</div>
+   <div class="seg" role="group" aria-label="العملة">${sg('usd','دولار')}${sg('syp','ليرة')}</div>
    ${f.cur==='syp'?`<div class="field"><label for="po-r">سعر الصرف (ليرة لكل دولار)</label><input id="po-r" data-pof="rate" type="number" step="any" min="0" inputmode="decimal" value="${esc(f.rate)}"></div>`:''}
    <div class="field"><label for="po-a">المبلغ اللي دفعتلو ياه ${f.cur==='usd'?'($)':'(ل.س)'}</label><input id="po-a" data-pof="a" type="number" step="any" min="0" inputmode="decimal" required value="${esc(f.a)}"></div>
    <div class="card" style="gap:6px" id="po-h"></div>
    <div class="grid2"><button class="btn primary" type="submit">✅ دفعتلو</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`);if(document.activeElement)document.activeElement.blur();poHint()}
 function poHint(){const h=$('#po-h'),f=S.F.po;if(!h||!f)return;const u=poUsd(f),l=r2(f.cr-u);
-  h.innerHTML=!(u>0)?`<span class="small muted">${f.cur==='syp'&&!(nv(f.rate)>0)?'اكتب سعر الصرف':'اكتب المبلغ'}</span>`:l<-0.005?`<b class="t-debt">⚠️ أكتر من اللي إلو بـ <span class="num">${money(-l)}</span></b>`:`<span>بيطلع من الصندوق: <b class="num">${cm(f.cur,nv(f.a))}</b></span><span>حسابو بعد الدفع: ${l>0.005?`<b class="num">${money(l)}</b> بيضل إلو`:'<b class="num t-credit">$0.00</b> <b class="t-credit">✓ مسدَّد</b>'}</span>`}
-async function savePo(){const f=S.F.po,c=f&&cust(f.cid);if(!poCan(c))return;const a=f.cur==='syp'?Math.round(nv(f.a)):r2(nv(f.a)),rate=nv(f.rate),day=today();
+  h.innerHTML=!(u>0)?`<span class="small muted">${f.cur==='syp'&&!(nv(f.rate)>0)?'اكتب سعر الصرف':'اكتب المبلغ'}</span>`:l<-0.005?`<b class="t-debt">⚠️ أكتر من اللي إلو بـ <span class="num">${money(-l)}</span></b>`:`<span>${f.via==='sham'?'شام كاش':'بيطلع من الصندوق'}: <b class="num">${cm(f.cur,nv(f.a))}</b>${f.via==='sham'?' · <b>الصندوق ما بيتغيّر</b>':''}</span><span>حسابو بعد الدفع: ${l>0.005?`<b class="num">${money(l)}</b> بيضل إلو`:'<b class="num t-credit">$0.00</b> <b class="t-credit">✓ مسدَّد</b>'}</span>`}
+async function savePo(){const f=S.F.po,c=f&&cust(f.cid);if(!poCan(c))return;const a=f.cur==='syp'?Math.round(nv(f.a)):r2(nv(f.a)),rate=nv(f.rate),day=today(),sham=f.via==='sham';
   if(!(a>0)){toast('أدخل المبلغ');return}if(f.cur==='syp'&&!(rate>0)){toast('أدخل سعر الصرف');return}
-  if(!lockGuard(day)||!await dlNeed(day))return;
+  if(!lockGuard(day)||(!sham&&!await dlNeed(day)))return;
   /* الرصيد من الكشف نفسه هلق: ممكن جهاز تاني دفعلو أو عملو فاتورة */
   const fr=await freshDoc('ledgers/'+c.id);if(fr.ok&&fr.v){const cr=poCred((fr.v.tx||[]).reduce((s,t)=>s+eff(t),0));if(Math.abs(cr-f.cr)>0.005){f.cr=cr;if(f.auto)poAuto(f);if(!(cr>0.005)){S.F.po=null;closeSheet();toast('حساب هالزبون تغيّر، وما عاد إلو شي عندنا');return}poRender();toast('حساب الزبون تغيّر: صار إلو '+money(cr)+'. راجع المبلغ واكبس مرة تانية');return}}
   const usd=poUsd(f);if(usd>f.cr+0.005){toast('المبلغ أكتر من اللي إلو عندنا ('+money(f.cr)+')');return}if(!(usd>0)){toast('المبلغ صغير كتير');return}
-  const lt={id:newId(),k:'inv',po:1,a:usd,d:day,ref:'',n:poNote(f.cur,a,rate),cash:day};
+  const lt={id:newId(),k:'inv',po:1,a:usd,d:day,ref:'',n:poNote(f.cur,a,rate,sham).trim(),...(sham?{via:'sham'}:{cash:day})};
   await addLedgerTx(c.id,lt);
-  await cashAdd(day,{id:newId(),t:new Date().toISOString(),dir:'out',cur:f.cur,a,n:'دفعنا للزبون '+c.name,cid:c.id,cname:c.name,ltx:lt.id,usd,po:1});
-  audit('led-add','دفعنا للزبون · '+c.name,{c:c.name,a:usd,cur:f.cur,raw:a});S.F.po=null;closeSheet();if(S.view==='detail')renderDetail();
-  toast(c.balance<-0.005?'طلع المبلغ من الصندوق، وباقي إلو '+money(poCred(c.balance)):'✅ تصفّى حساب '+c.name+' وطلع المبلغ من الصندوق');rcptOpen(c.id,lt.id)}
+  /* شام كاش: متل دفعات الزباين بشام كاش بالضبط بس بالعكس، وما بيلمس الصندوق */
+  if(sham)await maccAdd({acc:'sham',date:day,dir:'out',cur:f.cur,a,n:'دفعنا للزبون '+c.name,link:'led:'+lt.id});
+  else await cashAdd(day,{id:newId(),t:new Date().toISOString(),dir:'out',cur:f.cur,a,n:'دفعنا للزبون '+c.name,cid:c.id,cname:c.name,ltx:lt.id,usd,po:1});
+  audit('led-add','دفعنا للزبون · '+c.name,{c:c.name,a:usd,cur:f.cur,raw:a,via:f.via});S.F.po=null;closeSheet();if(S.view==='detail')renderDetail();
+  {const w=sham?'شام كاش، والصندوق ما تغيّر':'وطلع المبلغ من الصندوق';toast(c.balance<-0.005?(sham?'انسجّلت شام كاش':'طلع المبلغ من الصندوق')+'، وباقي إلو '+money(poCred(c.balance)):'✅ تصفّى حساب '+c.name+' '+w)};rcptOpen(c.id,lt.id)}
 const poAuto=f=>{f.a=f.cur==='usd'?String(f.cr):nv(f.rate)>0?String(Math.round(f.cr*nv(f.rate))):''};
 async function pvchOpen(o){openSheet(`<h2>🧾 سند صرف</h2><div id="stmtbox" class="empty">جارٍ تجهيز السند…</div>`);const cv=await drawVoucher({kind:'p',...o});outBox(cv,'سند صرف '+(o.no||''))}
 
@@ -5960,8 +5963,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]
   if(a==='f-inv-void'){if(!S.curInv)return;if(!lockGuard(S.curInv.date))return;if((S.curInv.rets||[]).some(r=>!r.void)){toast('على هالفاتورة مرتجع. ألغِ المرتجع أولاً');return}const inv=S.curInv;
     whySheet('إلغاء الفاتورة رقم '+esc(inv.no),'البضاعة بترجع للمخزون، وقيمتها بتنشال من حساب الزبون'+(PAID.includes(inv.pay)?' مع دفعتها'+(inv.pay==='نقدي'?' (بحركة عكسية بالصندوق اليوم)':''):'')+'. الفاتورة بتضل موجودة برقمها ومكتوب عليها «ملغاة».','inv');return}
   if(a==='f-tx-void'){const t=(S.ledger||[]).find(x=>x.id===D.tx);if(!t||!lockGuard(t.d))return;if(t.inv){toast('هالحركة جزء من فاتورة. ألغِ الفاتورة نفسها');return}if(t.rid){toast('هالحركة جزء من مرتجع. ألغِ المرتجع من الفاتورة');return}
-    whySheet('إلغاء '+(kOf(t)||'حركة')+' '+money(t.a),t.cash?(t.po?'هالمبلغ طلع من الصندوق: بيرجع بحركة عكسية بصندوق اليوم، وبيرجع الزبون إلو عندنا.':'هالدفعة دخلت الصندوق: بتنعمل حركة عكسية بصندوق اليوم.'):'','tx',t.id);return}
+    whySheet('إلغاء '+(kOf(t)||'حركة')+' '+money(t.a),t.cash?(t.po?'هالمبلغ طلع من الصندوق: بيرجع بحركة عكسية بصندوق اليوم، وبيرجع الزبون إلو عندنا.':'هالدفعة دخلت الصندوق: بتنعمل حركة عكسية بصندوق اليوم.'):t.po?'مدفوعة شام كاش: الصندوق ما بيتغيّر، وبيرجع الزبون إلو عندنا.':'','tx',t.id);return}
   if(a==='f-po'){poSheet();return}
+  if(a==='f-po-via'){const f=S.F.po;if(!f||f.via===D.v)return;f.via=D.v;poRender();return}
   if(a==='f-po-cur'){const f=S.F.po;if(!f||f.cur===D.v)return;f.cur=D.v;f.auto=true;poAuto(f);poRender();return}
   if(a==='f-rcpt'){rcptOpen(S.cid,D.tx);return}
   if(a==='f-cash-void'){const t=(S.cash.tx||[]).find(x=>x.id===D.id);if(!t||!lockGuard(S.cday,today()))return;if(dlLk(S.cday)){const d0=S.cday;dlNeed(d0).then(ok=>{if(ok&&S.cday===d0)b.click()});return}whySheet('إلغاء حركة صندوق: '+cm(t.cur,t.a),'الحركة بتضل ظاهرة ومشطوبة، وبتنعمل حركة عكسية '+(S.cday===today()?'':'بصندوق اليوم ')+'ترجّع المبلغ.','cash',{day:S.cday,id:t.id});return}
@@ -6985,7 +6989,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261223-0200';
+const BUILD='20261223-0230';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
