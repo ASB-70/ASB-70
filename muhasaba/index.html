@@ -6649,6 +6649,8 @@ const atNowH=()=>{const v=atHM(Date.now());return hm2(v)||0};
 const atFri=d=>new Date(d+'T12:00:00').getDay()===5;
 const atOn=()=>!!(EXT&&S.db&&S.F&&(S.F.role==='sales'||S.F.role==='view')&&S.F.rdoc&&S.F.rdoc.att===true);
 const atOwner=()=>!!(EXT&&S.db&&S.F&&S.F.roleOK&&S.F.role!=='sales'&&S.F.role!=='view');
+/* who fingerprints his own attendance: staff with att on, and the owner (by choice, never forced) */
+const atSelf=()=>atOn()||atOwner();
 const atLate=v=>{const h=hm2(v);return h!=null&&h>T_IN?Math.round((h-T_IN)*60):0};
 const atEff=r=>r?(r.claim&&r.ok==='y'?r.claim:atHM(r.at)):'';
 const atH12v=v=>{if(!v)return'';let [h,m]=v.split(':').map(Number);const pm=h>=12;h=h%12||12;return h+':'+String(m).padStart(2,'0')+(pm?' م':' ص')};
@@ -6696,7 +6698,7 @@ function atNowSafe(){let a=null;try{a=JSON.parse(LS.get('thiqa-att-anc')||'null'
   if(a&&c&&a.bt===c.bt&&c.el>=a.el&&c.el-a.el<48*3600e3)return{t:a.srv+(c.el-a.el),trust:true};return{t:Date.now(),trust:false}}
 const atQ=()=>{try{return JSON.parse(LS.get('thiqa-att-q')||'[]')}catch(e){return[]}},atQset=L=>LS.set('thiqa-att-q',L.length?JSON.stringify(L):null);
 const atDayOf=t=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:atTZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t))}catch(e){return today()}};
-async function atFlush(){const L=atQ();if(!L.length||atOffline()||AT.flushing||!atOn())return;AT.flushing=true;let n=0;
+async function atFlush(){const L=atQ();if(!L.length||atOffline()||AT.flushing||!atSelf())return;AT.flushing=true;let n=0;
   try{while(true){const L2=atQ();if(!L2.length)break;const x=L2[0];
     try{await S.db.table('rpc/acc_att_mark4','',{method:'POST',body:JSON.stringify({p_kind:x.kind,p_lat:x.lat,p_lng:x.lng,p_acc:x.acc,p_off:new Date(x.t).toISOString(),p_trust:!!x.trust,p_mock:x.mock==null?null:x.mock})});n++}
     catch(e){if(e&&e.code==='unavailable'&&!atRefused(e))break;/* refused by the server (too old / account off / outside the shop): drop it, nothing to retry */if(e&&e.status===409)toast('⚠️ بصمة بلا نت ('+atH12(x.t)+') انرفضت لأنها كانت برّا المحل')}
@@ -6705,18 +6707,18 @@ async function atFlush(){const L=atQ();if(!L.length||atOffline()||AT.flushing||!
 window.addEventListener('online',()=>setTimeout(()=>{try{atFlush()}catch(e){}},3000));
 
 /* ---- employee side ---- */
-async function atMine(force){const d=today();if(!force&&AT.me&&AT.meDay===d)return AT.me;try{const a=await S.db.table('acc_att','?select=kind,day,at,claim,ok,off_at&day=gte.'+addDays(d,-1),{quiet:true})||[];const o={};for(const r of a)if(r.day===d){o[r.kind]=r.at;o[r.kind+'R']=r}
+async function atMine(force){const d=today();if(!force&&AT.me&&AT.meDay===d)return AT.me;try{const j=await S.db.table('rpc/acc_att_me','',{method:'POST',quiet:true,body:JSON.stringify({p_from:addDays(d,-1)})})||{},a=j.rows||[];if(j.email)AT.myEmail=String(j.email).toLowerCase();const o={};for(const r of a)if(r.day===d){o[r.kind]=r.at;o[r.kind+'R']=r}
   const y=a.filter(r=>r.day===addDays(d,-1));o.yIn=(y.find(r=>r.kind==='in')||{}).at;o.yOut=(y.find(r=>r.kind==='out')||{}).at;AT.me=o;AT.meDay=d;LS.set('thiqa-att-me',JSON.stringify({d,o}));return atMerge(o)}catch(e){let c=null;try{c=JSON.parse(LS.get('thiqa-att-me')||'null')}catch(x){}const o=c&&c.d===d?c.o:{};return atMerge(o)}}
 /* fingerprints still waiting on this phone (no internet) count as done for today */
 function atMerge(o){o={...o};for(const x of atQ()){if(atDayOf(x.t)!==today())continue;if(x.kind==='in'&&!o.in){o.in=new Date(x.t).toISOString();o.inQ=1}if(x.kind==='out'){o.out=new Date(x.t).toISOString();o.outQ=1}}AT.me=o;AT.meDay=today();return o}
-async function attTick(){if(!atOn()){const b=$('#attbar');if(b)b.hidden=true;const g=$('#attgate');if(g)g.hidden=true;return}
+async function attTick(){if(!atSelf()){const b=$('#attbar');if(b)b.hidden=true;const g=$('#attgate');if(g)g.hidden=true;return}
   if(!$('#lock').hidden||S.bioWait||S.noLock)return;atAnchor();await atFlush();const me=await atMine();if(!me){atBar();return}atBar();
-  const d=today(),h=atNowH();if(!me.in&&!atFri(d)&&h>=6&&h<T_OUT&&!AT.skip)atGate()}
-function atBar(){const b=$('#attbar');if(!b)return;const me=AT.me||{},fri=atFri(today());if(!atOn()){b.hidden=true;return}
+  const d=today(),h=atNowH();if(atOn()&&!me.in&&!atFri(d)&&h>=6&&h<T_OUT&&!AT.skip)atGate()}
+function atBar(){const b=$('#attbar');if(!b)return;const me=AT.me||{},fri=atFri(today());if(!atSelf()){b.hidden=true;return}
   const h=atNowH(),y=!me.in&&me.yIn&&!me.yOut&&h<6;
   b.innerHTML=me.in?`<span class="small">👆 حضورك اليوم <b class="num">${atH12(me.in)}</b>${me.inQ?' (📴 محفوظة عالجوال، بتنرفع لما يرجع النت)':atMyClaim(me.inR)}${me.out?` · انصرافك <b class="num">${atH12(me.out)}</b>${me.outQ?' (📴 محفوظة عالجوال)':atMyClaim(me.outR)}`:''}</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm${me.out?'':' primary'}" type="button" data-act="at-out">${me.out?'👋 انصرف من جديد':'👋 انصرف'}</button><button class="btn sm" type="button" data-act="at-late">انصرفت قبل وما كان في نت؟</button></span>`
     :y?`<span class="small">👆 حضورك امبارح <b class="num">${atH12(me.yIn)}</b></span><button class="btn sm primary" type="button" data-act="at-out">👋 انصرف</button>`
-    :fri?'':`<span class="small">لسّا ما سجّلت حضورك اليوم</span><button class="btn sm primary" type="button" data-act="at-gate">👆 سجّل حضور</button>`;
+    :fri?'':`<span class="small">لسّا ما سجّلت حضورك اليوم</span><button class="btn sm primary" type="button" data-act="${atOn()?'at-gate':'at-in'}">👆 سجّل حضور</button>`;
   b.hidden=!b.innerHTML}
 const atMyClaim=r=>!r||!r.claim?'':r.off_at&&r.ok==='y'?` (📴 بصمة بلا نت ${atH12v(r.claim)})`:r.ok==='y'?` (✔️ المدير قبل ${atH12v(r.claim)})`:r.ok==='n'?` (✖ المدير رفض ${atH12v(r.claim)})`:` (⏳ كاتب ${atH12v(r.claim)}، ناطر موافقة المدير)`;
 function atGate(msg){const g=$('#attgate');if(!g)return;const nm=S.F.rname||'';const web=bioKind()!=='native';
@@ -6762,7 +6764,7 @@ async function atLoad(day,force){if(!atOwner())return false;if(!force&&AT.load[d
 const atEmail=id=>{const u=AT.roles.find(r=>r.emp===id);return u?String(u.id).toLowerCase():''};
 /* for the attendance book: fingerprint times of one staff member on one day */
 function atFP(id,day){const em=atEmail(id),r=em&&(AT.rows[day]||{})[em];if(!r)return{};return{in:r.in?atEff(r.in):'',out:r.out?atEff(r.out):'',ri:r.in,ro:r.out}}
-function atCardHTML(){const L=AT.roles.filter(u=>u.att===true);if(!L.length)return'';const d=today(),R=AT.rows[d]||{},fri=atFri(d),h=atNowH();
+function atCardHTML(){const L=AT.roles.filter(u=>u.att===true&&String(u.id).toLowerCase()!==AT.myEmail);if(AT.myEmail)L.unshift({id:AT.myEmail,name:'أنا (المدير)'});if(!L.length)return'';const d=today(),R=AT.rows[d]||{},fri=atFri(d),h=atNowH();
   const nm=u=>{const e=(S.staff||[]).find(x=>x.id===u.emp);return e?e.name:(u.name||String(u.id).replace(/@thiqa\.local$/,''))};
   const em=u=>String(u.id).toLowerCase(),dec=(u,x)=>x&&x.claim&&x.ok==='w'?`<span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${x.note?`<span class="small">«${esc(x.note)}»</span>`:''}<button class="btn sm primary" type="button" data-act="at-dec" data-e="${esc(em(u))}" data-d="${d}" data-k="${x.kind}" data-v="1">✔️ قبول ${atH12v(x.claim)}</button><button class="btn sm" type="button" data-act="at-dec" data-e="${esc(em(u))}" data-d="${d}" data-k="${x.kind}" data-v="0">✖ رفض</button></span>`:'';
   const rows=L.map(u=>{const r=R[em(u)]||{},lt=r.in?atLate(atEff(r.in)):0;
@@ -7122,7 +7124,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261223-1600';
+const BUILD='20261223-1610';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
