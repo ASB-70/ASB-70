@@ -6440,7 +6440,7 @@ function shlPage(codes,G,qrg,r,dt,bar){const DPM=200/25.4,W=Math.round(210*DPM),
     for(;fs>=Math.round(2.5*DPM);fs--){x.font='600 '+fs+'px '+FD;lines=[];let cur='';for(const w of nm.split(' ')){const t=cur?cur+' '+w:w;if(x.measureText(t).width<=tw||!cur)cur=t;else{lines.push(cur);cur=w}}if(cur)lines.push(cur);if(lines.length<=2&&lines.every(l=>x.measureText(l).width<=tw))break}
     if(lines.length>2){lines=lines.slice(0,2);while(x.measureText(lines[1]+'…').width>tw&&lines[1].length>1)lines[1]=lines[1].slice(0,-1);lines[1]+='…'}
     lines.forEach((l,j)=>x.fillText(l,R0,Y+pad+fs*(j+1)*1.08));const nmB=Y+pad+fs*lines.length*1.08+0.8*DPM;
-    x.font='700 '+sf+'px '+FN;x.direction='ltr';x.textAlign='right';x.fillStyle='#333';x.fillText(String(k),R0,Y+lh-pad);
+    /* الكود: إذا طويل بيصغر لحتى يضل كامل جوّا التسعيرة */const kc=String(k);let kf=sf;x.font='700 '+kf+'px '+FN;while(x.measureText(kc).width>tw&&kf>Math.round(1.8*DPM)){kf--;x.font='700 '+kf+'px '+FN}x.direction='ltr';x.textAlign='right';x.fillStyle='#333';x.fillText(kc,R0,Y+lh-pad);
     const dzL=c.dz?(c.du||'الدزينة')+' '+shN(c.dz)+' ل.س':'',dzF=Math.round(2.9*DPM),bot=Y+lh-pad-sf*1.2-(dzL?dzF*1.2:0),avH=bot-nmB;
     const num=shN(c.main),cu='ل.س';let pf=Math.round(Math.min(14*DPM,avH*1.15)),cf;
     for(;pf>20;pf-=2){cf=Math.max(Math.round(pf*.3),Math.round(2.8*DPM));x.font='700 '+pf+'px '+FD;const w1=x.measureText(num).width;x.font='600 '+cf+'px '+FD;const w2=x.measureText(cu).width;if(w1+w2+cf*.35<=tw)break}
@@ -7143,7 +7143,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261223-1845';
+const BUILD='20261223-1915';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
