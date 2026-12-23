@@ -154,3 +154,30 @@ begin
 end $$;
 revoke all on function public.acc_att_mark_for(text, text, double precision, double precision, real, boolean) from public, anon;
 grant execute on function public.acc_att_mark_for(text, text, double precision, double precision, real, boolean) to authenticated;
+
+-- 2026-12-23 مساءً: acc_att_mark_for ما كانت انحفظت (انلغت مع تجربة rollback). رجعت انعملت، وصارت لكل موظف: اللي إله حساب على إيميله.
+create or replace function public.acc_att_mark_for(p_emp text, p_kind text, p_lat double precision, p_lng double precision, p_acc real default null, p_mock boolean default null)
+returns timestamptz language plpgsql security definer set search_path to '' as $$
+declare k text; d date; r timestamptz; far int; s jsonb;
+begin
+  if not public.acc_is_owner() then raise exception 'not allowed'; end if;
+  select x.data into s from public.acc_docs x where x.path = 'staff/' || coalesce(p_emp,'');
+  if s is null or coalesce(s->>'role','') in ('head','mgr') or (coalesce(s->>'end','') <> '' and s->>'end' < to_char(now() at time zone 'Asia/Damascus', 'YYYY-MM-DD')) then raise exception 'bad emp'; end if;
+  if p_kind not in ('in','out') then raise exception 'bad kind'; end if;
+  if p_lat is null or p_lng is null or p_lat not between -90 and 90 or p_lng not between -180 and 180 then raise exception 'no loc'; end if;
+  far := public.acc_att_far(p_lat, p_lng, p_acc);
+  if far is not null then raise exception 'far:%', far using errcode = 'PT409'; end if;
+  -- موظف إله حساب (سيف، عبيدة): بتنحفظ على إيميله نفسه، فما بتتكرر مع بصمته هو
+  k := coalesce((select lower(substr(x.path, 7)) from public.acc_docs x where x.path like 'roles/%' and x.data->>'emp' = p_emp limit 1), 'emp:' || p_emp); d := (now() at time zone 'Asia/Damascus')::date;
+  if p_kind = 'in' then
+    insert into public.acc_att(email, day, kind, lat, lng, acc, note, trust, mock) values (k, d, 'in', p_lat, p_lng, p_acc, 'سجّلها المدير', true, p_mock) on conflict do nothing;
+  else
+    insert into public.acc_att(email, day, kind, lat, lng, acc, note, trust, mock) values (k, d, 'out', p_lat, p_lng, p_acc, 'سجّلها المدير', true, p_mock)
+      on conflict (email, day, kind) do update set at = now(), lat = excluded.lat, lng = excluded.lng, acc = excluded.acc, note = excluded.note, claim = null, ok = null, dec_at = null, off_at = null, trust = true, mock = excluded.mock;
+  end if;
+  select a.at into r from public.acc_att a where a.email = k and a.day = d and a.kind = p_kind;
+  return r;
+end $$;
+revoke all on function public.acc_att_mark_for(text, text, double precision, double precision, real, boolean) from public, anon;
+grant execute on function public.acc_att_mark_for(text, text, double precision, double precision, real, boolean) to authenticated;
+
