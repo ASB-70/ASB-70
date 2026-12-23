@@ -208,3 +208,137 @@ on conflict do nothing;
 
 -- 10:07 الصبح و8:07 المسا بتوقيت دمشق
 select cron.schedule('acc-scout-ar', '7 7,17 * * *', $$select net.http_post(url:='https://ecvzyptrpekgsouhgbdb.supabase.co/functions/v1/acc-scout-ar', headers:='{"Content-Type":"application/json"}'::jsonb, body:='{}'::jsonb, timeout_milliseconds:=140000)$$);
+
+-- ===== 🇹🇷 تركيا و🇮🇶 أربيل و🇨🇳 سوق ييوو + زر «جولة هلق» (2026-12-23) =====
+-- cc: ER = العراق (أربيل)، TR = تركيا، CN = سوق ييوو (بيروح لجدول acc_scout_yw لأنو جملة: أقل كمية ومورّد)
+-- kind: hi = Home Istanbul، lz = متجر على Lezzoo، yw = كلمة بحث بموقع سوق ييوو Yiwugo (shop = اسم الفئة بالعربي)
+alter table public.acc_scout_ar_src drop constraint if exists acc_scout_ar_src_cc_check, drop constraint if exists acc_scout_ar_src_kind_check;
+alter table public.acc_scout_ar_src add constraint acc_scout_ar_src_cc_check check (cc in ('JO','EG','IQ','LB','TR','ER','CN')),
+  add constraint acc_scout_ar_src_kind_check check (kind in ('shopify','woo','hi','lz','yw'));
+alter table public.acc_scout_ar add column if not exists orig text;  -- الاسم الأصلي قبل الترجمة
+
+create table if not exists public.acc_scout_yw(
+  id bigserial primary key,
+  at timestamptz not null default now(),
+  day date,                                   -- تاريخ تنزيل الصورة بالسوق
+  cat text not null,                          -- الفئة
+  title text not null,
+  orig text,
+  url text not null unique check (url ~ '^https://'),
+  price numeric,                              -- سعر الجملة باليوان، price2 = أعلى سعر إذا في مجال
+  price2 numeric,
+  usd numeric,
+  moq text not null default '',
+  sup text not null default '',
+  sup_url text check (sup_url is null or sup_url ~ '^https://'),
+  mart text not null default '',
+  img text check (img is null or img ~ '^https://'),
+  k uuid not null default gen_random_uuid() unique,
+  star boolean not null default false,
+  hid boolean not null default false
+);
+create index if not exists acc_scout_yw_at on public.acc_scout_yw(at desc);
+-- كل كبسة على زر «جولة هلق» بتشغّل جولة منافسين
+create table if not exists public.acc_scout_ask(id bigserial primary key, at timestamptz not null default now(), ok boolean not null default true, err text);
+alter table public.acc_scout_yw enable row level security;
+alter table public.acc_scout_ask enable row level security;
+revoke all on public.acc_scout_yw, public.acc_scout_ask from anon, authenticated;
+create policy acc_scout_yw_r on public.acc_scout_yw for select to authenticated using (public.acc_is_owner());
+create policy acc_scout_yw_u on public.acc_scout_yw for update to authenticated using (public.acc_is_owner()) with check (public.acc_is_owner());
+create policy acc_scout_ask_r on public.acc_scout_ask for select to authenticated using (public.acc_is_owner());
+grant select on public.acc_scout_yw, public.acc_scout_ask to authenticated;
+grant update (star, hid) on public.acc_scout_yw to authenticated;
+
+-- حفظ جولة المتاجر وييوو، وإشعار واحد فيه عدد الجديد بكل بلد. q=1: متجر أول مرة بينقرا، بلا إشعار
+create or replace function public.acc_scout_ar_save(p jsonb) returns int
+language plpgsql security definer set search_path to '' as $$
+declare x jsonb; nid bigint; n int := 0; nn int := 0; c jsonb := '{}'; k text; b text; ref text;
+begin
+  for x in select * from jsonb_array_elements(coalesce(p->'items', '[]'::jsonb)) loop
+    nid := null; k := x->>'cc';
+    if k = 'CN' then
+      insert into public.acc_scout_yw(day, cat, title, url, price, price2, usd, moq, sup, sup_url, mart, img)
+        values (nullif(x->>'day', '')::date, x->>'shop', left(x->>'title', 300), x->>'url', nullif(x->>'price', '')::numeric, nullif(x->>'price2', '')::numeric,
+                nullif(x->>'usd', '')::numeric, left(coalesce(x->>'moq', ''), 60), left(coalesce(x->>'sup', ''), 120), nullif(x->>'sup_url', ''), coalesce(x->>'mart', ''), nullif(x->>'img', ''))
+        on conflict do nothing returning id into nid;
+    else
+      insert into public.acc_scout_ar(day, cc, shop, title, url, price, cur, usd, img)
+        values (nullif(x->>'day', '')::date, k, x->>'shop', left(x->>'title', 300), x->>'url',
+                nullif(x->>'price', '')::numeric, coalesce(x->>'cur', ''), nullif(x->>'usd', '')::numeric, nullif(x->>'img', ''))
+        on conflict do nothing returning id into nid;
+    end if;
+    if nid is null then continue; end if;
+    n := n + 1;
+    if x->>'q' is null then nn := nn + 1; c := c || jsonb_build_object(k, coalesce((c->>k)::int, 0) + 1); ref := coalesce(ref, k || nid); end if;
+  end loop;
+  update public.acc_scout_ar_src s set err = y->>'err', max_id = greatest(s.max_id, coalesce((y->>'max_id')::bigint, 0)),
+         ok_at = case when y->>'err' is null then now() else s.ok_at end
+    from jsonb_array_elements(coalesce(p->'src', '[]'::jsonb)) y where s.id = (y->>'id')::int;
+  if nn = 0 then return n; end if;
+  select string_agg(l.nm || ' ' || (c->>l.k), ' · ' order by l.o) into b
+    from (values (1,'TR','تركيا'),(2,'CN','سوق ييوو'),(3,'ER','أربيل'),(4,'IQ','العراق'),(5,'LB','لبنان'),(6,'JO','الأردن'),(7,'EG','مصر')) l(o,k,nm) where c ? l.k;
+  perform public.acc_notify_push('scout', '🌍 ' || case when nn = 1 then 'صنف جديد' when nn = 2 then 'صنفين جداد' when nn <= 10 then nn || ' أصناف جديدة' else nn || ' صنف جديد' end || ' من برّا سوريا',
+    b, case when c - 'CN' = '{}'::jsonb then 'scout:yw' else 'scout:ar' end, 'scoutar:' || ref);
+  return n;
+end $$;
+revoke all on function public.acc_scout_ar_save(jsonb) from public, anon, authenticated;
+grant execute on function public.acc_scout_ar_save(jsonb) to service_role;
+
+-- الأسماء اللي لسا بلا عربي، وحفظ ترجمتها. الجولة المجدولة بتترجمهم بطريقها، وhide=true بيخفي اللي مو أدوات منزلية. t: ar = المتاجر، yw = ييوو
+create or replace function public.acc_scout_tr_list(p_n int default 40) returns table(t text, id bigint, title text)
+language sql stable security definer set search_path to '' as $$
+  select * from (select 'yw'::text, y.id, y.title from public.acc_scout_yw y where y.orig is null and not y.hid and y.title !~ '[ء-ي]'
+    union all select 'ar', a.id, a.title from public.acc_scout_ar a where a.orig is null and not a.hid and a.title !~ '[ء-ي]') q(t, id, title) order by 2 desc limit least(p_n, 400)
+$$;
+create or replace function public.acc_scout_tr_save(p jsonb) returns int
+language plpgsql security definer set search_path to '' as $$
+declare a int; b int;
+begin
+  update public.acc_scout_ar s set hid = true from jsonb_array_elements(p) x where x->>'t' = 'ar' and x->>'hide' = 'true' and s.id = (x->>'id')::bigint and s.orig is null and not s.star;
+  update public.acc_scout_yw s set hid = true from jsonb_array_elements(p) x where x->>'t' = 'yw' and x->>'hide' = 'true' and s.id = (x->>'id')::bigint and s.orig is null and not s.star;
+  update public.acc_scout_ar s set orig = s.title, title = left(btrim(x->>'title'), 200) from jsonb_array_elements(p) x
+    where x->>'t' = 'ar' and s.id = (x->>'id')::bigint and s.orig is null and x->>'title' ~ '[ء-ي]'; get diagnostics a = row_count;
+  update public.acc_scout_yw s set orig = s.title, title = left(btrim(x->>'title'), 200) from jsonb_array_elements(p) x
+    where x->>'t' = 'yw' and s.id = (x->>'id')::bigint and s.orig is null and x->>'title' ~ '[ء-ي]'; get diagnostics b = row_count;
+  return a + b;
+end $$;
+revoke all on function public.acc_scout_tr_list(int), public.acc_scout_tr_save(jsonb) from public, anon, authenticated;
+
+-- حماية الزر: جولة منافسين وحدة بالساعة، و3 باليوم (بتوقيت دمشق). بترجع رقم الكبسة، أو إيمتى بيصير فيه
+create or replace function public.acc_scout_claim() returns jsonb
+language plpgsql security definer set search_path to '' as $$
+declare l timestamptz; n int; d timestamptz := date_trunc('day', now() at time zone 'Asia/Damascus') at time zone 'Asia/Damascus'; i bigint;
+begin
+  perform pg_advisory_xact_lock(hashtext('acc_scout_claim'));
+  select max(at), count(*) filter (where at >= d) into l, n from public.acc_scout_ask where ok;
+  if n >= 3 then return jsonb_build_object('next', d + interval '1 day'); end if;
+  if l > now() - interval '1 hour' then return jsonb_build_object('next', l + interval '1 hour'); end if;
+  insert into public.acc_scout_ask default values returning id into i;
+  return jsonb_build_object('id', i);
+end $$;
+create or replace function public.acc_scout_unclaim(p_id bigint, p_err text) returns void
+language sql security definer set search_path to '' as $$ update public.acc_scout_ask set ok = false, err = left(p_err, 200) where id = p_id $$;
+revoke all on function public.acc_scout_claim(), public.acc_scout_unclaim(bigint, text) from public, anon, authenticated;
+grant execute on function public.acc_scout_claim(), public.acc_scout_unclaim(bigint, text) to service_role;
+
+insert into public.acc_scout_ar_src(cc, shop, kind, base, path, cur) values
+ ('TR','Evle','shopify','https://www.evle.com.tr','/products.json','TRY'),
+ ('TR','Nehir','shopify','https://www.nehir.com.tr','/products.json','TRY'),
+ ('TR','Jumbo','shopify','https://www.jumbo.com.tr','/products.json','TRY'),
+ ('TR','Rakle','shopify','https://www.rakle.com.tr','/products.json','TRY'),
+ ('TR','Viracasa','shopify','https://viracasa.com','/products.json','TRY'),
+ ('TR','Şahane Pazar','shopify','https://sahanepazar.com','/products.json','TRY'),
+ ('TR','King','shopify','https://king.com.tr','/products.json','TRY'),
+ ('TR','Soley','shopify','https://soley.com.tr','/products.json','TRY'),
+ ('ER','Home Istanbul','hi','https://homeistanbul.com/home-decoration-ar','?category_id=79%2C84%2C76%2C81&sort=p.date_added&order=DESC','IQD'),
+ ('ER','Nest Home','lz','https://www.lezzoo.com/ar/erbil/m/nest-home-8325','','IQD'),
+ ('CN','أطقم قهوة وفناجين','yw','https://en.yiwugo.com/search/s.html?queryKey=ceramic+coffee+set','','CNY'),
+ ('CN','مكات','yw','https://en.yiwugo.com/search/s.html?queryKey=ceramic+mug+gift+box','','CNY'),
+ ('CN','أطقم شاي','yw','https://en.yiwugo.com/search/s.html?queryKey=ceramic+tea+set','','CNY'),
+ ('CN','مراطبين وبهارات','yw','https://en.yiwugo.com/search/s.html?queryKey=ceramic+seasoning+jar+set','','CNY'),
+ ('CN','صحون وزبادي','yw','https://en.yiwugo.com/search/s.html?queryKey=ceramic+tableware+set','','CNY'),
+ ('CN','ضيافة وتقديم','yw','https://en.yiwugo.com/search/s.html?queryKey=fruit+plate+snack+tray','','CNY'),
+ ('CN','كاسات بلور','yw','https://en.yiwugo.com/search/s.html?queryKey=glass+cup+set','','CNY'),
+ ('CN','رفايع مطبخ','yw','https://en.yiwugo.com/search/s.html?queryKey=kitchen+gadgets','','CNY'),
+ ('CN','تنظيم وتخزين','yw','https://en.yiwugo.com/search/s.html?queryKey=kitchen+storage+rack+organizer','','CNY')
+on conflict do nothing;
