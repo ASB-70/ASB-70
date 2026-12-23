@@ -6256,12 +6256,24 @@ async function drawPriceList(c,L,tier,SR){try{await Promise.race([document.fonts
 /* ---------- barcode / QR: camera scan on the phone app, phone browser and laptop; a USB/Bluetooth scanner still types into any search box ---------- */
 let scanStream=null;const libP={};
 function loadLib(f,g){if(window[g])return Promise.resolve(window[g]);if(!libP[f])libP[f]=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='lib/'+f+'?v=1';sc.onload=()=>window[g]?res(window[g]):rej(new Error(g));sc.onerror=()=>{delete libP[f];rej(new Error(f))};document.head.appendChild(sc)});return libP[f]}
-async function scanDet(){if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f&&f.includes('qr_code')){const d=new BarcodeDetector({formats:f});return async v=>{const r=await d.detect(v);return r&&r[0]&&r[0].rawValue||''}}}catch(e){}}
-  const jq=await loadLib('jsqr.min.js','jsQR'),cv=document.createElement('canvas'),x=cv.getContext('2d',{willReadFrequently:true});
+/* القراءة دايماً بقارئنا (jsQR). قارئ الأندرويد الجاهز (BarcodeDetector) مساعد بس: بأجهزة متل Samsung A34 بيقول إنه موجود وما بيقرا شي أو بيعلّق */
+async function scanDet(){let nat=null,nf=0;const inf={bd:'-',cv:0,n:0,rg:-1};
+  if('BarcodeDetector' in window){inf.bd='no';try{const f=await Promise.race([BarcodeDetector.getSupportedFormats(),new Promise(r=>setTimeout(r,1200))]);if(f&&f.includes('qr_code')){nat=new BarcodeDetector({formats:f});inf.bd='ok'}}catch(e){inf.bd='err'}}
+  let jq=null;try{jq=await loadLib('jsqr.min.js','jsQR')}catch(e){if(!nat)throw e}
   /* رمز تسعيرة الرف صغير (1.5 سم): كل محاولة منقرا قصّة غير من نص الصورة بدقتها الكاملة، بدل ما نصغّر الصورة كلها ويضيع الرمز */
-  const T=[[.65,800],[.4,800],[1,800],[.65,480],[.4,300]];let n=0;
-  return async v=>{const vw=v.videoWidth,vh=v.videoHeight;if(!vw||!vh)return'';const [k,mx]=T[n++%T.length],q=Math.round(Math.min(vw,vh)*k),w=k===1?vw:q,h=k===1?vh:q,s=Math.min(1,mx/Math.max(w,h));cv.width=Math.round(w*s);cv.height=Math.round(h*s);x.drawImage(v,(vw-w)/2,(vh-h)/2,w,h,0,0,cv.width,cv.height);const im=x.getImageData(0,0,cv.width,cv.height),r=jq(im.data,cv.width,cv.height,{inversionAttempts:'dontInvert'});return r&&r.data||''}}
+  const T=[[.65,800],[.4,800],[1,800],[.65,480],[.4,300]];
+  /* في أجهزة صورة الفيديو بتوصل فاضية (لون واحد) للرسم العادي: مننتقل لطريقة نسخ تانية */
+  const mk=o=>{const c=document.createElement('canvas');return{c,x:c.getContext('2d',o)}},CV=[mk({willReadFrequently:true}),mk({willReadFrequently:false}),mk({willReadFrequently:false})];
+  const own=async v=>{const vw=v.videoWidth,vh=v.videoHeight;if(!vw||!vh)return'';const m=inf.cv%3,{c,x}=CV[m],[k,mx]=T[inf.n++%T.length],q=Math.round(Math.min(vw,vh)*k),w=k===1?vw:q,h=k===1?vh:q,s=Math.min(1,mx/Math.max(w,h));c.width=Math.round(w*s);c.height=Math.round(h*s);
+    let src=v;if(m===2)try{src=await createImageBitmap(v)}catch(e){src=v}
+    x.drawImage(src,(vw-w)/2,(vh-h)/2,w,h,0,0,c.width,c.height);if(src!==v)src.close();const im=x.getImageData(0,0,c.width,c.height),d=im.data;
+    let a=255,b=0;for(let i=1;i<d.length;i+=1604){const g=d[i];if(g<a)a=g;if(g>b)b=g}inf.rg=b-a;if(b-a<10)inf.cv++;
+    const r=jq(d,c.width,c.height,{inversionAttempts:'dontInvert'});return r&&r.data||''};
+  const sys=async v=>{try{const r=await Promise.race([nat.detect(v),new Promise((_,j)=>setTimeout(()=>j(new Error('slow')),1200))]);return r&&r[0]&&r[0].rawValue||''}catch(e){inf.bd=String(e&&e.message||e).slice(0,60);if(++nf>=3&&jq)nat=null;return''}};
+  let t=0;const f=async v=>{if(nat&&(!jq||t++%4===3))return sys(v);return own(v)};f.inf=inf;return f}
 let scanAC=null;function scanBeep(ok){try{scanAC=scanAC||new (window.AudioContext||window.webkitAudioContext)();const o=scanAC.createOscillator(),g=scanAC.createGain();o.frequency.value=ok?1760:320;g.gain.value=.12;o.connect(g);g.connect(scanAC.destination);o.start();o.stop(scanAC.currentTime+(ok?.09:.28))}catch(e){}try{navigator.vibrate&&navigator.vibrate(ok?40:[80,60,80])}catch(e){}}
+/* إذا ما انقرا الرمز بعد 6 ثواني: سطر فحص تقني (بلا صورة وبلا أسماء) لحتى نعرف السبب عن بعد. مرة وحدة كل ما ينفتح البرنامج */
+function scanDiag(i,v,tr){if(S.scDg||!EXT||!S.db||!S.db.table)return;S.scDg=1;try{const g=tr.getSettings?tr.getSettings():{};S.db.table('rpc/acc_push_diag','',{method:'POST',quiet:true,body:JSON.stringify({p_msg:'scan '+BUILD+' v'+v.videoWidth+'x'+v.videoHeight+' z'+(g.zoom||0)+' '+(g.focusMode||'')+' n'+i.n+' rg'+i.rg+' cv'+i.cv+' bd:'+i.bd})}).catch(()=>{})}catch(e){}}
 /* onCode(code) may return {ok,msg}; o.multi keeps the camera open to scan item after item */
 async function scanOpen(onCode,o){o=o||{};if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){toast('هالجهاز ما بيسمح بفتح الكاميرا من البرنامج. فيك توصل قارئ باركود وتمسح جوّا خانة البحث.');return}
   if(document.getElementById('scanov'))return;
@@ -6283,7 +6295,7 @@ async function scanOpen(onCode,o){o=o||{};if(!(navigator.mediaDevices&&navigator
     if(cp.zoom&&cp.zoom.max>1)tr.applyConstraints({advanced:[{zoom:Math.min(1.8,cp.zoom.max)}]}).catch(()=>{});/* تقريب: الكاميرا ما بتوضّح عن قريب كتير */
     if(cp.torch){const tb=$('#scant');tb.hidden=false;let on=false;tb.onclick=()=>{on=!on;tr.applyConstraints({advanced:[{torch:on}]}).catch(()=>{});tb.classList.toggle('primary',on)}}}catch(e){}
   let last='',lastT=0,busy=false;
-  const hint=setTimeout(()=>{const m=$('#scanmsg');if(!done&&!last&&m){m.style.color='#ffe08a';m.textContent='لسا ما انقرا. خلي الرمز بنص المربع وعلى بعد شبر تقريباً (15 إلى 20 سم)، وإذا العتمة قوية شعّل الضو.'}},6000);
+  const hint=setTimeout(()=>{const m=$('#scanmsg');if(!done&&!last&&m){scanDiag(det.inf,v,tr);m.style.color='#ffe08a';m.textContent='لسا ما انقرا. خلي الرمز بنص المربع وعلى بعد شبر تقريباً (15 إلى 20 سم)، وإذا العتمة قوية شعّل الضو.'}},6000);
   const tick=async()=>{if(done)return;if(!busy){busy=true;let code='';try{code=String(await det(v)||'').trim()}catch(e){}busy=false;
       if(code&&!done){const now=Date.now();if(code===last&&now-lastT<1300){lastT=now}else{last=code;lastT=now;clearTimeout(hint);
         if(!o.multi){stop();onCode(code);return}
@@ -7150,7 +7162,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261223-1945';
+const BUILD='20261223-2010';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
