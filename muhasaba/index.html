@@ -6749,6 +6749,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="at-"
   if(a==='at-in'){const box=$('#atcl'),cl=box&&!box.hidden?(($('#at-cl')||{}).value||''):'',nt=box&&!box.hidden?(($('#at-nt')||{}).value||'').trim():'';if(box&&!box.hidden&&!cl){const m=$('#atmsg');if(m)m.textContent='اكتب الساعة اللي وصلت فيها';return}atMark('in',cl,nt);return}
   if(a==='at-gate'){AT.skip=false;atGate();return}if(a==='at-clt'){const x=$('#atcl');if(x)x.hidden=!x.hidden;return}
   if(a==='at-out'){atMark('out');return}
+  if(a==='at-for'){atMarkFor(D.e,D.k,D.n||'');return}
   if(a==='at-openloc'){try{window.Android.openLoc()}catch(er){}return}if(a==='at-appset'){try{window.Android.openAppSet()}catch(er){}return}
   if(a==='at-late'){S.F.sheetAt=1;openSheet(`<h2>👋 انصراف متأخر بالتسجيل</h2><span class="small muted">إذا طلعت من الشغل وما قدرت تبصم وقتها، اكتب الساعة اللي طلعت فيها. البصمة بتنسجّل هلق بوقتها الحقيقي، والمدير بيوافق على الوقت اللي كتبته أو لأ.</span><div class="field"><label for="at-ocl">الساعة اللي طلعت فيها</label><input type="time" id="at-ocl"></div><div class="field"><label for="at-ont">شو صار؟</label><input id="at-ont" placeholder="مثلاً ما كان في نت"></div><button class="btn primary" type="button" data-act="at-out-cl">👆 بصمة الانصراف</button><div class="small" id="atmsg"></div><button class="btn" type="button" data-act="close">إلغاء</button>`);return}
   if(a==='at-out-cl'){const cl=(($('#at-ocl')||{}).value||'');if(!cl){toast('اكتب الساعة اللي طلعت فيها');return}atMark('out',cl,(($('#at-ont')||{}).value||'').trim());return}
@@ -6769,13 +6770,22 @@ async function atLoad(day,force){if(!atOwner())return false;if(!force&&AT.load[d
   const o={};for(const r of a){(o[r.email]=o[r.email]||{})[r.kind]=r}const ch=JSON.stringify(o)!==JSON.stringify(AT.rows[day]||{});AT.rows[day]=o;return ch}
 const atEmail=id=>{const u=AT.roles.find(r=>r.emp===id);return u?String(u.id).toLowerCase():''};
 /* for the attendance book: fingerprint times of one staff member on one day */
-function atFP(id,day){const em=atEmail(id),r=em&&(AT.rows[day]||{})[em];if(!r)return{};return{in:r.in?atEff(r.in):'',out:r.out?atEff(r.out):'',ri:r.in,ro:r.out}}
-function atCardHTML(){const L=AT.roles.filter(u=>u.att===true&&String(u.id).toLowerCase()!==AT.myEmail);if(AT.myEmail)L.unshift({id:AT.myEmail,name:'أنا (المدير)'});if(!L.length)return'';const d=today(),R=AT.rows[d]||{},fri=atFri(d),h=atNowH();
+function atFP(id,day){const em=atEmail(id)||'emp:'+id,r=(AT.rows[day]||{})[em];if(!r)return{};return{in:r.in?atEff(r.in):'',out:r.out?atEff(r.out):'',ri:r.in,ro:r.out}}
+/* employee with no phone (e.g. حسن ورد): the owner fingerprints for him from his own phone; saved on the employee as «سجّلها المدير» */
+function atPxBtn(u,r,name){const f=String(name||'').trim().split(/\s+/)[0]||'الموظف',k=r.in?'out':'in';
+  return`<span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${r.in||r.out?'<span class="chip c-zero">✍️ سجّلها المدير</span>':''}<button class="btn sm${r.out?'':' primary'}" type="button" data-act="at-for" data-e="${esc(u.emp)}" data-k="${k}" data-n="${esc(f)}">${k==='in'?'👆 '+esc(f)+' وصل':r.out?'👋 '+esc(f)+' طلع من جديد':'👋 '+esc(f)+' طلع'}</button></span>`}
+async function atMarkFor(emp,kind,f){if(AT.busy)return;if(atOffline()){toast('لازم يكون في نت لتسجّل عن '+f);return}AT.busy=true;
+  try{if(!bioKind()){toast('جهازك ما فيه بصمة أو قفل');return}toast('حط بصمتك لتسجّل '+(kind==='in'?'وصول ':'طلوع ')+f+'…');S.bioWait=true;let ok=false;try{ok=await bioAuth()}finally{S.bioWait=false}if(!ok){toast('ما زبطت البصمة، جرّب مرة تانية');return}
+    const p=await atPos();if(!p){toast(AT.posErr==='off'?'📍 الموقع مسكّر بجوالك، افتحه وجرّب':AT.posErr==='perm'?'📍 التطبيق ما عنده إذن للموقع':'📍 ما قدرنا نلقط موقعك، قرّب من الباب وجرّب');return}{const far=await atFar(p);if(far){toast(atFarMsg(far));return}}
+    const at=await S.db.table('rpc/acc_att_mark_for','',{method:'POST',body:JSON.stringify({p_emp:emp,p_kind:kind,p_lat:p.lat,p_lng:p.lng,p_acc:p.acc,p_mock:p.mock==null?null:p.mock})});
+    audit('att',(kind==='in'?'تسجيل وصول ':'تسجيل طلوع ')+f+' من جوال المدير',{emp});await atLoad(today(),true);atCardPaint();toast((kind==='in'?'✅ انسجّل وصول ':'👋 انسجّل طلوع ')+f+' '+atH12(at||Date.now()))}
+  catch(e){console.error(e);const fm=e&&e.status===409&&/^far:(\d+)/.exec(e.detail||'');toast(fm?atFarMsg(fm[1]):'ما انسجّل، جرّب مرة تانية')}finally{AT.busy=false}}
+function atCardHTML(){const L=AT.roles.filter(u=>u.att===true&&String(u.id).toLowerCase()!==AT.myEmail);if(AT.myEmail)L.unshift({id:AT.myEmail,name:'أنا (المدير)'});{const lk=new Set(AT.roles.map(u=>u.emp).filter(Boolean));for(const e of (S.staff||[]))if(empActive(e)&&!ownerRole(e)&&!lk.has(e.id))L.push({id:'emp:'+e.id,emp:e.id,px:1})}if(!L.length)return'';const d=today(),R=AT.rows[d]||{},fri=atFri(d),h=atNowH();
   const nm=u=>{const e=(S.staff||[]).find(x=>x.id===u.emp);return e?e.name:(u.name||String(u.id).replace(/@thiqa\.local$/,''))};
   const em=u=>String(u.id).toLowerCase(),dec=(u,x)=>x&&x.claim&&x.ok==='w'?`<span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${x.note?`<span class="small">«${esc(x.note)}»</span>`:''}<button class="btn sm primary" type="button" data-act="at-dec" data-e="${esc(em(u))}" data-d="${d}" data-k="${x.kind}" data-v="1">✔️ قبول ${atH12v(x.claim)}</button><button class="btn sm" type="button" data-act="at-dec" data-e="${esc(em(u))}" data-d="${d}" data-k="${x.kind}" data-v="0">✖ رفض</button></span>`:'';
   const rows=L.map(u=>{const r=R[em(u)]||{},lt=r.in?atLate(atEff(r.in)):0;
     return`<div class="row" style="flex-wrap:wrap;gap:6px;align-items:flex-start"><span class="who"><b>${esc(nm(u))}</b><small>${r.in?`<span>${r.in.off_at?'📤 انرفعت':'👆 بصم دخول'} <b class="num">${atH12(r.in.at)}</b></span>${atClaimTxt(r.in)}${lt>0?`<span class="chip c-due">⏰ تأخير ${atMin(lt)}</span>`:'<span class="chip c-credit">عالوقت ✅</span>'}${atWhere(r.in)}`:fri?'<span class="muted">جمعة</span>':`<span class="chip ${h>T_IN?'c-debt':'c-zero'}">لسّا ما سجّل</span>`}</small>
-     ${dec(u,r.in)}${r.out?`<small><span>${r.out.off_at?'📤 انصراف انرفع':'👆 بصم انصراف'} <b class="num">${atH12(r.out.at)}</b></span>${(v=>v&&hm2(v)>=6&&hm2(v)<T_OUT?`<span class="chip c-due">🚪 طلع بكير ${atMin(Math.round((T_OUT-hm2(v))*60))}</span>`:'')(atEff(r.out))}${atClaimTxt(r.out)}${atWhere(r.out)}</small>`:''}${dec(u,r.out)}</span></div>`}).join('');
+     ${dec(u,r.in)}${r.out?`<small><span>${r.out.off_at?'📤 انصراف انرفع':'👆 بصم انصراف'} <b class="num">${atH12(r.out.at)}</b></span>${(v=>v&&hm2(v)>=6&&hm2(v)<T_OUT?`<span class="chip c-due">🚪 طلع بكير ${atMin(Math.round((T_OUT-hm2(v))*60))}</span>`:'')(atEff(r.out))}${atClaimTxt(r.out)}${atWhere(r.out)}</small>`:''}${dec(u,r.out)}${u.px?atPxBtn(u,r,nm(u)):''}</span></div>`}).join('');
   return`<div class="sechead"><h2>🕘 دوام اليوم</h2><small>${L.filter(u=>R[String(u.id).toLowerCase()]&&R[String(u.id).toLowerCase()].in).length} من ${L.length} بصموا</small></div><div class="list">${rows}</div><button class="btn sm" type="button" data-act="at-open" style="align-self:flex-start">فتح دفتر الدوام</button>`}
 function atCardPaint(){const v=$('#v-home');if(!v||!atOwner())return;let c=$('#attcard');const html=atCardHTML();
   if(!html){if(c)c.remove();return}if(!c){c=document.createElement('div');c.id='attcard';c.className='sec';const t=[...v.querySelectorAll('.sec')].find(x=>/فريق العمل/.test(x.textContent));if(t)v.insertBefore(c,t);else v.appendChild(c)}if(c.innerHTML!==html)c.innerHTML=html}
@@ -7130,7 +7140,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261223-1710';
+const BUILD='20261223-1800';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
