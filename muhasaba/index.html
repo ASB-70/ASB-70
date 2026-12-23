@@ -6258,7 +6258,9 @@ let scanStream=null;const libP={};
 function loadLib(f,g){if(window[g])return Promise.resolve(window[g]);if(!libP[f])libP[f]=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='lib/'+f+'?v=1';sc.onload=()=>window[g]?res(window[g]):rej(new Error(g));sc.onerror=()=>{delete libP[f];rej(new Error(f))};document.head.appendChild(sc)});return libP[f]}
 async function scanDet(){if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f&&f.includes('qr_code')){const d=new BarcodeDetector({formats:f});return async v=>{const r=await d.detect(v);return r&&r[0]&&r[0].rawValue||''}}}catch(e){}}
   const jq=await loadLib('jsqr.min.js','jsQR'),cv=document.createElement('canvas'),x=cv.getContext('2d',{willReadFrequently:true});
-  return async v=>{const vw=v.videoWidth,vh=v.videoHeight;if(!vw||!vh)return'';const s=Math.min(1,800/Math.max(vw,vh));cv.width=Math.round(vw*s);cv.height=Math.round(vh*s);x.drawImage(v,0,0,cv.width,cv.height);const im=x.getImageData(0,0,cv.width,cv.height),r=jq(im.data,cv.width,cv.height,{inversionAttempts:'dontInvert'});return r&&r.data||''}}
+  /* رمز تسعيرة الرف صغير (1.5 سم): كل محاولة منقرا قصّة غير من نص الصورة بدقتها الكاملة، بدل ما نصغّر الصورة كلها ويضيع الرمز */
+  const T=[[.65,800],[.4,800],[1,800],[.65,480],[.4,300]];let n=0;
+  return async v=>{const vw=v.videoWidth,vh=v.videoHeight;if(!vw||!vh)return'';const [k,mx]=T[n++%T.length],q=Math.round(Math.min(vw,vh)*k),w=k===1?vw:q,h=k===1?vh:q,s=Math.min(1,mx/Math.max(w,h));cv.width=Math.round(w*s);cv.height=Math.round(h*s);x.drawImage(v,(vw-w)/2,(vh-h)/2,w,h,0,0,cv.width,cv.height);const im=x.getImageData(0,0,cv.width,cv.height),r=jq(im.data,cv.width,cv.height,{inversionAttempts:'dontInvert'});return r&&r.data||''}}
 let scanAC=null;function scanBeep(ok){try{scanAC=scanAC||new (window.AudioContext||window.webkitAudioContext)();const o=scanAC.createOscillator(),g=scanAC.createGain();o.frequency.value=ok?1760:320;g.gain.value=.12;o.connect(g);g.connect(scanAC.destination);o.start();o.stop(scanAC.currentTime+(ok?.09:.28))}catch(e){}try{navigator.vibrate&&navigator.vibrate(ok?40:[80,60,80])}catch(e){}}
 /* onCode(code) may return {ok,msg}; o.multi keeps the camera open to scan item after item */
 async function scanOpen(onCode,o){o=o||{};if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){toast('هالجهاز ما بيسمح بفتح الكاميرا من البرنامج. فيك توصل قارئ باركود وتمسح جوّا خانة البحث.');return}
@@ -6271,14 +6273,19 @@ async function scanOpen(onCode,o){o=o||{};if(!(navigator.mediaDevices&&navigator
   document.body.appendChild(ov);let done=false;
   const stop=()=>{if(done)return;done=true;try{scanStream&&scanStream.getTracks().forEach(t=>t.stop())}catch(e){}scanStream=null;ov.remove();if(o.onClose)o.onClose()};$('#scanx').onclick=stop;
   let det;try{det=await scanDet()}catch(e){stop();toast('ما قدرت حمّل قارئ الـQR. تأكد من الإنترنت أول مرة وجرّب كمان مرة.');return}
-  try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}})}catch(e){stop();toast('ما قدرت أفتح الكاميرا. اسمح للبرنامج يستعمل الكاميرا من إعدادات الموبايل.');return}
+  try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}})}catch(e){if(done)return;const m=$('#scanmsg'),A=window.Android,no=e&&(e.name==='NotAllowedError'||e.name==='SecurityError');
+    m.style.color='#ffb3b3';m.textContent=no?'🚫 الكاميرا ممنوعة على هالبرنامج. افتح إعدادات البرنامج ← الأذونات ← الكاميرا ← سماح، وارجع امسح.':'⚠️ ما قدرت أفتح الكاميرا. سكّر أي برنامج تاني عم يستعملها وجرّب كمان مرة.';
+    if(no&&A&&A.openAppSet){const b=document.createElement('button');b.className='btn primary';b.type='button';b.id='scanset';b.textContent='⚙️ افتح إعدادات البرنامج';b.style.cssText='max-width:520px;padding:14px';b.onclick=()=>{stop();A.openAppSet()};m.after(b)}
+    $('#scanx').textContent='إغلاق';return}
   if(done){try{scanStream.getTracks().forEach(t=>t.stop())}catch(e){}scanStream=null;return}
   const v=$('#scanv'),tr=scanStream.getVideoTracks()[0];v.srcObject=scanStream;await v.play().catch(()=>{});
   try{const cp=tr.getCapabilities?tr.getCapabilities():{};if(cp.focusMode&&cp.focusMode.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+    if(cp.zoom&&cp.zoom.max>1)tr.applyConstraints({advanced:[{zoom:Math.min(1.8,cp.zoom.max)}]}).catch(()=>{});/* تقريب: الكاميرا ما بتوضّح عن قريب كتير */
     if(cp.torch){const tb=$('#scant');tb.hidden=false;let on=false;tb.onclick=()=>{on=!on;tr.applyConstraints({advanced:[{torch:on}]}).catch(()=>{});tb.classList.toggle('primary',on)}}}catch(e){}
   let last='',lastT=0,busy=false;
+  const hint=setTimeout(()=>{const m=$('#scanmsg');if(!done&&!last&&m){m.style.color='#ffe08a';m.textContent='لسا ما انقرا. خلي الرمز بنص المربع وعلى بعد شبر تقريباً (15 إلى 20 سم)، وإذا العتمة قوية شعّل الضو.'}},6000);
   const tick=async()=>{if(done)return;if(!busy){busy=true;let code='';try{code=String(await det(v)||'').trim()}catch(e){}busy=false;
-      if(code&&!done){const now=Date.now();if(code===last&&now-lastT<1300){lastT=now}else{last=code;lastT=now;
+      if(code&&!done){const now=Date.now();if(code===last&&now-lastT<1300){lastT=now}else{last=code;lastT=now;clearTimeout(hint);
         if(!o.multi){stop();onCode(code);return}
         let r;try{r=onCode(code)}catch(e){console.error(e);r={ok:false,msg:'صار خطأ'}}r=r||{ok:true,msg:code};scanBeep(r.ok!==false);
         const m=$('#scanmsg');if(m){m.textContent=r.msg||code;m.style.color=r.ok===false?'#ffb3b3':(r.warn?'#ffe08a':'#9fe3b9')}const n=$('#scann');if(n&&r.n)n.textContent=r.n}}}
@@ -7143,7 +7150,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261223-1915';
+const BUILD='20261223-1945';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
