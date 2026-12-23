@@ -16,6 +16,7 @@ create table if not exists public.acc_scout(
   have text check (have in ('no','low','ok')),                    -- ناقصك / رصيدك خلص / عندك متلها
   code text,
   note text,
+  hot_t text,                                 -- دليل الطلب من المنشور نفسه
   star boolean not null default false,
   hid boolean not null default false
 );
@@ -87,10 +88,10 @@ begin
     if x->>'url' is not null and x->>'url' !~ '^https://' then raise exception 'bad url %', x->>'url'; end if;
     if x->>'url' is null and coalesce(x->>'src', '') <> 'واتساب' then raise exception 'no source: %', x->>'title'; end if;
     nid := null;
-    insert into public.acc_scout(day, title, shop, city, src, url, price, usd, conf, have, code, note)
+    insert into public.acc_scout(day, title, shop, city, src, url, price, usd, conf, have, code, note, hot_t)
       values (nullif(x->>'day', '')::date, x->>'title', coalesce(x->>'shop', ''), coalesce(x->>'city', ''), coalesce(x->>'src', ''),
               x->>'url', nullif(x->>'price', ''), nullif(x->>'usd', '')::numeric, coalesce(nullif(x->>'conf', ''), 'w'),
-              nullif(x->>'have', ''), nullif(x->>'code', ''), nullif(x->>'note', ''))
+              nullif(x->>'have', ''), nullif(x->>'code', ''), nullif(x->>'note', ''), left(nullif(x->>'hot', ''), 80))
       on conflict do nothing returning id into nid;
     if nid is not null then ids := ids || nid; end if;
   end loop;
@@ -342,3 +343,58 @@ insert into public.acc_scout_ar_src(cc, shop, kind, base, path, cur) values
  ('CN','رفايع مطبخ','yw','https://en.yiwugo.com/search/s.html?queryKey=kitchen+gadgets','','CNY'),
  ('CN','تنظيم وتخزين','yw','https://en.yiwugo.com/search/s.html?queryKey=kitchen+storage+rack+organizer','','CNY')
 on conflict do nothing;
+
+-- ===== 🔥 الأحدث واللي عم ينباع بس (قاعدة سام 2026-12-23) =====
+-- best = قائمة «الأكثر مبيعاً» العلنية بمتجر shopify. hot = مكان الصنف فيها (أو بترتيب المبيع عند woo)، hot_t = الجملة اللي بتبيّن عالكرت، out = خلصت الكمية عندهم
+alter table public.acc_scout_ar_src add column if not exists best text;
+alter table public.acc_scout_ar add column if not exists hot int, add column if not exists hot_t text, add column if not exists out boolean not null default false;
+alter table public.acc_scout add column if not exists hot_t text;  -- دليل الطلب من المنشور نفسه (مشاهدات، خلصت الكمية، رجع توفّر)
+
+update public.acc_scout_ar_src s set best = v.b from (values
+ ('دكان خليل','best-sellers'),('متجر العائلة','الأكثر-مبيعاً'),('HomePro','best-sellers'),('Crackers','avada-best-sellers'),('Cupindy','best-seller'),
+ ('Newal','best-sellers'),('KitchyQuip','best-sellers'),('Viracasa','cok-satanlar'),('Evle','cok-satanlar'),('Nehir','ayin-en-cok-satanlari'),('Soley','cok-satanlar-2')) v(n, b)
+ where s.shop = v.n and s.kind = 'shopify';
+insert into public.acc_scout_ar_src(cc, shop, kind, base, path, cur) values
+ ('CN','مطرات وتروامس','yw','https://en.yiwugo.com/search/s.html?queryKey=vacuum+flask+thermos','','CNY'),
+ ('CN','علب حفظ طعام','yw','https://en.yiwugo.com/search/s.html?queryKey=food+storage+container+set','','CNY'),
+ ('CN','تنظيف ومماسح','yw','https://en.yiwugo.com/search/s.html?queryKey=mop+cleaning+brush','','CNY'),
+ ('CN','طناجر ومقالي','yw','https://en.yiwugo.com/search/s.html?queryKey=cookware+pot+set','','CNY'),
+ ('CN','أدوات حمام','yw','https://en.yiwugo.com/search/s.html?queryKey=bathroom+accessories+set','','CNY')
+on conflict do nothing;
+
+-- نفس الدالة، والصنف الموجود بيتحدّث دليل مبيعه. صنف قديم عنا صار من الأكثر مبيعاً ما بيرجع بيبعت إشعار
+create or replace function public.acc_scout_ar_save(p jsonb) returns int
+language plpgsql security definer set search_path to '' as $$
+declare x jsonb; nid bigint; isn boolean; n int := 0; nn int := 0; h int := 0; c jsonb := '{}'; kk text; b text; ref text;
+begin
+  -- المتاجر اللي انقرا دليل مبيعها هالمرة: منمسح القديم وبيرجع بينكتب من جديد
+  update public.acc_scout_ar a set hot = null, hot_t = null from public.acc_scout_ar_src s, jsonb_array_elements(coalesce(p->'src', '[]'::jsonb)) y
+    where s.id = (y->>'id')::int and y->>'hot' = 'true' and a.shop = s.shop and a.cc = s.cc and a.hot is not null;
+  for x in select * from jsonb_array_elements(coalesce(p->'items', '[]'::jsonb)) loop
+    nid := null; isn := true; kk := x->>'cc';
+    if kk = 'CN' then
+      insert into public.acc_scout_yw(day, cat, title, url, price, price2, usd, moq, sup, sup_url, mart, img)
+        values (nullif(x->>'day', '')::date, x->>'shop', left(x->>'title', 300), x->>'url', nullif(x->>'price', '')::numeric, nullif(x->>'price2', '')::numeric,
+                nullif(x->>'usd', '')::numeric, left(coalesce(x->>'moq', ''), 60), left(coalesce(x->>'sup', ''), 120), nullif(x->>'sup_url', ''), coalesce(x->>'mart', ''), nullif(x->>'img', ''))
+        on conflict (url) do update set day = least(acc_scout_yw.day, excluded.day) returning id, (xmax = 0) into nid, isn;
+    else
+      insert into public.acc_scout_ar(day, cc, shop, title, url, price, cur, usd, img, hot, hot_t, out)
+        values (nullif(x->>'day', '')::date, kk, x->>'shop', left(x->>'title', 300), x->>'url',
+                nullif(x->>'price', '')::numeric, coalesce(x->>'cur', ''), nullif(x->>'usd', '')::numeric, nullif(x->>'img', ''), (x->>'hot')::int, left(x->>'hot_t', 80), coalesce((x->>'out')::boolean, false))
+        on conflict (url) do update set hot = excluded.hot, hot_t = excluded.hot_t, out = excluded.out, day = case when kk = 'ER' then acc_scout_ar.day else coalesce(acc_scout_ar.day, excluded.day) end returning id, (xmax = 0) into nid, isn;
+    end if;
+    if nid is null or not isn then continue; end if;
+    n := n + 1;
+    if x->>'q' is null then nn := nn + 1; if x->>'hot' is not null then h := h + 1; end if; c := c || jsonb_build_object(kk, coalesce((c->>kk)::int, 0) + 1); ref := coalesce(ref, kk || nid); end if;
+  end loop;
+  update public.acc_scout_ar_src s set err = y->>'err', max_id = greatest(s.max_id, coalesce((y->>'max_id')::bigint, 0)),
+         ok_at = case when y->>'err' is null then now() else s.ok_at end
+    from jsonb_array_elements(coalesce(p->'src', '[]'::jsonb)) y where s.id = (y->>'id')::int;
+  if nn = 0 then return n; end if;
+  select string_agg(l.nm || ' ' || (c->>l.k), ' · ' order by l.o) into b
+    from (values (1,'TR','تركيا'),(2,'CN','سوق ييوو'),(3,'ER','أربيل'),(4,'IQ','العراق'),(5,'LB','لبنان'),(6,'JO','الأردن'),(7,'EG','مصر')) l(o,k,nm) where c ? l.k;
+  if h > 0 then b := '🔥 ' || h || ' منهم من الأكثر مبيعاً. ' || b; end if;
+  perform public.acc_notify_push('scout', '🌍 ' || case when nn = 1 then 'صنف جديد' when nn = 2 then 'صنفين جداد' when nn <= 10 then nn || ' أصناف جديدة' else nn || ' صنف جديد' end || ' من برّا سوريا',
+    b, case when c - 'CN' = '{}'::jsonb then 'scout:yw' else 'scout:ar' end, 'scoutar:' || ref);
+  return n;
+end $$;
