@@ -122,6 +122,10 @@ nav button[aria-current=page]{color:var(--brand);font-weight:600;background:var(
 .noext [data-view=scout],.role-view [data-view=scout],.role-sales [data-view=scout]{display:none!important}
 .sctag{font-size:12.5px;font-weight:700;padding:2px 10px;border-radius:99px;white-space:nowrap;flex:none}.sctag.no{background:var(--debt-bg);color:var(--debt)}.sctag.low{background:var(--due-bg);color:var(--due)}.sctag.ok{background:var(--credit-bg);color:var(--credit)}
 .sccard{gap:6px!important}.sccard.scnew{border-inline-start:4px solid var(--brand)}.scr{display:flex;justify-content:space-between;align-items:center;gap:8px}.scr>b{overflow-wrap:anywhere;min-width:0}.scp{color:var(--credit);font-weight:700;overflow-wrap:anywhere}.sca{display:flex;gap:8px;flex-wrap:wrap}.sca .btn{text-decoration:none}
+/* 🌍 دول عربية: كروت بصورة كاملة (contain)، عمودين عالموبايل */
+.argrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}.arcard{display:flex;flex-direction:column;gap:5px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;min-width:0}.arcard.scnew{border-color:var(--brand);border-width:2px;padding:7px}
+.arpic{display:block;aspect-ratio:1;border-radius:10px;background:#fff;overflow:hidden}.arpic img{display:block;width:100%;height:100%;object-fit:contain}.arcard>b{font-size:14px;line-height:1.5;overflow-wrap:anywhere}.arcard .sca{margin-top:auto;flex-wrap:nowrap}.arcard .sca .btn{flex:1;padding-inline:4px}
+.archips{display:flex;gap:6px;flex-wrap:wrap}.arsrc{display:flex;gap:4px 12px;flex-wrap:wrap}.arsrc a{padding:6px 0}
 @media (max-width:1023.9px){nav button[data-view=scout]{display:none!important}}
 nav .badge{position:absolute;top:2px;inset-inline-start:calc(50% + 6px);background:var(--debt);color:var(--surface);border-radius:99px;font-size:10.5px;min-width:17px;padding:0 4px;font-weight:700}
 .role-sales nav button:not([data-view=sales]):not([data-view=cash]):not([data-view=customers]):not([data-view=stock]):not([data-view=chat]){display:none}.role-sales [data-view=settings],.role-sales #stseg,.role-sales [data-act=cash-rate],.role-sales [data-act=cash-fx],.role-sales [data-act=sham-list],.role-sales [data-act=f-wd-log],.role-sales [data-act=fx-oldnew]{display:none!important}.role-sales nav .in{grid-template-columns:repeat(5,1fr)}.role-sales [data-act=pshow],.role-sales label:has(.trip-px),.role-sales label:has(.trip-pdp),.role-sales label:has(.trip-dp),.role-sales label:has(#trip-od),.role-sales label:has(.tp-photo),.role-sales [data-act=f-crop],.role-sales [data-act=f-crop-back],.role-sales .imgfind,.role-sales [data-act=f-pimg-save],.role-sales [data-act=f-pimg-share],.role-sales [data-act=pk-open],.role-sales #cquick .qb.out,.role-sales [data-act=cash-new][data-dir=wd]{display:none!important}
@@ -6868,7 +6872,7 @@ function nfGo(l){l=String(l||'');closeSheet();
   else if(l==='cash'||l.startsWith('k:')){const d=l.slice(2);S.cday=/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=today()?d:today();show('cash')}else if(l==='att')show('staff');
   else if(l.startsWith('i:')){const[,cid,iv]=l.split(':');wc(cid,()=>{show('detail',cid);setTimeout(()=>{if(S.view==='detail'&&S.cid===cid&&iv)invView(iv)},300)})}
   else if(l==='ord'){if(typeof webSheet==='function'){if(isView())webLoad().then(webSheet);else webSheet()}}
-  else if(l==='scout')show('scout')
+  else if(l==='scout'||l==='scout:ar'){SC.tab=l==='scout'?'new':'ar';show('scout')}
   else if(l==='upd')nfUpd();else if(l==='apk')nfApk()
   else if(l.startsWith('c:')){const id=l.slice(2);wc(id,()=>show('detail',id))}
   else nfSheet()}
@@ -6917,14 +6921,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^
   else if(a==='ntf-sub')nfSubGo();else if(a==='ntf-copy'){try{await navigator.clipboard.writeText(b.dataset.t);toast('انسخ. بتطبيق ntfy اضغط + والصقه.')}catch(x){toast(b.dataset.t)}}});
 document.addEventListener('change',async e=>{if(e.target&&e.target.id==='nf-big'){const v=Math.max(0,+e.target.value||0);if(!NTF.cfg)await nfCfgLoad();NTF.cfg.big=v;if(await nfSave())toast('انحفظ: المصروف من '+v+'$ وفوق')}});
 /* ===== 🕵️ الكشّاف (2026-12-23): عروض المنافسين من المنشورات العلنية. الجولات بتشتغل برّا التطبيق وبتكتب بالسيرفر (scout.sql)، هون العرض للمدير بس ===== */
-const SC={tab:'new',L:null,shops:[],run:null,shots:[],un:0,err:'',star:false,busy:false,mark:''};
+const SC={ar:null,arS:[],arE:'',arC:'',arN:60,arM:'',tab:'new',L:null,shops:[],run:null,shots:[],un:0,err:'',star:false,busy:false,mark:''};
 const scOK=()=>EXT&&chOwner();
 const SC_HAVE={no:'ناقصك',low:'رصيدك خلص',ok:'عندك متلها'},SC_CONF={w:'مكتوب بالمنشور',h:'مسموع بالفيديو',g:'تقدير'};
 const scUrl=u=>/^https:\/\//.test(u||'')?u:'';
 function scHome(){return scOK()?`<button class="btn" type="button" data-view="scout" style="width:100%;padding:14px;font-size:17px;margin-bottom:10px">🕵️ الكشّاف (شو نازل عند المنافسين) <span class="chun" id="schome"${SC.un?'':' hidden'}>${SC.un}</span></button>`:''}
 function scBadge(){for(const i of['#scbadge','#schome']){const b=$(i);if(b){b.hidden=!SC.un;b.textContent=SC.un>99?'99+':SC.un}}}
 async function scCount(){if(!scOK()||!S.db||document.hidden)return;try{const a=await S.db.table('acc_scout','?select=id&hid=is.false&at=gt.'+encodeURIComponent(LS.get('thiqa-scout-at')||'2000-01-01')+'&limit=100')||[];SC.un=a.length;scBadge()}catch(e){}}
-async function scShow(){SC.mark=LS.get('thiqa-scout-at')||'';renderScout();await scLoad();if(!SC.err&&SC.L&&SC.L.length){LS.set('thiqa-scout-at',SC.L.reduce((m,x)=>x.at>m?x.at:m,SC.mark));SC.un=0;scBadge()}}
+async function scShow(){SC.mark=LS.get('thiqa-scout-at')||'';renderScout();if(SC.tab==='ar')arLoad();await scLoad();if(!SC.err&&SC.L&&SC.L.length){LS.set('thiqa-scout-at',SC.L.reduce((m,x)=>x.at>m?x.at:m,SC.mark));SC.un=0;scBadge()}}
 async function scLoad(){if(!scOK()||!S.db)return;const t=S.db.table;
   try{const[a,b,c,d]=await Promise.all([t('acc_scout','?hid=is.false&select=*&order=at.desc,id.desc&limit=300'),t('acc_scout_shops','?select=*&order=live.desc,id&limit=200'),t('acc_scout_run','?select=at,n,note&order=id.desc&limit=1'),t('acc_scout_shot','?select=id,at,txt,done,res&order=id.desc&limit=10')]);
     SC.L=a||[];SC.shops=b||[];SC.run=(c||[])[0]||null;SC.shots=d||[];SC.err=''}
@@ -6936,17 +6940,37 @@ function scCard(x){const u=scUrl(x.url),nw=SC.mark&&x.at>SC.mark;
    ${x.price?`<div class="scr"><span class="scp">${esc(x.price)}${x.usd!=null?` <span class="small muted num">≈ ${money(nv(x.usd))}</span>`:''}</span><span class="sctag ${x.conf==='w'?'ok':'low'}">${SC_CONF[x.conf]||''}</span></div>`:''}
    ${x.note?`<span class="small">${esc(x.note)}</span>`:''}
    <div class="sca">${u?`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">شوف المصدر${x.src?' ('+esc(x.src)+')':''}</a>`:x.src?`<span class="small muted">من ${esc(x.src)}</span>`:''}<button class="btn sm" type="button" data-act="sc-star" data-id="${x.id}" aria-pressed="${!!x.star}">${x.star?'⭐ مهم':'☆ مهم'}</button><button class="btn sm" type="button" data-act="sc-hide" data-id="${x.id}">إخفاء</button></div></div>`}
-function scBody(){if(SC.err)return `<div class="empty"><b>${SC.err}</b><button class="btn sm" type="button" data-act="sc-load">جرّب مرة تانية</button></div>`;
+/* 🌍 دول عربية: أحدث أصناف متاجر الأردن ومصر والعراق ولبنان. السيرفر بيقراها مرتين باليوم (acc-scout-ar)، وبتنحمّل بس لما تنفتح الخانة */
+const AR_C={JO:'الأردن',EG:'مصر',IQ:'العراق',LB:'لبنان'},AR_M={JOD:'دينار أردني',EGP:'جنيه مصري',IQD:'دينار عراقي'};
+async function arLoad(){if(!scOK()||!S.db)return;const t=S.db.table;if(!SC.ar)SC.arM=LS.get('thiqa-scoutar-at')||'';
+  try{const[a,b]=await Promise.all([t('acc_scout_ar','?hid=is.false&select=id,at,day,cc,shop,title,url,price,cur,usd,k,img,star&order=at.desc,day.desc.nullslast,id&limit=400'),t('acc_scout_ar_src','?live=is.true&select=cc,shop,base,ok_at&order=id')]);
+    SC.ar=a||[];SC.arS=b||[];SC.arE='';if(SC.ar.length)LS.set('thiqa-scoutar-at',SC.ar[0].at)}
+  catch(e){SC.arE=e&&e.code==='unavailable'?'ما في إنترنت. الخانة بتفتح لما يرجع النت.':'ما قدرت حمّل الأصناف، جرّب بعد شوي.'}
+  if(S.view==='scout'&&SC.tab==='ar')renderScout()}
+function arCard(x){const u=scUrl(x.url),p=x.price==null?'':x.cur==='USD'?money(nv(x.price)):Number(x.price).toLocaleString('en-US',{maximumFractionDigits:2})+' '+(AR_M[x.cur]||x.cur);
+  return `<div class="arcard${SC.arM&&x.at>SC.arM?' scnew':''}">${x.img?`<a class="arpic" href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img loading="lazy" decoding="async" alt="${esc(x.title)}" src="${SB.url}/functions/v1/acc-scout-ar?k=${encodeURIComponent(x.k)}"></a>`:''}<b>${esc(x.title)}</b>
+   <span class="small muted">${esc(x.shop)}، ${AR_C[x.cc]||''}${x.day?` · <span class="num">${dmy(x.day)}</span>`:''}</span>
+   ${p?`<span class="scp">${esc(p)}${x.cur!=='USD'&&x.usd!=null?`<small class="muted" style="display:block" dir="rtl">≈ <bdi class="num">${money(nv(x.usd))}</bdi></small>`:''}</span>`:''}
+   <div class="sca"><button class="btn sm" type="button" data-act="sc-arstar" data-id="${x.id}" aria-pressed="${!!x.star}">${x.star?'⭐ مهم':'☆ مهم'}</button><button class="btn sm" type="button" data-act="sc-arhide" data-id="${x.id}">إخفاء</button></div></div>`}
+function arBody(){if(SC.arE)return `<div class="empty"><b>${SC.arE}</b><button class="btn sm" type="button" data-act="sc-arload">جرّب مرة تانية</button></div>`;
+  if(!SC.ar)return '<div class="empty">عم حمّل…</div>';
+  const L=SC.ar.filter(x=>(!SC.arC||x.cc===SC.arC)&&(!SC.star||x.star)),ok=SC.arS.reduce((m,x)=>x.ok_at>m?x.ok_at:m,''),Q=SC.arS.filter(x=>!SC.arC||x.cc===SC.arC);
+  return `${ok?`<div class="small muted">آخر قراءة: ${chD(ok)==='اليوم'?'اليوم '+chT(ok):chD(ok)+' '+chT(ok)}. الأسعار مفرق عندهم.</div>`:''}
+   <div class="archips">${[['','الكل'],...Object.entries(AR_C)].map(([k,l])=>`<button class="btn sm${SC.arC===k?' primary':''}" type="button" data-act="sc-arc" data-k="${k}" aria-pressed="${SC.arC===k}">${l}</button>`).join('')}</div>
+   <label class="small" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="scstar"${SC.star?' checked':''} style="width:auto"> المهم بس ⭐</label>
+   ${L.length?`<div class="argrid">${L.slice(0,SC.arN).map(arCard).join('')}</div>${L.length>SC.arN?`<button class="btn" type="button" data-act="sc-armore">كمان (${L.length-SC.arN})</button>`:''}`:`<div class="empty">${SC.star?'ما علّمت شي مهم بعد.':'ما في شي جديد هون بعد.'}</div>`}
+   <div class="small muted">المتاجر اللي عم نتابعها:<div class="arsrc">${Q.map(x=>`<a href="${esc(scUrl(x.base))}" target="_blank" rel="noopener noreferrer">${esc(x.shop)} (${AR_C[x.cc]||''})</a>`).join('')}</div></div>`}
+function scBody(){if(SC.tab==='ar')return arBody();if(SC.err)return `<div class="empty"><b>${SC.err}</b><button class="btn sm" type="button" data-act="sc-load">جرّب مرة تانية</button></div>`;
   if(!SC.L)return '<div class="empty">عم حمّل…</div>';
   if(SC.tab==='shops')return `<form id="scform" class="chform"><input id="scin" maxlength="300" placeholder="اسم محل أو رابط صفحته" aria-label="اسم المنافس أو رابطه" style="flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 12px"><button class="btn primary" type="submit">ضيف</button></form>
     <div class="list">${SC.shops.map(h=>{const u=h.handle?({ig:'https://www.instagram.com/'+encodeURIComponent(h.handle)+'/',fb:'https://www.facebook.com/'+encodeURIComponent(h.handle),tt:'https://www.tiktok.com/@'+encodeURIComponent(h.handle)})[h.net]:'';return `<div class="row"><span class="who"><b>${esc(h.name)}</b><small>${esc([h.city,h.info].filter(Boolean).join(' · ')||'الكشّاف بيدوّر عليه بالجولة الجاية')}</small></span>${u?`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">صفحته</a>`:''}<button class="btn sm" type="button" data-act="sc-live" data-id="${h.id}">${h.live?'وقّف':'تابعه'}</button></div>`}).join('')||'<div class="empty">ما في منافسين بعد.</div>'}</div>`;
   let L=SC.L;if(SC.tab==='price')L=L.filter(x=>x.price);if(SC.star)L=L.filter(x=>x.star);
   return `<label class="small" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="scstar"${SC.star?' checked':''} style="width:auto"> المهم بس ⭐</label>`+(L.length?`<div class="scgrid sec">${L.map(scCard).join('')}</div>`:`<div class="empty">${SC.star?'ما علّمت شي مهم بعد.':'ما في شي بعد. أول ما الكشّاف يلاقي عرض بيطلع هون.'}</div>`)}
-function renderScout(){const el=$('#v-scout');if(!el||!scOK())return;const r=SC.run,w=SC.shots.filter(x=>!x.done).length,ld=SC.shots.find(x=>x.done&&x.res);
-  el.innerHTML=`<div class="small muted">${r?`آخر جولة: ${chD(r.at)==='اليوم'?'اليوم '+chT(r.at):chD(r.at)+' '+chT(r.at)} · ${r.n?r.n+' جديد':'ما في جديد'}${r.note?'<br>'+esc(r.note):''}`:'الكشّاف لسا ما عمل ولا جولة.'}</div>
-   <div class="seg">${[['new','الجديد'],['price','الأسعار'],['shops','المنافسين']].map(([k,l])=>`<button type="button" data-act="sc-tab" data-k="${k}" aria-pressed="${SC.tab===k}">${l}</button>`).join('')}</div>
-   ${SC.tab==='shops'?'':'<button class="btn" type="button" data-act="sc-shot">📷 ضيف صورة أو نص من مجموعة واتساب</button>'}
-   ${w&&SC.tab!=='shops'?`<div class="note">${w} من الواتساب ناطر، الكشّاف بيقراه بالجولة الجاية.</div>`:''}${!w&&ld&&SC.tab!=='shops'?`<span class="small muted">آخر واتساب: ${esc(ld.res)}</span>`:''}${scBody()}`}
+function renderScout(){const el=$('#v-scout');if(!el||!scOK())return;const r=SC.run,A=SC.tab==='ar',w=SC.shots.filter(x=>!x.done).length,ld=SC.shots.find(x=>x.done&&x.res);
+  el.innerHTML=`${A?'':`<div class="small muted">${r?`آخر جولة: ${chD(r.at)==='اليوم'?'اليوم '+chT(r.at):chD(r.at)+' '+chT(r.at)} · ${r.n?r.n+' جديد':'ما في جديد'}${r.note?'<br>'+esc(r.note):''}`:'الكشّاف لسا ما عمل ولا جولة.'}</div>`}
+   <div class="seg">${[['new','الجديد'],['price','الأسعار'],['shops','المنافسين'],['ar','دول عربية']].map(([k,l])=>`<button type="button" data-act="sc-tab" data-k="${k}" aria-pressed="${SC.tab===k}">${l}</button>`).join('')}</div>
+   ${SC.tab==='shops'||A?'':'<button class="btn" type="button" data-act="sc-shot">📷 ضيف صورة أو نص من مجموعة واتساب</button>'}
+   ${w&&!A&&SC.tab!=='shops'?`<div class="note">${w} من الواتساب ناطر، الكشّاف بيقراه بالجولة الجاية.</div>`:''}${!w&&ld&&!A&&SC.tab!=='shops'?`<span class="small muted">آخر واتساب: ${esc(ld.res)}</span>`:''}${scBody()}`}
 function scShotSheet(){openSheet(`<h2>📷 من مجموعة واتساب</h2><p class="small muted">حط صورة شاشة أو الصق النص، والكشّاف بيطلّع الصنف والسعر بالجولة الجاية. فيك تقصّ أرقام الناس من الصورة قبل.</p><form id="scshot"><div class="field"><label for="scfile">الصورة</label><input id="scfile" type="file" accept="image/*"></div><div class="field"><label for="sctxt">أو النص</label><textarea id="sctxt" rows="4" maxlength="3900"></textarea></div><div class="grid2"><button class="btn primary" type="submit">إرسال للكشّاف</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`)}
 const scFail=e=>toast(e&&e.code==='unavailable'?'ما في إنترنت، ما انحفظ.':'ما انحفظ، جرّب مرة تانية.');
 const scPost=(t,o)=>S.db.table(t,'',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([o])});
@@ -6957,7 +6981,11 @@ document.addEventListener('submit',async e=>{const id=e.target.id;if(id!=='scfor
   catch(x){scFail(x)}finally{SC.busy=false}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='scstar'){SC.star=e.target.checked;renderScout()}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^="sc-"]');if(!b)return;const a=b.dataset.act,id=+b.dataset.id;
-  if(a==='sc-tab'){SC.tab=b.dataset.k;renderScout()}else if(a==='sc-load')scLoad();else if(a==='sc-shot')scShotSheet();
+  if(a==='sc-tab'){SC.tab=b.dataset.k;renderScout();if(SC.tab==='ar')arLoad()}
+  else if(a==='sc-arload')arLoad();else if(a==='sc-arc'){SC.arC=b.dataset.k;SC.arN=60;renderScout()}else if(a==='sc-armore'){SC.arN+=60;renderScout()}
+  else if(a==='sc-arstar'){const x=(SC.ar||[]).find(y=>y.id===id);if(!x)return;x.star=!x.star;renderScout();try{await scPatch('acc_scout_ar',id,{star:x.star})}catch(z){x.star=!x.star;renderScout();scFail(z)}}
+  else if(a==='sc-arhide'){const x=(SC.ar||[]).find(y=>y.id===id);if(!x)return;try{await scPatch('acc_scout_ar',id,{hid:true});SC.ar=SC.ar.filter(y=>y!==x);renderScout();toast('انخفى')}catch(z){scFail(z)}}
+ else if(a==='sc-load')scLoad();else if(a==='sc-shot')scShotSheet();
   else if(a==='sc-star'){const x=(SC.L||[]).find(y=>y.id===id);if(!x)return;x.star=!x.star;renderScout();try{await scPatch('acc_scout',id,{star:x.star})}catch(z){x.star=!x.star;renderScout();scFail(z)}}
   else if(a==='sc-hide'){const x=(SC.L||[]).find(y=>y.id===id);if(!x)return;try{await scPatch('acc_scout',id,{hid:true});SC.L=SC.L.filter(y=>y!==x);renderScout();toast('انخفى')}catch(z){scFail(z)}}
   else if(a==='sc-live'){const h=SC.shops.find(y=>y.id===id);if(!h)return;try{await scPatch('acc_scout_shops',id,{live:!h.live});h.live=!h.live;renderScout();toast(h.live?'رجع الكشّاف يتابعه':'وقّف متابعته')}catch(z){scFail(z)}}});
@@ -7044,7 +7072,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261223-0300';
+const BUILD='20261223-1300';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}

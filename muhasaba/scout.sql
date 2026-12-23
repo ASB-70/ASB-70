@@ -116,3 +116,95 @@ begin
   return n;
 end $$;
 revoke all on function public.acc_scout_save(jsonb) from public, anon, authenticated;
+
+-- ===== 🌍 دول عربية (2026-12-23): أحدث أصناف متاجر الأردن ومصر والعراق ولبنان =====
+-- الدالة acc-scout-ar (supabase/functions) بتقرا القائمة العلنية لكل متجر مرتين باليوم، بلا ذكاء اصطناعي وبلا صرف.
+-- المتجر الجديد: سطر بـ acc_scout_ar_src. shopify = path قائمة products.json، و woo = path زيادة عالرابط (متل &category=40).
+create table if not exists public.acc_scout_ar_src(
+  id serial primary key,
+  cc text not null check (cc in ('JO','EG','IQ','LB')),
+  shop text not null,
+  kind text not null check (kind in ('shopify','woo')),
+  base text not null unique check (base ~ '^https://'),
+  path text not null default '',
+  cur text not null,
+  live boolean not null default true,
+  max_id bigint not null default 0,           -- آخر رقم صنف شفناه (woo ما بيكتب تاريخ)
+  ok_at timestamptz,
+  err text
+);
+create table if not exists public.acc_scout_ar(
+  id bigserial primary key,
+  at timestamptz not null default now(),
+  day date,                                   -- تاريخ النزول عند المتجر، فاضي = المتجر ما بيكتبه
+  cc text not null,
+  shop text not null,
+  title text not null,
+  url text not null unique check (url ~ '^https://'),
+  price numeric,
+  cur text not null default '',
+  usd numeric,
+  img text check (img is null or img ~ '^https://'),
+  k uuid not null default gen_random_uuid() unique,  -- مفتاح الصورة
+  star boolean not null default false,
+  hid boolean not null default false
+);
+create index if not exists acc_scout_ar_at on public.acc_scout_ar(at desc);
+alter table public.acc_scout_ar_src enable row level security;
+alter table public.acc_scout_ar enable row level security;
+revoke all on public.acc_scout_ar_src, public.acc_scout_ar from anon, authenticated;
+create policy acc_scout_ar_r on public.acc_scout_ar for select to authenticated using (public.acc_is_owner());
+create policy acc_scout_ar_u on public.acc_scout_ar for update to authenticated using (public.acc_is_owner()) with check (public.acc_is_owner());
+create policy acc_scout_ar_src_r on public.acc_scout_ar_src for select to authenticated using (public.acc_is_owner());
+grant select on public.acc_scout_ar, public.acc_scout_ar_src to authenticated;
+grant update (star, hid) on public.acc_scout_ar to authenticated;
+
+-- حفظ جولة، وإشعار واحد فيه كل الجديد
+create or replace function public.acc_scout_ar_save(p jsonb) returns int
+language plpgsql security definer set search_path to '' as $$
+declare x jsonb; nid bigint; ids bigint[] := '{}'; n int; b text;
+begin
+  for x in select * from jsonb_array_elements(coalesce(p->'items', '[]'::jsonb)) loop
+    nid := null;
+    insert into public.acc_scout_ar(day, cc, shop, title, url, price, cur, usd, img)
+      values (nullif(x->>'day', '')::date, x->>'cc', x->>'shop', left(x->>'title', 300), x->>'url',
+              nullif(x->>'price', '')::numeric, coalesce(x->>'cur', ''), nullif(x->>'usd', '')::numeric, nullif(x->>'img', ''))
+      on conflict do nothing returning id into nid;
+    if nid is not null then ids := ids || nid; end if;
+  end loop;
+  update public.acc_scout_ar_src s set err = y->>'err', max_id = greatest(s.max_id, coalesce((y->>'max_id')::bigint, 0)),
+         ok_at = case when y->>'err' is null then now() else s.ok_at end
+    from jsonb_array_elements(coalesce(p->'src', '[]'::jsonb)) y where s.id = (y->>'id')::int;
+  n := coalesce(array_length(ids, 1), 0);
+  if n = 0 or coalesce((p->>'quiet')::boolean, false) then return n; end if;
+  select string_agg(left(title, 60) || ' (' || case cc when 'JO' then 'الأردن' when 'EG' then 'مصر' when 'IQ' then 'العراق' else 'لبنان' end || ')', '، ') into b
+    from (select distinct on (shop) * from public.acc_scout_ar where id = any(ids) order by shop, id limit 4) q;
+  perform public.acc_notify_push('scout', '🌍 ' || case when n = 1 then 'صنف جديد' when n = 2 then 'صنفين جداد' when n <= 10 then n || ' أصناف جديدة' else n || ' صنف جديد' end || ' بمتاجر الدول العربية', b, 'scout:ar', 'scoutar:' || ids[1]);
+  return n;
+end $$;
+revoke all on function public.acc_scout_ar_save(jsonb) from public, anon, authenticated;
+grant execute on function public.acc_scout_ar_save(jsonb) to service_role;
+
+insert into public.acc_scout_ar_src(cc, shop, kind, base, path, cur) values
+ ('JO','دكان خليل','shopify','https://dukkankhalil.com','/ar/products.json','JOD'),
+ ('JO','عابدين هوم سنتر','shopify','https://abdeenhomecenter.com','/products.json','JOD'),
+ ('JO','متجر العائلة','shopify','https://familyjostore.com','/products.json','JOD'),
+ ('EG','حوائج','woo','https://hawaaeg.com','','EGP'),
+ ('EG','HomePro','shopify','https://homeproeg.com','/products.json','EGP'),
+ ('EG','Crackers','shopify','https://crackerseg.com','/products.json','EGP'),
+ ('EG','Primo Store','shopify','https://primostore.net','/ar/products.json','EGP'),
+ ('EG','Cupindy','shopify','https://www.cupindy.com','/ar/products.json','EGP'),
+ ('EG','Cairo Hubs','woo','https://cairohubs.com','','EGP'),
+ ('IQ','Newal','shopify','https://www.newal.com','/collections/أدوات-المطبخ/products.json','IQD'),
+ ('IQ','عراق شوب','woo','https://iraqshop.online','&category=40','IQD'),
+ ('IQ','كارت العراق','shopify','https://cartiraq.com','/collections/home-kitchen/products.json','IQD'),
+ ('LB','Dear Home','shopify','https://dearhome.me','/products.json','USD'),
+ ('LB','KitchyQuip','shopify','https://kitchyquip.com','/products.json','USD'),
+ ('LB','Waf Store','shopify','https://www.wafstorelb.com','/products.json','USD'),
+ ('LB','Homedash','woo','https://homedashlb.com','','USD'),
+ ('LB','بيت بيتك','woo','https://baitbaitk.store','','USD'),
+ ('LB','SmartSouks','shopify','https://smartsouks.com','/collections/home-kitchen/products.json','USD')
+on conflict do nothing;
+
+-- 10:07 الصبح و8:07 المسا بتوقيت دمشق
+select cron.schedule('acc-scout-ar', '7 7,17 * * *', $$select net.http_post(url:='https://ecvzyptrpekgsouhgbdb.supabase.co/functions/v1/acc-scout-ar', headers:='{"Content-Type":"application/json"}'::jsonb, body:='{}'::jsonb, timeout_milliseconds:=140000)$$);
