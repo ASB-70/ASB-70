@@ -122,10 +122,11 @@ nav button[aria-current=page]{color:var(--brand);font-weight:600;background:var(
 .noext [data-view=scout],.role-view [data-view=scout],.role-sales [data-view=scout]{display:none!important}
 .sctag{font-size:12.5px;font-weight:700;padding:2px 10px;border-radius:99px;white-space:nowrap;flex:none}.sctag.no{background:var(--debt-bg);color:var(--debt)}.sctag.low{background:var(--due-bg);color:var(--due)}.sctag.ok{background:var(--credit-bg);color:var(--credit)}
 .sccard{gap:6px!important}.sccard.scnew{border-inline-start:4px solid var(--brand)}.scr{display:flex;justify-content:space-between;align-items:center;gap:8px}.scr>b{overflow-wrap:anywhere;min-width:0}.scp{color:var(--credit);font-weight:700;overflow-wrap:anywhere}.sca{display:flex;gap:8px;flex-wrap:wrap}.sca .btn{text-decoration:none}
-/* 🌍 دول عربية: كروت بصورة كاملة (contain)، عمودين عالموبايل */
+/* 🌍 عرب وتركيا، وسوق ييوو: كروت بصورة كاملة (contain)، عمودين عالموبايل */
 .argrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}.arcard{display:flex;flex-direction:column;gap:5px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;min-width:0}.arcard.scnew{border-color:var(--brand);border-width:2px;padding:7px}
 .arpic{display:block;aspect-ratio:1;border-radius:10px;background:#fff;overflow:hidden}.arpic img{display:block;width:100%;height:100%;object-fit:contain}.arcard>b{font-size:14px;line-height:1.5;overflow-wrap:anywhere}.arcard .sca{margin-top:auto;flex-wrap:nowrap}.arcard .sca .btn{flex:1;padding-inline:4px}
-.archips{display:flex;gap:6px;flex-wrap:wrap}.arsrc{display:flex;gap:4px 12px;flex-wrap:wrap}.arsrc a{padding:6px 0}
+.archips{display:flex;gap:6px;flex-wrap:wrap}.arsrc{display:flex;gap:4px 12px;flex-wrap:wrap}.arsrc a{padding:6px 0}.arorig{direction:ltr;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.scgo{width:100%}.scgo2{display:flex;flex-direction:column;gap:10px}.scgo2>.btn{white-space:normal;flex-direction:column;gap:2px;padding:12px;line-height:1.6}.scgo2 .btn small{display:block;font-weight:400}.scgo2 ol{margin:0;padding-inline-start:20px;line-height:1.9}
 @media (max-width:1023.9px){nav button[data-view=scout]{display:none!important}}
 nav .badge{position:absolute;top:2px;inset-inline-start:calc(50% + 6px);background:var(--debt);color:var(--surface);border-radius:99px;font-size:10.5px;min-width:17px;padding:0 4px;font-weight:700}
 .role-sales nav button:not([data-view=sales]):not([data-view=cash]):not([data-view=customers]):not([data-view=stock]):not([data-view=chat]){display:none}.role-sales [data-view=settings],.role-sales #stseg,.role-sales [data-act=cash-rate],.role-sales [data-act=cash-fx],.role-sales [data-act=sham-list],.role-sales [data-act=f-wd-log],.role-sales [data-act=fx-oldnew]{display:none!important}.role-sales nav .in{grid-template-columns:repeat(5,1fr)}.role-sales [data-act=pshow],.role-sales label:has(.trip-px),.role-sales label:has(.trip-pdp),.role-sales label:has(.trip-dp),.role-sales label:has(#trip-od),.role-sales label:has(.tp-photo),.role-sales [data-act=f-crop],.role-sales [data-act=f-crop-back],.role-sales .imgfind,.role-sales [data-act=f-pimg-save],.role-sales [data-act=f-pimg-share],.role-sales [data-act=pk-open],.role-sales #cquick .qb.out,.role-sales [data-act=cash-new][data-dir=wd]{display:none!important}
@@ -6872,7 +6873,7 @@ function nfGo(l){l=String(l||'');closeSheet();
   else if(l==='cash'||l.startsWith('k:')){const d=l.slice(2);S.cday=/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=today()?d:today();show('cash')}else if(l==='att')show('staff');
   else if(l.startsWith('i:')){const[,cid,iv]=l.split(':');wc(cid,()=>{show('detail',cid);setTimeout(()=>{if(S.view==='detail'&&S.cid===cid&&iv)invView(iv)},300)})}
   else if(l==='ord'){if(typeof webSheet==='function'){if(isView())webLoad().then(webSheet);else webSheet()}}
-  else if(l==='scout'||l==='scout:ar'){SC.tab=l==='scout'?'new':'ar';show('scout')}
+  else if(l==='scout'||l==='scout:ar'||l==='scout:yw'){SC.tab=l==='scout'?'new':l.slice(6);show('scout')}
   else if(l==='upd')nfUpd();else if(l==='apk')nfApk()
   else if(l.startsWith('c:')){const id=l.slice(2);wc(id,()=>show('detail',id))}
   else nfSheet()}
@@ -6921,14 +6922,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^
   else if(a==='ntf-sub')nfSubGo();else if(a==='ntf-copy'){try{await navigator.clipboard.writeText(b.dataset.t);toast('انسخ. بتطبيق ntfy اضغط + والصقه.')}catch(x){toast(b.dataset.t)}}});
 document.addEventListener('change',async e=>{if(e.target&&e.target.id==='nf-big'){const v=Math.max(0,+e.target.value||0);if(!NTF.cfg)await nfCfgLoad();NTF.cfg.big=v;if(await nfSave())toast('انحفظ: المصروف من '+v+'$ وفوق')}});
 /* ===== 🕵️ الكشّاف (2026-12-23): عروض المنافسين من المنشورات العلنية. الجولات بتشتغل برّا التطبيق وبتكتب بالسيرفر (scout.sql)، هون العرض للمدير بس ===== */
-const SC={ar:null,arS:[],arE:'',arC:'',arN:60,arM:'',tab:'new',L:null,shops:[],run:null,shots:[],un:0,err:'',star:false,busy:false,mark:''};
+const SC={ar:null,arS:[],arE:'',arC:'',arN:60,arM:'',yw:null,ywC:'',ywM:'',go:null,goT:0,key:null,tab:'new',L:null,shops:[],run:null,shots:[],un:0,err:'',star:false,busy:false,mark:''};
 const scOK=()=>EXT&&chOwner();
 const SC_HAVE={no:'ناقصك',low:'رصيدك خلص',ok:'عندك متلها'},SC_CONF={w:'مكتوب بالمنشور',h:'مسموع بالفيديو',g:'تقدير'};
 const scUrl=u=>/^https:\/\//.test(u||'')?u:'';
 function scHome(){return scOK()?`<button class="btn" type="button" data-view="scout" style="width:100%;padding:14px;font-size:17px;margin-bottom:10px">🕵️ الكشّاف (شو نازل عند المنافسين) <span class="chun" id="schome"${SC.un?'':' hidden'}>${SC.un}</span></button>`:''}
 function scBadge(){for(const i of['#scbadge','#schome']){const b=$(i);if(b){b.hidden=!SC.un;b.textContent=SC.un>99?'99+':SC.un}}}
 async function scCount(){if(!scOK()||!S.db||document.hidden)return;try{const a=await S.db.table('acc_scout','?select=id&hid=is.false&at=gt.'+encodeURIComponent(LS.get('thiqa-scout-at')||'2000-01-01')+'&limit=100')||[];SC.un=a.length;scBadge()}catch(e){}}
-async function scShow(){SC.mark=LS.get('thiqa-scout-at')||'';renderScout();if(SC.tab==='ar')arLoad();await scLoad();if(!SC.err&&SC.L&&SC.L.length){LS.set('thiqa-scout-at',SC.L.reduce((m,x)=>x.at>m?x.at:m,SC.mark));SC.un=0;scBadge()}}
+async function scShow(){SC.mark=LS.get('thiqa-scout-at')||'';renderScout();if(SC.tab==='ar'||SC.tab==='yw')arLoad();await scLoad();if(!SC.err&&SC.L&&SC.L.length){LS.set('thiqa-scout-at',SC.L.reduce((m,x)=>x.at>m?x.at:m,SC.mark));SC.un=0;scBadge()}}
 async function scLoad(){if(!scOK()||!S.db)return;const t=S.db.table;
   try{const[a,b,c,d]=await Promise.all([t('acc_scout','?hid=is.false&select=*&order=at.desc,id.desc&limit=300'),t('acc_scout_shops','?select=*&order=live.desc,id&limit=200'),t('acc_scout_run','?select=at,n,note&order=id.desc&limit=1'),t('acc_scout_shot','?select=id,at,txt,done,res&order=id.desc&limit=10')]);
     SC.L=a||[];SC.shops=b||[];SC.run=(c||[])[0]||null;SC.shots=d||[];SC.err=''}
@@ -6940,51 +6941,92 @@ function scCard(x){const u=scUrl(x.url),nw=SC.mark&&x.at>SC.mark;
    ${x.price?`<div class="scr"><span class="scp">${esc(x.price)}${x.usd!=null?` <span class="small muted num">≈ ${money(nv(x.usd))}</span>`:''}</span><span class="sctag ${x.conf==='w'?'ok':'low'}">${SC_CONF[x.conf]||''}</span></div>`:''}
    ${x.note?`<span class="small">${esc(x.note)}</span>`:''}
    <div class="sca">${u?`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">شوف المصدر${x.src?' ('+esc(x.src)+')':''}</a>`:x.src?`<span class="small muted">من ${esc(x.src)}</span>`:''}<button class="btn sm" type="button" data-act="sc-star" data-id="${x.id}" aria-pressed="${!!x.star}">${x.star?'⭐ مهم':'☆ مهم'}</button><button class="btn sm" type="button" data-act="sc-hide" data-id="${x.id}">إخفاء</button></div></div>`}
-/* 🌍 دول عربية: أحدث أصناف متاجر الأردن ومصر والعراق ولبنان. السيرفر بيقراها مرتين باليوم (acc-scout-ar)، وبتنحمّل بس لما تنفتح الخانة */
-const AR_C={JO:'الأردن',EG:'مصر',IQ:'العراق',LB:'لبنان'},AR_M={JOD:'دينار أردني',EGP:'جنيه مصري',IQD:'دينار عراقي'};
-async function arLoad(){if(!scOK()||!S.db)return;const t=S.db.table;if(!SC.ar)SC.arM=LS.get('thiqa-scoutar-at')||'';
-  try{const[a,b]=await Promise.all([t('acc_scout_ar','?hid=is.false&select=id,at,day,cc,shop,title,url,price,cur,usd,k,img,star&order=at.desc,day.desc.nullslast,id&limit=400'),t('acc_scout_ar_src','?live=is.true&select=cc,shop,base,ok_at&order=id')]);
-    SC.ar=a||[];SC.arS=b||[];SC.arE='';if(SC.ar.length)LS.set('thiqa-scoutar-at',SC.ar[0].at)}
+/* 🌍 عرب وتركيا + 🇨🇳 سوق ييوو: السيرفر بيقراهم مرتين باليوم (acc-scout-ar)، وبينحمّلوا بس لما تنفتح خانة منهم */
+const AR_C={TR:'تركيا',ER:'العراق (أربيل)',IQ:'العراق',LB:'لبنان',JO:'الأردن',EG:'مصر'},AR_M={JOD:'دينار أردني',EGP:'جنيه مصري',IQD:'دينار عراقي',TRY:'ليرة تركية'};
+async function arLoad(){if(!scOK()||!S.db)return;const t=S.db.table;if(!SC.ar){SC.arM=LS.get('thiqa-scoutar-at')||'';SC.ywM=LS.get('thiqa-scoutyw-at')||''}
+  try{const[a,b,c]=await Promise.all([t('acc_scout_ar','?hid=is.false&select=id,at,day,cc,shop,title,orig,url,price,cur,usd,k,img,star&order=at.desc,day.desc.nullslast,id&limit=700'),t('acc_scout_ar_src','?live=is.true&select=cc,shop,base,path,ok_at&order=id'),t('acc_scout_yw','?hid=is.false&select=id,at,day,cat,title,orig,url,price,price2,usd,moq,sup,sup_url,mart,k,img,star&order=at.desc,day.desc.nullslast,id&limit=500')]);
+    SC.ar=a||[];SC.arS=b||[];SC.yw=c||[];SC.arE='';const m=SC.tab==='yw'?SC.yw:SC.ar;if(m.length)LS.set(SC.tab==='yw'?'thiqa-scoutyw-at':'thiqa-scoutar-at',m[0].at)}
   catch(e){SC.arE=e&&e.code==='unavailable'?'ما في إنترنت. الخانة بتفتح لما يرجع النت.':'ما قدرت حمّل الأصناف، جرّب بعد شوي.'}
-  if(S.view==='scout'&&SC.tab==='ar')renderScout()}
-function arCard(x){const u=scUrl(x.url),p=x.price==null?'':x.cur==='USD'?money(nv(x.price)):Number(x.price).toLocaleString('en-US',{maximumFractionDigits:2})+' '+(AR_M[x.cur]||x.cur);
-  return `<div class="arcard${SC.arM&&x.at>SC.arM?' scnew':''}">${x.img?`<a class="arpic" href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img loading="lazy" decoding="async" alt="${esc(x.title)}" src="${SB.url}/functions/v1/acc-scout-ar?k=${encodeURIComponent(x.k)}"></a>`:''}<b>${esc(x.title)}</b>
+  if(S.view==='scout'&&(SC.tab==='ar'||SC.tab==='yw'))renderScout()}
+const arTab=t=>{SC.tab=t;SC.arN=60;const m=t==='yw'?SC.yw:SC.ar;if(m&&m.length)LS.set(t==='yw'?'thiqa-scoutyw-at':'thiqa-scoutar-at',m[0].at)};
+const arPic=x=>x.img?`<a class="arpic" href="${esc(scUrl(x.url))}" target="_blank" rel="noopener noreferrer"><img loading="lazy" decoding="async" alt="${esc(x.title)}" src="${SB.url}/functions/v1/acc-scout-ar?k=${encodeURIComponent(x.k)}"></a>`:'';
+const arTtl=x=>`<b>${esc(x.title)}</b>${x.orig?`<small class="muted arorig" title="${esc(x.orig)}">${esc(x.orig)}</small>`:''}`;
+const arBtns=x=>`<div class="sca"><button class="btn sm" type="button" data-act="sc-arstar" data-id="${x.id}" aria-pressed="${!!x.star}">${x.star?'⭐ مهم':'☆ مهم'}</button><button class="btn sm" type="button" data-act="sc-arhide" data-id="${x.id}">إخفاء</button></div>`;
+const arUsd=(u,l)=>u!=null?`<small class="muted" style="display:block" dir="rtl">≈ <bdi class="num">${money(nv(u))}</bdi>${l||''}</small>`:'';
+function arCard(x){const p=x.price==null?'':x.cur==='USD'?money(nv(x.price)):Number(x.price).toLocaleString('en-US',{maximumFractionDigits:2})+' '+(AR_M[x.cur]||x.cur);
+  return `<div class="arcard${SC.arM&&x.at>SC.arM?' scnew':''}">${arPic(x)}${arTtl(x)}
    <span class="small muted">${esc(x.shop)}، ${AR_C[x.cc]||''}${x.day?` · <span class="num">${dmy(x.day)}</span>`:''}</span>
-   ${p?`<span class="scp">${esc(p)}${x.cur!=='USD'&&x.usd!=null?`<small class="muted" style="display:block" dir="rtl">≈ <bdi class="num">${money(nv(x.usd))}</bdi></small>`:''}</span>`:''}
-   <div class="sca"><button class="btn sm" type="button" data-act="sc-arstar" data-id="${x.id}" aria-pressed="${!!x.star}">${x.star?'⭐ مهم':'☆ مهم'}</button><button class="btn sm" type="button" data-act="sc-arhide" data-id="${x.id}">إخفاء</button></div></div>`}
-function arBody(){if(SC.arE)return `<div class="empty"><b>${SC.arE}</b><button class="btn sm" type="button" data-act="sc-arload">جرّب مرة تانية</button></div>`;
-  if(!SC.ar)return '<div class="empty">عم حمّل…</div>';
-  const L=SC.ar.filter(x=>(!SC.arC||x.cc===SC.arC)&&(!SC.star||x.star)),ok=SC.arS.reduce((m,x)=>x.ok_at>m?x.ok_at:m,''),Q=SC.arS.filter(x=>!SC.arC||x.cc===SC.arC);
-  return `${ok?`<div class="small muted">آخر قراءة: ${chD(ok)==='اليوم'?'اليوم '+chT(ok):chD(ok)+' '+chT(ok)}. الأسعار مفرق عندهم.</div>`:''}
-   <div class="archips">${[['','الكل'],...Object.entries(AR_C)].map(([k,l])=>`<button class="btn sm${SC.arC===k?' primary':''}" type="button" data-act="sc-arc" data-k="${k}" aria-pressed="${SC.arC===k}">${l}</button>`).join('')}</div>
+   ${p?`<span class="scp">${esc(p)}${x.cur!=='USD'?arUsd(x.usd):''}</span>`:''}
+   ${arBtns(x)}</div>`}
+/* سوق ييوو: سعر جملة باليوان بالصين، أقل كمية، والمورّد. مجال السعر = حسب الكمية والموديل */
+const ywMoq=m=>String(m||'').replace(/^(\d+)\s*(\w+)$/,(_,n,u)=>Number(n).toLocaleString('en-US')+' '+({pc:'قطعة',pcs:'قطعة',set:'طقم',sets:'طقم',pair:'جوز',pairs:'جوز',box:'علبة',boxes:'علبة',case:'كرتونة',cases:'كرتونة'}[u.toLowerCase()]||u));
+function ywCard(x){const f=v=>Number(v).toLocaleString('en-US',{maximumFractionDigits:2}),r=x.price&&x.usd!=null?x.usd/x.price:null,hi=x.price2>x.price;
+  return `<div class="arcard${SC.ywM&&x.at>SC.ywM?' scnew':''}">${arPic(x)}${arTtl(x)}
+   ${x.price==null?'<span class="small muted">السعر بالسؤال</span>':`<span class="scp">${hi?`من ${f(x.price)} لـ ${f(x.price2)}`:f(x.price)} يوان${arUsd(x.usd,hi&&r?` لـ <bdi class="num">${money(nv(Math.round(x.price2*r*100)/100))}</bdi>`:'')}</span>`}
+   ${x.moq?`<span class="small">أقل كمية: ${esc(ywMoq(x.moq))}</span>`:''}
+   <span class="small muted">${x.sup?`المورّد: ${scUrl(x.sup_url)?`<a href="${esc(x.sup_url)}" target="_blank" rel="noopener noreferrer">${esc(x.sup)}</a>`:esc(x.sup)}`:''}${x.mart?`<br>${esc(x.mart)}`:''}${x.day?`<br>نزل <span class="num">${dmy(x.day)}</span>`:''}</span>
+   ${arBtns(x)}</div>`}
+function arBody(){const Y=SC.tab==='yw',A=Y?SC.yw:SC.ar;if(SC.arE)return `<div class="empty"><b>${SC.arE}</b><button class="btn sm" type="button" data-act="sc-arload">جرّب مرة تانية</button></div>`;
+  if(!A)return '<div class="empty">عم حمّل…</div>';
+  const cur=Y?SC.ywC:SC.arC,src=SC.arS.filter(x=>(x.cc==='CN')===Y),L=A.filter(x=>(!cur||(Y?x.cat:x.cc)===cur)&&(!SC.star||x.star)),ok=src.reduce((m,x)=>x.ok_at>m?x.ok_at:m,''),Q=src.filter(x=>!cur||x.cc===cur),
+    ch=[['','الكل'],...(Y?src.map(x=>[x.shop,x.shop]):Object.entries(AR_C))];
+  return `${ok?`<div class="small muted">آخر قراءة: ${chD(ok)==='اليوم'?'اليوم '+chT(ok):chD(ok)+' '+chT(ok)}. ${Y?'أسعار جملة بالصين، بلا شحن ولا جمرك.':'الأسعار مفرق عندهم.'}</div>`:''}
+   <div class="archips">${ch.map(([k,l])=>`<button class="btn sm${cur===k?' primary':''}" type="button" data-act="sc-arc" data-k="${esc(k)}" aria-pressed="${cur===k}">${esc(l)}</button>`).join('')}</div>
    <label class="small" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="scstar"${SC.star?' checked':''} style="width:auto"> المهم بس ⭐</label>
-   ${L.length?`<div class="argrid">${L.slice(0,SC.arN).map(arCard).join('')}</div>${L.length>SC.arN?`<button class="btn" type="button" data-act="sc-armore">كمان (${L.length-SC.arN})</button>`:''}`:`<div class="empty">${SC.star?'ما علّمت شي مهم بعد.':'ما في شي جديد هون بعد.'}</div>`}
-   <div class="small muted">المتاجر اللي عم نتابعها:<div class="arsrc">${Q.map(x=>`<a href="${esc(scUrl(x.base))}" target="_blank" rel="noopener noreferrer">${esc(x.shop)} (${AR_C[x.cc]||''})</a>`).join('')}</div></div>`}
-function scBody(){if(SC.tab==='ar')return arBody();if(SC.err)return `<div class="empty"><b>${SC.err}</b><button class="btn sm" type="button" data-act="sc-load">جرّب مرة تانية</button></div>`;
+   ${L.length?`<div class="argrid">${L.slice(0,SC.arN).map(Y?ywCard:arCard).join('')}</div>${L.length>SC.arN?`<button class="btn" type="button" data-act="sc-armore">كمان (${L.length-SC.arN})</button>`:''}`:`<div class="empty">${SC.star?'ما علّمت شي مهم بعد.':'ما في شي جديد هون بعد.'}</div>`}
+   ${Y?'<div class="small muted">المصدر: <a href="https://en.yiwugo.com/" target="_blank" rel="noopener noreferrer">Yiwugo</a>، موقع سوق ييوو. أسماء الأصناف مترجمة، فتأكد من الصورة والرابط قبل ما تطلب.</div>':`<div class="small muted">المتاجر اللي عم نتابعها:<div class="arsrc">${Q.map(x=>`<a href="${esc(scUrl(x.base))}" target="_blank" rel="noopener noreferrer">${esc(x.shop)} (${AR_C[x.cc]||''})</a>`).join('')}</div></div>`}`}
+/* 🔄 جولة هلق: السيرفر (acc-scout-go) بيقرا المتاجر وييوو ببلاش، وبيشغّل جولة المنافسين بسوريا بمفتاح مقفول عنده. الحماية من التكرار بالسيرفر */
+function scGoSheet(){const K=SC.key;openSheet(`<h2>🔄 جولة هلق</h2><div class="scgo2">
+   ${K===null?'<div class="empty">لحظة…</div>':K?`<button class="btn primary" type="button" data-act="sc-go" data-all="1">🌍 الكل: سوريا وكل الدول وييوو<small>جولة سوريا بتصرف تقريباً 1.3$ من حدود اشتراكك بـ Claude. وحدة بالساعة، و3 باليوم بالكتير.</small></button>`:''}
+   ${K===null?'':`<button class="btn${K?'':' primary'}" type="button" data-act="sc-go">🌍 الدول وسوق ييوو بس<small>بلا صرف</small></button>`}
+   ${K===false?`<div class="card" style="gap:8px"><b>لتشمل سوريا كمان: تفعيل مرة وحدة</b><ol class="small"><li>افتح <a href="https://claude.ai/code/routines" target="_blank" rel="noopener noreferrer">المهام المجدولة</a> واختار «الكشّاف: جولة المنافسين»، وبعدها Edit</li><li>جنب Trigger اكبس + واختار API</li><li>اكبس Generate token وانسخ المفتاح، بيبيّن مرة وحدة بس</li><li>الصقه هون</li></ol>
+     <form id="sckey" class="scgo2"><input id="sckeyin" type="password" autocomplete="off" dir="ltr" maxlength="400" placeholder="sk-ant-oat01-…" aria-label="مفتاح تشغيل الجولة"><button class="btn primary" type="submit">تفعيل</button></form><span class="small muted">المفتاح بينحفظ مقفول بالسيرفر، وما بيقدر يعمل شي غير تشغيل هالجولة. لا تبعته بأي محادثة.</span></div>`:''}
+   <button class="btn" type="button" data-act="close">إلغاء</button></div>`)}
+async function scGoOpen(){SC.key=null;scGoSheet();const mine=$('#sheet .scgo2');
+  try{const r=await S.db.fn('acc-scout-go',{op:'status'});if(!r.ok)throw r;SC.key=!!r.key;if($('#sheet .scgo2')===mine)scGoSheet()}
+  catch(e){if($('#sheet .scgo2')===mine){closeSheet();toast(e&&e.code==='unavailable'?'ما في إنترنت. الجولة بدها نت.':'ما قدرت أوصل للسيرفر، جرّب بعد شوي.')}}}
+async function scGo(all){if(SC.busy)return;SC.busy=true;const t0=new Date(Date.now()-5000).toISOString();
+  try{const r=await S.db.fn('acc-scout-go',{op:'go',all:!!all});if(!r.ok)throw r;closeSheet();
+    const c=r.comp,w=c==='wait'&&r.next?(chD(r.next)==='اليوم'?'الساعة '+chT(r.next):'بكرا'):'';
+    SC.go={t:t0,ar:true,comp:c==='ok',n:0,msg:c==='wait'?'جولة سوريا اشتغلت من قريب، فيك تعيدها '+w+'.':c==='badkey'?'مفتاح جولة سوريا ما عاد يزبط، لازم تفعيل جديد.':c==='limit'?'Claude رفض جولة سوريا هلق لأن الحد وصل، جرّب بعد شوي.':c==='fail'?'جولة سوريا ما ردّ عليها Claude، ممكن تكون ما اشتغلت.':''};
+    if(c==='badkey')SC.key=false;renderScout();clearInterval(SC.goT);SC.goT=setInterval(scGoTick,10000)}
+  catch(e){toast(e&&e.code==='unavailable'?'ما في إنترنت، الجولة ما انطلقت.':'الجولة ما انطلقت، جرّب بعد شوي.')}finally{SC.busy=false}}
+async function scGoTick(){const g=SC.go;if(!g){clearInterval(SC.goT);return}if(document.hidden)return;g.n++;
+  try{const[a,b]=await Promise.all([g.ar?S.db.table('acc_scout_ar_src','?select=ok_at&ok_at=gt.'+encodeURIComponent(g.t)+'&limit=1'):[1],g.comp?S.db.table('acc_scout_run','?select=n&at=gt.'+encodeURIComponent(g.t)+'&limit=1'):[1]]);
+    /* إذا كل المتاجر انقرت من أقل من ساعة، السيرفر ما بيعيدها: بعد دقيقتين منعتبرها خالصة */
+    if(g.ar&&((a||[]).length||g.n>=12)){g.ar=false;await arLoad()}
+    if(g.comp&&(b||[]).length){g.comp=false;await scLoad();toast(b[0].n?'خلصت جولة سوريا: '+b[0].n+' جديد':'خلصت جولة سوريا، ما في جديد')}
+    else if(g.comp&&g.n>=60){g.comp=false;g.msg='جولة سوريا ما رجعت بنتيجة بعد 10 دقايق.'}}catch(e){if(g.n>=60){g.ar=g.comp=false;g.msg='انقطع النت، حدّث الشاشة لتشوف النتيجة.'}}
+  if(!g.ar&&!g.comp){clearInterval(SC.goT);if(!g.msg)SC.go=null}if(S.view==='scout'&&!($('#scin')&&$('#scin').value))renderScout()}
+const scGoLine=()=>{const g=SC.go;if(!g)return '';const p=[g.ar?'المتاجر وسوق ييوو':'',g.comp?'المنافسين بسوريا':''].filter(Boolean);return `<div class="note">${p.length?'⏳ عم يقرا: '+p.join('، و')+'. فيك تكمّل شغلك، الجديد بيوصلك إشعار.':''}${g.msg?(p.length?'<br>':'')+esc(g.msg):''}</div>`};
+function scBody(){if(SC.tab==='ar'||SC.tab==='yw')return arBody();if(SC.err)return `<div class="empty"><b>${SC.err}</b><button class="btn sm" type="button" data-act="sc-load">جرّب مرة تانية</button></div>`;
   if(!SC.L)return '<div class="empty">عم حمّل…</div>';
   if(SC.tab==='shops')return `<form id="scform" class="chform"><input id="scin" maxlength="300" placeholder="اسم محل أو رابط صفحته" aria-label="اسم المنافس أو رابطه" style="flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 12px"><button class="btn primary" type="submit">ضيف</button></form>
     <div class="list">${SC.shops.map(h=>{const u=h.handle?({ig:'https://www.instagram.com/'+encodeURIComponent(h.handle)+'/',fb:'https://www.facebook.com/'+encodeURIComponent(h.handle),tt:'https://www.tiktok.com/@'+encodeURIComponent(h.handle)})[h.net]:'';return `<div class="row"><span class="who"><b>${esc(h.name)}</b><small>${esc([h.city,h.info].filter(Boolean).join(' · ')||'الكشّاف بيدوّر عليه بالجولة الجاية')}</small></span>${u?`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">صفحته</a>`:''}<button class="btn sm" type="button" data-act="sc-live" data-id="${h.id}">${h.live?'وقّف':'تابعه'}</button></div>`}).join('')||'<div class="empty">ما في منافسين بعد.</div>'}</div>`;
   let L=SC.L;if(SC.tab==='price')L=L.filter(x=>x.price);if(SC.star)L=L.filter(x=>x.star);
   return `<label class="small" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="scstar"${SC.star?' checked':''} style="width:auto"> المهم بس ⭐</label>`+(L.length?`<div class="scgrid sec">${L.map(scCard).join('')}</div>`:`<div class="empty">${SC.star?'ما علّمت شي مهم بعد.':'ما في شي بعد. أول ما الكشّاف يلاقي عرض بيطلع هون.'}</div>`)}
-function renderScout(){const el=$('#v-scout');if(!el||!scOK())return;const r=SC.run,A=SC.tab==='ar',w=SC.shots.filter(x=>!x.done).length,ld=SC.shots.find(x=>x.done&&x.res);
+function renderScout(){const el=$('#v-scout');if(!el||!scOK())return;const r=SC.run,A=SC.tab==='ar'||SC.tab==='yw',w=SC.shots.filter(x=>!x.done).length,ld=SC.shots.find(x=>x.done&&x.res);
   el.innerHTML=`${A?'':`<div class="small muted">${r?`آخر جولة: ${chD(r.at)==='اليوم'?'اليوم '+chT(r.at):chD(r.at)+' '+chT(r.at)} · ${r.n?r.n+' جديد':'ما في جديد'}${r.note?'<br>'+esc(r.note):''}`:'الكشّاف لسا ما عمل ولا جولة.'}</div>`}
-   <div class="seg">${[['new','الجديد'],['price','الأسعار'],['shops','المنافسين'],['ar','دول عربية']].map(([k,l])=>`<button type="button" data-act="sc-tab" data-k="${k}" aria-pressed="${SC.tab===k}">${l}</button>`).join('')}</div>
+   <div class="seg">${[['new','الجديد'],['price','الأسعار'],['shops','المنافسين'],['ar','عرب وتركيا'],['yw','سوق ييوو']].map(([k,l])=>`<button type="button" data-act="sc-tab" data-k="${k}" aria-pressed="${SC.tab===k}">${l}</button>`).join('')}</div>
+   <button class="btn scgo" type="button" data-act="sc-goopen"${SC.go&&(SC.go.ar||SC.go.comp)?' disabled':''}>🔄 جولة هلق</button>${scGoLine()}
    ${SC.tab==='shops'||A?'':'<button class="btn" type="button" data-act="sc-shot">📷 ضيف صورة أو نص من مجموعة واتساب</button>'}
    ${w&&!A&&SC.tab!=='shops'?`<div class="note">${w} من الواتساب ناطر، الكشّاف بيقراه بالجولة الجاية.</div>`:''}${!w&&ld&&!A&&SC.tab!=='shops'?`<span class="small muted">آخر واتساب: ${esc(ld.res)}</span>`:''}${scBody()}`}
 function scShotSheet(){openSheet(`<h2>📷 من مجموعة واتساب</h2><p class="small muted">حط صورة شاشة أو الصق النص، والكشّاف بيطلّع الصنف والسعر بالجولة الجاية. فيك تقصّ أرقام الناس من الصورة قبل.</p><form id="scshot"><div class="field"><label for="scfile">الصورة</label><input id="scfile" type="file" accept="image/*"></div><div class="field"><label for="sctxt">أو النص</label><textarea id="sctxt" rows="4" maxlength="3900"></textarea></div><div class="grid2"><button class="btn primary" type="submit">إرسال للكشّاف</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`)}
 const scFail=e=>toast(e&&e.code==='unavailable'?'ما في إنترنت، ما انحفظ.':'ما انحفظ، جرّب مرة تانية.');
 const scPost=(t,o)=>S.db.table(t,'',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([o])});
 const scPatch=(t,id,o)=>S.db.table(t,'?id=eq.'+id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(o)});
-document.addEventListener('submit',async e=>{const id=e.target.id;if(id!=='scform'&&id!=='scshot')return;e.preventDefault();if(SC.busy)return;SC.busy=true;
-  try{if(id==='scform'){const v=$('#scin').value.trim();if(v){await scPost('acc_scout_shops',{name:v});toast('انضاف. الكشّاف بيبلّش فيه من الجولة الجاية');await scLoad()}}
+document.addEventListener('submit',async e=>{const id=e.target.id;if(id!=='scform'&&id!=='scshot'&&id!=='sckey')return;e.preventDefault();if(SC.busy)return;SC.busy=true;
+  try{if(id==='sckey'){const v=$('#sckeyin').value.trim();if(!v){toast('الصق المفتاح أول');return}const q=await S.db.fn('acc-scout-go',{op:'key',token:v});if(q.ok){SC.key=true;scGoSheet();toast('تفعّل ✅ صار فيك تشغّل الكل')}else toast(q.error==='bad'?'هاد مو المفتاح المطلوب، لازم يبدا بـ sk-ant-oat01':'ما انحفظ، جرّب مرة تانية.')}
+    else if(id==='scform'){const v=$('#scin').value.trim();if(v){await scPost('acc_scout_shops',{name:v});toast('انضاف. الكشّاف بيبلّش فيه من الجولة الجاية');await scLoad()}}
     else{const f=$('#scfile').files[0],txt=$('#sctxt').value.trim();if(!f&&!txt)toast('حط صورة أو نص أول');else{const img=f?await readPhoto(f,1400):null;await scPost('acc_scout_shot',{img,txt:txt||null});closeSheet();toast('وصلت للكشّاف ✅');await scLoad()}}}
   catch(x){scFail(x)}finally{SC.busy=false}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='scstar'){SC.star=e.target.checked;renderScout()}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^="sc-"]');if(!b)return;const a=b.dataset.act,id=+b.dataset.id;
-  if(a==='sc-tab'){SC.tab=b.dataset.k;renderScout();if(SC.tab==='ar')arLoad()}
-  else if(a==='sc-arload')arLoad();else if(a==='sc-arc'){SC.arC=b.dataset.k;SC.arN=60;renderScout()}else if(a==='sc-armore'){SC.arN+=60;renderScout()}
-  else if(a==='sc-arstar'){const x=(SC.ar||[]).find(y=>y.id===id);if(!x)return;x.star=!x.star;renderScout();try{await scPatch('acc_scout_ar',id,{star:x.star})}catch(z){x.star=!x.star;renderScout();scFail(z)}}
-  else if(a==='sc-arhide'){const x=(SC.ar||[]).find(y=>y.id===id);if(!x)return;try{await scPatch('acc_scout_ar',id,{hid:true});SC.ar=SC.ar.filter(y=>y!==x);renderScout();toast('انخفى')}catch(z){scFail(z)}}
+  if(a==='sc-tab'){arTab(b.dataset.k);renderScout();if(SC.tab==='ar'||SC.tab==='yw')arLoad()}
+  else if(a==='sc-goopen')scGoOpen();else if(a==='sc-go')scGo(b.dataset.all)
+  else if(a==='sc-arload')arLoad();else if(a==='sc-arc'){SC[SC.tab==='yw'?'ywC':'arC']=b.dataset.k;SC.arN=60;renderScout()}else if(a==='sc-armore'){SC.arN+=60;renderScout()}
+  else if(a==='sc-arstar'){const x=((SC.tab==='yw'?SC.yw:SC.ar)||[]).find(y=>y.id===id);if(!x)return;x.star=!x.star;renderScout();try{await scPatch(SC.tab==='yw'?'acc_scout_yw':'acc_scout_ar',id,{star:x.star})}catch(z){x.star=!x.star;renderScout();scFail(z)}}
+  else if(a==='sc-arhide'){const x=((SC.tab==='yw'?SC.yw:SC.ar)||[]).find(y=>y.id===id);if(!x)return;try{const Y=SC.tab==='yw';await scPatch(Y?'acc_scout_yw':'acc_scout_ar',id,{hid:true});if(Y)SC.yw=SC.yw.filter(y=>y!==x);else SC.ar=SC.ar.filter(y=>y!==x);renderScout();toast('انخفى')}catch(z){scFail(z)}}
  else if(a==='sc-load')scLoad();else if(a==='sc-shot')scShotSheet();
   else if(a==='sc-star'){const x=(SC.L||[]).find(y=>y.id===id);if(!x)return;x.star=!x.star;renderScout();try{await scPatch('acc_scout',id,{star:x.star})}catch(z){x.star=!x.star;renderScout();scFail(z)}}
   else if(a==='sc-hide'){const x=(SC.L||[]).find(y=>y.id===id);if(!x)return;try{await scPatch('acc_scout',id,{hid:true});SC.L=SC.L.filter(y=>y!==x);renderScout();toast('انخفى')}catch(z){scFail(z)}}
@@ -7072,7 +7114,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261223-1300';
+const BUILD='20261223-1500';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
