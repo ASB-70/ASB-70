@@ -1917,7 +1917,7 @@ function stView(L,q,wid,ROW){const V=S.stockF.sort||'chips',VM=[['tiles','مرب
   const inL=new Set(L.map(e=>e[0])),SETS=Object.values(setsAll()).filter(st=>st.L.some(k=>inL.has(k))&&(!q||setHit(st,q)||st.L.some(k=>inL.has(k)))).sort((a,b)=>nsortK(a.code,b.code));
   const SETB=list=>list.map(st=>{const n=st.L.reduce((m,k)=>Math.min(m,Math.floor(avail(k)+1e-9)),Infinity),ok=n>0&&n!==Infinity,im=prodImg(st.code),M=L.filter(e=>st.L.includes(e[0]));
     return grpBox(`<div style="display:flex;gap:10px;align-items:center;padding:2px 2px 8px">${im?`<span ${S.sel?'':`data-act="f-st-zoom" data-code="${esc(st.code)}"`} style="flex:none;width:84px;height:84px;border-radius:12px;background:#fff;overflow:hidden;cursor:zoom-in;display:block"><img src="${im}" alt="" style="width:100%;height:100%;object-fit:contain;display:block"></span>`:'<span style="flex:none;width:84px;height:84px;border-radius:12px;background:var(--sunk);display:flex;align-items:center;justify-content:center;font-size:30px">🔗</span>'}<span style="display:flex;flex-direction:column;gap:3px;min-width:0"><b style="color:var(--brand)">🔗 ${esc(st.name)}</b><span class="small num muted"><bdi dir="ltr">${esc(st.code)}</bdi> · ${st.L.length} قطع</span><span class="small">سعر الطقم <b class="num">${dpx(setPx(st))}</b> · المتوفر <b class="num ${ok?'':'t-debt'}">${ok?f1(n):0}</b> طقم كامل</span></span></div>`+(V==='cards'?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${M.map(CARD1).join('')}</div>`:`<div class="list">${M.map(ROW).join('')}</div>`))}).join('');
-  const setsHead=n=>`<div style="margin:10px 4px 4px;font-weight:700;color:var(--brand)">🔗 الأطقم <span class="num">(${n})</span></div>`;
+  const setsHead=n=>`<div style="margin:10px 4px 4px;font-weight:700;color:var(--brand);display:flex;justify-content:space-between;align-items:center;gap:8px"><span>🔗 الأطقم <span class="num">(${n})</span></span>${isSeller()?'':'<button class="btn sm" type="button" data-act="sh-open-sets">🏷️ تسعيرات الأطقم</button>'}</div>`;
   const setsChip=(on,mk)=>SETS.length?mk(on,'f-st-dpick','data-d="sets"',`🔗 الأطقم <span class="num">${SETS.length}</span>`):'';
   /* searching: show every match grouped, no need to pick a section first */
   if(q){const QS=SETS.filter(st=>setHit(st,q));const R=V==='cards'?CARDS:V==='table'?TBL:(l=>`<div class="list">${grpListHTML(l,ROW)}</div>`);return seg+(QS.length?setsHead(QS.length)+SETB(QS):'')+G.map(g=>g.cats.map(C=>head(TAXD[g.d].replace(/^\S+\s/,'')+' · '+C.c,C.L.length)+R(C.L)).join('')).join('')}
@@ -6478,7 +6478,7 @@ function shEnt(key,r){if(String(key).startsWith('G:')){const g=key.slice(2),I=gr
   const p=S.products[key];if(!p)return null;const c=shPrice(key,r);return{key,L:[key],name:p.name||key,tq:p.tq,code:key,main:c.main,dz:c.dz,pre:'',sub:c.dz?(c.du||'الدزينة')+' '+shN(c.dz)+' ل.س':'',img:key,cat:shCat([key,p])}}
 function shRows(){const Q=S.shl;if(!Q)return[];const q=(Q.q||'').trim(),lg=(S.shLog&&S.shLog.items)||{},r=curRate(),seen=new Set(),out=[];
   for(const k in S.products){const p=S.products[k];if(!p)continue;const inOnly=!!(Q.only&&Q.only.includes(k));if(p.off&&!inOnly)continue;
-    const g=Q.grp?grpOf(k):'',key=g?'G:'+g:k;if(seen.has(key))continue;
+    const g=Q.grp||Q.mode==='grp'?grpOf(k):'',key=g?'G:'+g:k;if(seen.has(key))continue;if(Q.mode==='grp'&&!g)continue;
     if(Q.mode==='sel'&&!(g?grpCodes(g).some(m=>Q.only&&Q.only.includes(m)):inOnly))continue;
     seen.add(key);const e=shEnt(key,r);if(!e||!(e.main>0))continue;
     if(Q.mode!=='sel'&&Q.inSt&&!(e.set?e.L.every(m=>wq(m,Q.wh)>0):e.L.some(m=>wq(m,Q.wh)>0)))continue;
@@ -6489,8 +6489,8 @@ function shRows(){const Q=S.shl;if(!Q)return[];const q=(Q.q||'').trim(),lg=(S.sh
   return out.sort((a,b)=>{const ta=a[1].cat,tb=b[1].cat;return ta.d-tb.d||(TAXCO[ta.c]||0)-(TAXCO[tb.c]||0)||a[1].code.localeCompare(b[1].code,'en',{numeric:true})})}
 const shCnt=k=>{const Q=S.shl,v=Q&&Q.x[k];return v===undefined?1:Math.max(0,Math.floor(nv(v)))};
 function shChanged(){const lg=(S.shLog&&S.shLog.items)||{},r=curRate();let n=0;for(const k in lg){if(!k.startsWith('G:')){const p=S.products[k];if(!p||p.off)continue}const e=shEnt(k,r);if(!e||!(e.main>0))continue;if(lg[k].s!==e.main||(lg[k].d||0)!==e.dz)n++}return n}
-async function shlSheet(pre){const L=pre&&pre.length?pre:null,st=S.settings||{};
-  S.shl={mode:L?'sel':'dep',only:L,dep:(S.shl&&S.shl.dep)||'',q:'',wh:(S.shl&&S.shl.wh)||(S.stockF&&S.stockF.wh!=='all'?S.stockF.wh:'main'),inSt:true,grp:st.shGrp!==false,x:{},bar:st.shBar===true,paper:SHG[st.shPaper]?st.shPaper:'plain'};
+async function shlSheet(pre,md){const L=pre&&pre.length?pre:null,st=S.settings||{};
+  S.shl={mode:L?'sel':md||'dep',only:L,dep:(S.shl&&S.shl.dep)||'',q:'',wh:(S.shl&&S.shl.wh)||(S.stockF&&S.stockF.wh!=='all'?S.stockF.wh:'main'),inSt:true,grp:st.shGrp!==false,x:{},bar:st.shBar===true,paper:SHG[st.shPaper]?st.shPaper:'plain'};
   const r=nlr(curRate());if(!(r>0)){toast('ما في سعر صرف مسجّل. سجّله بالصندوق أولاً');return}
   const deps={};Object.entries(S.products).forEach(e=>{if(e[1]&&!e[1].off){const t=shCat(e);(deps[t.d]=deps[t.d]||new Set()).add(t.c)}});
   const dOpts='<option value="">كل الأقسام</option>'+Object.keys(deps).sort((a,b)=>a-b).map(d=>`<optgroup label="${esc(TAXD[d]||'')}"><option value="d:${d}">${esc(TAXD[d]||'')} (كلّه)</option>${[...deps[d]].sort((a,b)=>(TAXCO[a]||0)-(TAXCO[b]||0)).map(c=>`<option value="c:${esc(c)}">${esc(c)}</option>`).join('')}</optgroup>`).join('');
@@ -6499,8 +6499,8 @@ async function shlSheet(pre){const L=pre&&pre.length?pre:null,st=S.settings||{};
    <div id="sh-warn"></div>
    <div class="note small">التسعيرة حوالي <b>6.5 × 3.5 سم</b>، <b>24 بالورقة A4</b>. فيها اسم المادة وسعر <b>المفرق بالليرة</b> كبير، والكود، وتاريخ الطباعة، و<b>QR</b> بتمسحه من «بيع قطعة» أو الفاتورة. بلا اسم شركة وبلا دولار. سعر الصرف: <b class="num">${r.toLocaleString('en-US')}</b> ل.س.</div>
    <div class="field"><label>التدوير لفئات 25 ل.س</label><div class="seg" id="sh-rs">${sg('rnd','up','لفوق ⬆ (بيحميك)',shUp())}${sg('rnd','near','للأقرب',!shUp())}</div><span class="small muted">مثال: 205 ← ${shUp()?'225':'200'}. نفس التدوير بيمشي على «بيع قطعة» بالليرة.</span></div>
-   <div class="field"><label>شو بدك تطبع</label><div class="seg" id="sh-ms">${L?sg('mode','sel','المحدد ('+L.length+')',true):''}${sg('mode','dep','قسم',!L)}${sg('mode','chg','اللي تغيّر سعرهن',false)}${sg('mode','all','الكل',false)}</div></div>
-   <div class="field" id="sh-depf" ${L?'hidden':''}><label for="sh-dep">القسم</label><select id="sh-dep">${dOpts}</select></div>
+   <div class="field"><label>شو بدك تطبع</label><div class="seg" id="sh-ms">${L?sg('mode','sel','المحدد ('+L.length+')',true):''}${sg('mode','dep','قسم',!L&&Q.mode==='dep')}${sg('mode','grp','🔗 الأطقم',Q.mode==='grp')}${sg('mode','chg','اللي تغيّر سعرهن',false)}${sg('mode','all','الكل',false)}</div></div>
+   <div class="field" id="sh-depf" ${Q.mode!=='dep'?'hidden':''}><label for="sh-dep">القسم</label><select id="sh-dep">${dOpts}</select></div>
    <div class="grid2" id="sh-whf" ${L?'hidden':''}>${S.wh.length>1?`<div class="field" style="margin:0"><label for="sh-wh">المستودع</label><select id="sh-wh">${whOpts(Q.wh)}</select></div>`:'<span></span>'}<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="sh-in" checked> المتوفر بس</label></div>
    <div class="field"><label>الورق</label><div class="seg" id="sh-ps">${Object.keys(SHG).map(v=>sg('paper',v,SHG[v].t,Q.paper===v)).join('')}</div><span class="small muted">العادي: بيترك هامش من كل الجهات لأن الطابعة ما بتطبع عالطرف، وبتقص على الخطوط. الستيكر: لورق 24 ملصق (70×37 مم) الجاهز.</span></div>
    <label class="small" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="sh-bar" ${Q.bar?'checked':''}> شريط أصفر على طرف التسعيرة (للطابعة الملوّنة بس، بالأبيض والأسود بيطلع رمادي)</label>
@@ -6565,6 +6565,7 @@ function shlPage(codes,G,qrg,r,dt,bar){const DPM=200/25.4,W=Math.round(210*DPM),
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="sh-"]');if(!b)return;const a=b.dataset.act;
   if(a==='sh-open'){shlSheet();return}
   if(a==='sh-open-sel'){shlSheet(S.sel?[...S.sel]:null);return}
+  if(a==='sh-open-sets'){shlSheet(null,'grp');return}
   if(a==='sh-one'){const c=b.dataset.code;closeSheet();setTimeout(()=>shlSheet([c]),60);return}
   const Q=S.shl;if(!Q)return;
   if(a==='sh-set'){const k=b.dataset.k,v=b.dataset.v;
@@ -7252,7 +7253,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261224-0030';
+const BUILD='20261224-0100';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
