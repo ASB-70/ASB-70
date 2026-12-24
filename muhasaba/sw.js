@@ -10,14 +10,17 @@ self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!==IMG).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 // a weak link can hang a request for minutes without failing: give up after a few seconds
 const late=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),ms))]);
+const bldOf=s=>(/const BUILD='(\d{8}-\d{4})'/.exec(s)||[])[1]||'';
+const save=async(key,res)=>{const c=await caches.open(C),cp=res.clone(),nw=bldOf(await res.text()),m=await c.match(key),old=m?bldOf(await m.text()):'';if(nw&&nw>=old)await c.put(key,cp)};
 const isPage=u=>u.pathname.endsWith('/')||u.pathname.endsWith('/index.html');
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);
   // clear product photos (files on the server): keep each one on the phone after the first download, so they open at once and are not downloaded again
   if(r.method==='GET'&&u.pathname.includes('/storage/v1/object/public/prodimg/')){e.respondWith(caches.open(IMG).then(c=>c.match(r).then(m=>m||fetch(r).then(res=>{if(res.ok||res.type==='opaque')c.put(r,res.clone());return res}))));return}
   if(r.method!=='GET'||u.origin!==location.origin)return;
   const key=u.origin+u.pathname;
-  // a new build: the app downloads the new page in the background (?v=…) and it is used from the next open
-  if(isPage(u)&&u.searchParams.has('v')){e.respondWith(fetch(new Request(key,{cache:'no-store'})).then(res=>{if(res.ok){const cp=res.clone();e.waitUntil(caches.open(C).then(c=>c.put(key,cp)))}return res}).catch(()=>caches.match(key).then(m=>m||Response.error())));return}
+  // a new build: the app downloads the new page in the background (?v=…) and opens it from this copy.
+  // the full address goes to the server, and an older page (the server can return one for a few minutes after a release) never replaces a newer copy
+  if(isPage(u)&&u.searchParams.has('v')){e.respondWith(fetch(new Request(r.url,{cache:'no-store',signal:r.signal})).then(res=>{if(res.ok)e.waitUntil(save(key,res.clone()).catch(()=>{}));return res}).catch(()=>caches.match(key).then(m=>m||Response.error())));return}
   // the page opens at once from the copy on the phone, and is downloaded again only when there is a new build
   if(r.mode==='navigate'){e.respondWith(caches.open(C).then(c=>c.match(key)).then(m=>m||fetch(new Request(r.url,{cache:'no-store'})).then(res=>{if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(key,cp))}return res}).catch(()=>caches.match('./'))));return}
   // version.txt: always ask the server, but never wait long for it
