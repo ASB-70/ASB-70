@@ -126,7 +126,7 @@ nav button[aria-current=page]{color:var(--brand);font-weight:600;background:var(
 .chb{max-width:82%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:7px 11px 5px;white-space:pre-wrap;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:2px;font-size:15px}
 .chm.me .chb{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
 .cht{font-size:10.5px;opacity:.75;align-self:flex-end}.chok{color:#7CFFB2;font-weight:700}.chm:not(.me) .chok{color:var(--brand)}
-.chbc{font-size:11px;opacity:.8}.chday{align-self:center;font-size:11px;color:var(--muted);background:var(--surface);border-radius:99px;padding:1px 10px;margin:4px 0}
+.chbc{font-size:11px;opacity:.8}.chpk{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow-y:auto}.chpk label{display:flex;gap:10px;align-items:center;flex:none;min-height:46px;padding:6px 12px;margin:0;border:1.5px solid var(--line);border-radius:12px;font-weight:600;cursor:pointer}.chpk label:first-child{background:var(--sunk)}.chpk label:has(input:checked){border-color:var(--brand);color:var(--ink)}.chpk input{width:20px;height:20px;accent-color:var(--brand);flex:none}.chday{align-self:center;font-size:11px;color:var(--muted);background:var(--surface);border-radius:99px;padding:1px 10px;margin:4px 0}
 .chform{display:flex;gap:8px;align-items:flex-end}.chform textarea{flex:1;resize:none;min-height:44px;max-height:120px;border-radius:12px}
 .chun{background:var(--debt);color:var(--surface);border-radius:99px;font-size:11px;min-width:20px;padding:1px 6px;font-weight:700;text-align:center}
 .noext [data-view=chat]{display:none!important}
@@ -7083,7 +7083,7 @@ AL.att='الدوام بالبصمة';
 /* ---------- boot ---------- */
 /* ---------- device back button (online app): go back one step instead of leaving ---------- */
 /* ---------- 💬 الشات: محادثة خاصة بين صاحب الشركة وكل موظف (جدول acc_chat منفصل، محمي من السيرفر) ---------- */
-const CH={rooms:[],msgs:{},unread:{},last:{},cur:null,t:0,ut:0,busy:false,ok:EXT,pres:{},presOk:true,skew:0,pt:0,pn:0};
+const CH={rooms:[],msgs:{},grp:{},unread:{},last:{},cur:null,t:0,ut:0,busy:false,ok:EXT,pres:{},presOk:true,skew:0,pt:0,pn:0};
 /* 🟢 حالة الاتصال: جهاز كل موظف بيبعت إشارة كل 30 ثانية (جدول acc_presence). صاحب الشركة بس بيشوفها، وحالته هو ما بتنحفظ أبداً (محمي من السيرفر) */
 const chNow=()=>Date.now()+CH.skew;
 async function presPing(chat){if(!CH.presOk||!S.db||chOwner()||!chMe())return;try{const t=await S.db.table('rpc/acc_presence_ping','',{method:'POST',quiet:true,body:JSON.stringify({p_chat:!!chat})});const ms=Date.parse(t);if(ms)CH.skew=ms-Date.now()}catch(e){if(e&&(e.status===404||e.status===400))CH.presOk=false}}
@@ -7110,17 +7110,22 @@ async function chLoad(room){try{const a=await S.db.table('acc_chat','?room=eq.'+
   const L=[...seen.values()].sort((x,y)=>x.id-y.id),changed=JSON.stringify(L)!==JSON.stringify(old);CH.msgs[room]=L;
   if(L.some(m=>!m.seen&&!chMine(m))&&!document.hidden&&S.view==='chat'&&CH.cur===room){try{await S.db.table('rpc/acc_chat_seen','',{method:'POST',body:JSON.stringify({p_room:room})});for(const m of L)if(!chMine(m)&&!m.seen)m.seen=new Date().toISOString();delete CH.unread[room];chBadge()}catch(e){}}
   return changed}catch(e){if(e&&e.status===404)CH.ok=false;return false}}
-function chOpen(room){CH.cur=room;renderChat();chLoad(room).then(()=>{if(S.view==='chat'&&CH.cur===room)renderChat(true)})}
+function chOpen(room){CH.cur=room;renderChat();chLoad(room).then(()=>{if(S.view==='chat'&&CH.cur===room)renderChat(true);return chGrp(room)}).then(()=>{if(S.view==='chat'&&CH.cur===room&&(CH.msgs[room]||[]).some(m=>!m.bc&&chTag(m)))renderChat(true)})}
 function chTick(){clearInterval(CH.t);CH.t=setInterval(async()=>{if(S.view!=='chat'){clearInterval(CH.t);return}if(document.hidden)return;if(++CH.pn%3===0){const pc=await presLoad();if(S.view==='chat'){const pe=$('#chpres');if(CH.cur&&pe){pe.innerHTML=presHTML(CH.cur);chRefit()}else if(!CH.cur&&chOwner()&&pc)renderChat()}}if(!CH.cur)return;const r=CH.cur;if(await chLoad(r)&&S.view==='chat'&&CH.cur===r)renderChat(true)},6000)}
 async function chatShow(){if(!CH.ok){renderChat();return}presPing(true);presLoad().then(c=>{if(S.view!=='chat')return;const pe=$('#chpres');if(CH.cur&&pe){pe.innerHTML=presHTML(CH.cur);chRefit()}else if(!CH.cur&&c)renderChat()});if(!chOwner()){CH.cur=chMe();if(!CH.cur){renderChat();return}chOpen(CH.cur)}else{CH.cur=null;renderChat();await chRooms();chUnread();if(S.view==='chat'&&!CH.cur)renderChat()}chTick()}
+/* 📢 الرسالة الجماعية: نسخة لكل موظف بمحادثته، وكلها بنفس الوقت بالضبط (at)، فمنه منعرف لمين راحت. الموظف ما بيشوف غير نسخته (محمي من السيرفر) */
+const chShort=room=>chName(room).split(/\s+/).slice(0,2).join(' ');
+function chTag(m){const g=chOwner()&&m.by!==m.room?CH.grp[m.at]:null;return m.bc?'<span class="chbc">📢 للكل</span>':g&&g.length>1?`<span class="chbc">📢 جماعية: ${esc(g.map(chShort).join('، '))}</span>`:''}
+async function chGrp(room){const L=CH.msgs[room]||[];if(!chOwner()||!L.length)return;
+  try{const a=await S.db.table('acc_chat','?select=room,by,at&at=gte.'+encodeURIComponent(L[0].at)+'&order=id.desc&limit=1000')||[];const g={};for(const m of a)if(m.by!==m.room)(g[m.at]=g[m.at]||[]).push(m.room);Object.assign(CH.grp,g)}catch(e){}}
 function chBubble(m,prev){const mine=chMine(m),day=chD(m.at),nd=!prev||chD(prev.at)!==day;
-  return `${nd?`<div class="chday">${esc(day)}</div>`:''}<div class="chm${mine?' me':''}"><div class="chb">${m.bc?'<span class="chbc">📢 للكل</span>':''}${esc(m.body)}<span class="cht">${chT(m.at)}${mine?(m.seen?' <b class="chok">✓✓</b>':' ✓'):''}</span></div></div>`}
+  return `${nd?`<div class="chday">${esc(day)}</div>`:''}<div class="chm${mine?' me':''}"><div class="chb">${chTag(m)}${esc(m.body)}<span class="cht">${chT(m.at)}${mine?(m.seen?' <b class="chok">✓✓</b>':' ✓'):''}</span></div></div>`}
 function renderChat(keep){const el=$('#v-chat');if(!el)return;
   if(!CH.ok){el.innerHTML='<div class="empty">الشات بيشتغل بس من نسخة التطبيق المربوطة بالإنترنت (الموبايل أو الكمبيوتر أو الموقع).</div>';return}
   if(chOwner()&&!CH.cur){const rs=CH.rooms.slice().sort((a,b)=>((CH.last[b.id]||{}).at||'').localeCompare((CH.last[a.id]||{}).at||''));
     el.innerHTML=`<div class="sechead"><h2>💬 الشات</h2><small>${rs.length} شخص</small></div>
       ${rs.length?`<div class="list">${rs.map(r=>{const l=CH.last[r.id],u=CH.unread[r.id]||0;return `<button type="button" class="row" data-act="ch-room" data-room="${esc(r.id)}"><span class="who"><b>${presOn(CH.pres[r.id])?'🟢 ':''}${esc(r.name||r.id.split('@')[0])}</b><small class="muted" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l?esc((chMine(l)?'إنت: ':'')+l.body):'ما في رسائل بعد'}</small></span>${l?`<small class="muted">${esc(chD(l.at)==='اليوم'?chT(l.at):chD(l.at))}</small>`:''}${u?`<span class="chun">${u}</span>`:''}</button>`}).join('')}</div>
-      <button class="btn" type="button" data-act="ch-all">📢 رسالة للكل</button>`:'<div class="empty">ما في حدا مربوط معك بعد. بتزيد الموظفين من الإعدادات ← المستخدمين والصلاحيات.</div>'}
+      <button class="btn" type="button" data-act="ch-all">📢 رسالة جماعية</button>`:'<div class="empty">ما في حدا مربوط معك بعد. بتزيد الموظفين من الإعدادات ← المستخدمين والصلاحيات.</div>'}
       <small class="muted">المحادثات خاصة: كل موظف بيشوف محادثته معك بس.</small>`;return}
   const room=CH.cur,L=CH.msgs[room]||[],box=$('#chlist'),atEnd=!box||box.scrollHeight-box.scrollTop-box.clientHeight<80,draft=$('#chin')?$('#chin').value:'',had=document.activeElement&&document.activeElement.id==='chin';
   el.innerHTML=`<div class="sechead">${chOwner()?'<button class="btn sm" type="button" data-act="ch-back">→ رجوع</button>':''}<div style="min-width:0"><h2>💬 ${esc(chOwner()?chName(room):'الإدارة')}</h2><div id="chpres">${presHTML(room)}</div></div><small></small></div>
@@ -7136,11 +7141,18 @@ async function chSubmit(){if(CH.busy)return;const i=$('#chin'),body=(i.value||''
   try{const a=await chSend(room,body);if(a&&a[0]){CH.msgs[room]=[...(CH.msgs[room]||[]),a[0]];CH.last[room]=a[0]}i.value='';renderChat();}
   catch(e){toast(e&&e.code==='unavailable'?'ما في إنترنت، الرسالة ما انبعتت. جرّب كمان شوي.':'ما انبعتت الرسالة، جرّب مرة تانية.')}
   finally{CH.busy=false}}
-function chAllSheet(){openSheet(`<h2>📢 رسالة للكل</h2><p class="small muted">بتوصل لكل واحد (${CH.rooms.length}) بمحادثته الخاصة معك.</p><form id="challform"><div class="field"><label for="chall">الرسالة</label><textarea id="chall" rows="4" maxlength="1000"></textarea></div><div class="grid2"><button class="btn primary" type="submit">إرسال للكل</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`);setTimeout(()=>{const t=$('#chall');if(t)t.focus()},80)}
-async function chAllSubmit(){const body=($('#chall').value||'').trim();if(!body||CH.busy||!CH.rooms.length)return;CH.busy=true;
-  try{await S.db.table('acc_chat','',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(CH.rooms.map(r=>({room:r.id,by:'',body,bc:true})))});closeSheet();toast('انبعتت الرسالة للكل');await chRooms();if(S.view==='chat')renderChat()}
-  catch(e){toast(e&&e.code==='unavailable'?'ما في إنترنت، الرسالة ما انبعتت.':'ما انبعتت الرسالة، جرّب مرة تانية.')}
+function chAllSheet(){openSheet(`<h2>📢 رسالة جماعية</h2><form id="challform"><div class="field"><label>لمين؟</label><div class="chpk" id="chpk"><label><input type="checkbox" id="chpk-all">الكل (${CH.rooms.length})</label>${CH.rooms.map(r=>`<label><input type="checkbox" class="chpk-1" value="${esc(r.id)}">${esc(chName(r.id))}</label>`).join('')}</div></div><div class="field"><label for="chall">الرسالة</label><textarea id="chall" rows="3" maxlength="1000"></textarea></div><div class="grid2"><button class="btn primary" type="submit" id="chall-go" disabled>اختار لمين</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`)}
+const chPicked=()=>[...document.querySelectorAll('.chpk-1:checked')].map(x=>x.value);
+function chPickSync(t){const L=[...document.querySelectorAll('.chpk-1')],all=$('#chpk-all'),go=$('#chall-go');if(!all||!go)return;if(t===all)L.forEach(x=>x.checked=all.checked);const n=chPicked().length;all.checked=!!n&&n===L.length;go.disabled=!n;go.textContent=!n?'اختار لمين':all.checked?'إرسال للكل':'إرسال لـ '+n}
+async function chAllSubmit(){const body=($('#chall').value||'').trim(),to=chPicked();if(CH.busy)return;if(!to.length){toast('اختار لمين بدك تبعت');return}if(!body){toast('اكتب الرسالة أول');$('#chall').focus();return}
+  /* «للكل» بس إذا انبعتت للكل عن جد؛ غير هيك بتوصل للموظف كرسالة عادية */
+  const bc=to.length===CH.rooms.length,no=CH.rooms.filter(r=>!to.includes(r.id)),go=$('#chall-go');CH.busy=true;if(go)go.disabled=true;
+  try{await S.db.table('acc_chat','',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(to.map(room=>({room,by:'',body,bc})))});
+    openSheet(`<h2>✅ انبعتت الرسالة</h2><p class="small muted">${bc?'راحت للكل:':'راحت لهدول بس:'}</p><div class="list" style="max-height:45vh;overflow-y:auto">${to.map(r=>`<div class="row"><span class="who"><b>${esc(chName(r))}</b></span><span>✓</span></div>`).join('')}</div>${no.length?`<p class="small muted">ما انبعتت لـ: ${esc(no.map(r=>chName(r.id)).join('، '))}</p>`:''}<button class="btn primary" type="button" data-act="close">تمام</button>`);
+    await chRooms();if(S.view==='chat')renderChat()}
+  catch(e){if(go)go.disabled=false;toast(e&&e.code==='unavailable'?'ما في إنترنت، الرسالة ما انبعتت.':'ما انبعتت الرسالة، جرّب مرة تانية.')}
   finally{CH.busy=false}}
+document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#chpk'))chPickSync(e.target)});
 /* ===== 🔔 الإشعارات (2026-12-16): السيرفر بيكتب acc_notify (notify.sql) وبيبعت للموبايل. هون الجرس للكل (كل واحد بيشوف إشعاراته بس، محمي من السيرفر: staff-notify.sql) + الإعدادات للمدير ===== */
 const NTF={ok:true,L:[],un:0,init:false,cfg:null,sub:''};
 const NTF_KINDS=[['المصاري',[['pay','💵 دفعة من زبون أو قبض بالصندوق'],['pend','🙋 دفعة أو تعديل من البائع بدها موافقتك'],['exp','💸 مصروف كبير'],['fx','💱 تغيّر سعر الصرف']]],['البيع',[['inv','🧾 فاتورة جديدة'],['order','🛒 طلبية جديدة من المتجر']]],['الشغل والمواعيد',[['chat','💬 رسالة شات من موظف'],['att','🕘 بصمة دخول وطلوع الموظفين'],['due','⏰ موعد دفعة الزبون (بالوقت اللي حاطّه)'],['morn','☀️ تذكير الصبح (الزباين المستحقين)'],['eve','🌙 ملخص آخر النهار'],['scout','🕵️ عرض أو صنف جديد عند المنافسين'],['upd','🆕 نزلت نسخة جديدة من التطبيق']]]];
@@ -7439,7 +7451,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261224-1000';
+const BUILD='20261224-1100';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
