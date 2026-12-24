@@ -1386,7 +1386,7 @@ $('#pwForm').addEventListener('submit', async e=>{
   btn.disabled = true;
   try{
     try{ await authToken('password', {email:S.email, password:o}); }catch(err){ if(err.pre){ setStatus('الخطوة الثانية شغّالة على حسابك. غيّر كلمة السر من برنامج المحاسبة ← الإعدادات ← الحساب.'); return; } setStatus(err.offline ? 'ما في إنترنت.' : 'كلمة السر الحالية غلط.'); return; }
-    await sb('/auth/v1/user', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password:n1})});
+    await sb('/auth/v1/user', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password:n1, current_password:o})});
     $('#pwForm').reset(); setStatus('تغيّرت كلمة السر.');
   }catch(err){ setStatus('ما قدرت غيّر كلمة السر: '+(err.message||'').slice(0,120)); }
   finally{ btn.disabled = false; }
