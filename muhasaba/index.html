@@ -380,6 +380,14 @@ body{font-size:var(--fs-3);line-height:1.5}
 .nfsw-row,.advqb,.advqa summary{min-height:var(--ctl-s)}
 [data-act=fxl-tog]{min-height:var(--ctl-s)!important}
 .tafqit button,[data-act=f-st-dpick],[data-act=f-st-cpick]{min-height:var(--ctl-s)}
+.dpwarn{border:2px solid var(--due)}
+.dpg{display:grid;gap:12px}.dpcard{gap:10px}.dp2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dpc{border:1.5px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:4px;text-align:start;background:none;font:inherit;color:inherit;min-width:0;cursor:pointer}.dpc.on{border-color:var(--credit);box-shadow:inset 0 0 0 1px var(--credit);background:var(--credit-bg)}
+.dps{font-size:var(--fs-1);color:var(--muted)}.dpc.on .dps{color:var(--credit);font-weight:700}.dpn{font-size:var(--fs-3);line-height:1.4;min-height:2.8em;overflow-wrap:anywhere}
+.dpl{display:flex;justify-content:space-between;gap:4px;font-size:var(--fs-1);min-width:0}.dpl i{font-style:normal;color:var(--muted);flex:none}.dpl>:last-child{overflow-wrap:anywhere;text-align:end}
+.dpb{display:grid;grid-template-columns:1.35fr 1fr;gap:8px}.dpb .btn{font-size:var(--fs-2);padding-inline:8px}
+.dpask{display:flex;flex-direction:column;gap:8px;border:2px solid var(--due)}
+@media (min-width:1024px){.dpg{grid-template-columns:1fr 1fr}.dpn{min-height:0}}
 @media (max-width:1023.9px){.cover .wrap{padding-block:12px 16px;gap:10px}.brandline{gap:6px}.brandline>span{gap:4px!important}main.wrap{gap:12px}.card{padding:12px}}
 </style>
 
@@ -857,7 +865,7 @@ const whenTxt=iso=>new Date(iso).toLocaleString('ar-SY-u-nu-latn',{weekday:'long
 /* a reminder is only due when the customer actually owes money: a zero (or credit) balance never gets one */
 const isDue=c=>!!c.dueAt&&String(c.dueAt).slice(0,10)<=today()&&(Number(c.balance)||0)>0.005;
 const cust=id=>S.customers.find(c=>c.id===id);
-function waNum(p){let d=String(p||'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='963'+d.slice(1);else if(d.length===9&&d[0]==='9')d='963'+d;return d}
+function waNum(p){let d=String(p||'').replace(/[٠-٩۰-۹]/g,x=>x.charCodeAt(0)&15).replace(/\D/g,'');if(!d)return'';if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='963'+d.slice(1);else if(d.length===9&&d[0]==='9')d='963'+d;if(d.startsWith('9630'))d='963'+d.slice(4);return d}
 function fillMsg(c){if(LM())return S.settings.template.replaceAll('{الاسم}',c.name).replaceAll('{المبلغ}',lmM(c.balance||0)).replace(/ ?(لصالح|ل) ?\{الشركة\}/g,'').replaceAll('{الشركة}','');return S.settings.template.replaceAll('{الاسم}',c.name).replaceAll('{المبلغ}',money(c.balance||0)).replaceAll('{الشركة}',S.settings.company)}
 function waLink(c,text){const n=waNum(c.phone);return n?'https://wa.me/'+n+'?text='+encodeURIComponent(text):''}
 function stmtMsg(c,tx){const L=LM(),M=L?(v=>lmM(v)):money;
@@ -2748,7 +2756,7 @@ const wkKey=n=>String(n||'').replace(/\s+/g,' ').trim();
 async function custCreate({name,phone,city}){const id=S.db.collection('customers').doc().id;await S.db.doc('ledgers/'+id).set({tx:[]});
   const rec={name:wkKey(name),city:city||'',phone:String(phone||'').trim(),note:'',balance:0,dueAt:null,repeat:0,lastSent:null,createdAt:new Date().toISOString()};
   await S.db.doc('customers/'+id).set(rec);if(!S.customers.some(c=>c.id===id))S.customers.push({id,...rec});audit('cust-add','زبون جديد من فاتورة مفرق',{name:rec.name});return id}
-function wkMatch(nm,phone){const ph=waNum(phone);return (ph&&S.customers.find(x=>!x.walkin&&waNum(x.phone)===ph))||S.customers.find(x=>!x.walkin&&nrm(x.name)===nrm(nm))||null}
+function wkMatch(nm,phone){const ph=waNum(phone);return (ph&&S.customers.find(x=>!x.walkin&&waNum(x.phone)===ph))||(custFlat(nm)&&S.customers.find(x=>!x.walkin&&custFlat(x.name)===custFlat(nm)))||null}
 async function walkinMoveTo(cid){const d0=JSON.parse(JSON.stringify(S.draft||{}));wipClear(S.draft);S.wkDec=null;show('detail',cid);let n=0;while(!(S.cid===cid&&S.ledger)&&n++<100)await sleep(100);if(!S.ledger){toast('ما قدرت أفتح حساب الزبون، جرّب مرة تانية');return}
   invSheet();if(!S.draft)return;const keep=['date','no','nid','dest','phone','shipper','shipFee','pay','disc','note','seller','sypOn','sypRate','cashCur','cashRate','cashUsd','cashSyp','fromOrd','items','sm','smB','smS','sN','sR','sU','smSy'];for(const k of keep)if(d0[k]!==undefined)S.draft[k]=d0[k];
   S.draft.wh=d0.wh||'main';S.draft.oldWh=d0.wh||'main';delete S.draft.wname;S.dupOK=true;S.stockOK=true;renderInv();await saveInvoice()}
@@ -2778,25 +2786,77 @@ async function wkMigrate(g,target){const nm=Object.entries(g.names).sort((a,b)=>
   const days={};for(const t of mv)if(t.cash)(days[t.cash]=days[t.cash]||[]).push(t.id);
   for(const day in days){try{const {ref,v}=await cashDay(day,false);if(!v)continue;let ch=false;v.tx=v.tx.map(e=>days[day].includes(e.ltx)?(ch=true,{...e,cid:tid,cname:tc.name}):e);if(ch){await ref.set(v);if(S.cday===day)S.cash=v}}catch(e){}}
   audit('walkin-move','نقل فواتير مفرق لزبون',{name:tc.name,n:g.inv.map(x=>x.no).join('، '),a:r2(g.total)});return tc.name}
-/* ---------- merge duplicate customers (same phone) ---------- */
-function dupGroups(){const G={};for(const c of S.customers){if(c.walkin)continue;const p=waNum(c.phone);if(!p||p.length<9)continue;(G[p]=G[p]||[]).push(c)}return Object.entries(G).filter(([,L])=>L.length>1).map(([p,L])=>({p,L:L.slice().sort((a,b)=>Math.abs(nv(b.balance))-Math.abs(nv(a.balance)))}))}
-function dupBanner(){if(!isOwner()||!S.loaded)return'';const G=dupGroups();return G.length?`<button class="btn" type="button" data-act="f-dup" style="width:100%;margin-bottom:8px">🔗 دمج الزبائن المكررين (${G.length} ${G.length===1?'رقم':'أرقام'} مكرر)</button>`:''}
-function dupSheet(){S.dupK=S.dupK||{};const G=dupGroups();openSheet(`<h2>🔗 دمج الزبائن المكررين</h2><span class="small muted">زباين إلهم نفس رقم التلفون. اختار مين يضل، وكل كشف وفواتير ومسودات التاني بتنتقل لعنده. إذا هنن شخصين مختلفين، اتركهن.</span>
-  ${G.length?`<div class="list">${G.map((g,gi)=>{const keep=S.dupK[g.p]&&g.L.some(c=>c.id===S.dupK[g.p])?S.dupK[g.p]:g.L[0].id;return `<div class="card" style="gap:8px"><b class="num">📞 ${esc(g.L[0].phone||g.p)}</b>${g.L.map(c=>`<button class="row" type="button" data-act="f-dup-k" data-p="${esc(g.p)}" data-id="${esc(c.id)}" aria-pressed="${c.id===keep}"><span class="selbox${c.id===keep?' on':''}" aria-hidden="true">${c.id===keep?'✓':''}</span><span class="who"><b>${esc(c.name)}</b><small>${c.id===keep?'<span class="chip c-credit">هاد يضل</span>':'<span>بينضم للمختار</span>'}${c.city?`<span>${esc(c.city)}</span>`:''}</small></span><span class="amt"><b class="${nv(c.balance)>0.005?'t-debt':''}">${money(nv(c.balance))}</b></span></button>`).join('')}<button class="btn primary" type="button" data-act="f-dup-go" data-p="${esc(g.p)}">🔗 ادمجهن على «${esc((cust(keep)||{}).name||'')}»</button></div>`}).join('')}</div>`:'<div class="empty">✓ ما في زباين مكررين بنفس الرقم.</div>'}
-  <button class="btn" type="button" data-act="close">إغلاق</button>`)}
+/* ---------- الزباين المكررين (2026-12-24): كشف بالاسم والرقم، دمج، إخفاء ورجوع ----------
+   ما في شي بيندمج لحاله وما في مسح: بطاقة الحساب بتروح لـ custbin (مع سجل النقل) وفيه يرجع متل ما كان. النقل نفسه custMove/custMoveBack. */
+function custKey(n){let s=nrm2(n).replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/ٱ/g,'ا').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+  return s.replace(/(^| )عبد (?=\S)/g,'$1عبد').replace(/(^| )(ابو|ابي|ام) (?=\S)/g,'$1$2')}
+const custFlat=n=>custKey(n).replace(/ /g,''),custPh=p=>{const w=waNum(p);return w.length>=9?w:''};
+/* زبون موجود بنفس الرقم أو نفس الاسم (مهما اختلفت المسافات والهمزات) */
+function custHit(name,phone,skip){const p=custPh(phone),f=custFlat(name),L=S.customers.filter(c=>!c.walkin&&c.id!==skip);
+  const a=p&&L.find(c=>custPh(c.phone)===p);if(a)return{c:a,by:'phone'};const b=f&&L.find(c=>custFlat(c.name)===f);return b?{c:b,by:'name'}:null}
+const dupNd=(a,b)=>(a.nd||[]).includes(b.id)||(b.nd||[]).includes(a.id);
+/* أزواج التشابه: phone نفس الرقم، name نفس الاسم، maybe اسم جوّا التاني بنفس المدينة. بتنحسب مرة وبتنعاد بس إذا تغيّر اسم أو رقم */
+function dupAll(){const L=S.customers.filter(c=>!c.walkin),sig=L.map(c=>c.id+'|'+c.name+'|'+c.phone+'|'+c.city).join('\n');if(S._dup&&S._dup.sig===sig)return S._dup.P;
+  const R=L.map(c=>{const k=custKey(c.name);return{id:c.id,p:custPh(c.phone),f:k.replace(/ /g,''),t:k.split(' ').filter(Boolean).map(w=>w.length>4?w.replace(/^ال/,''):w),g:custFlat(c.city)}}),P=[];
+  const inOrd=(a,b)=>{let i=0;for(const w of b)if(w===a[i])i++;return i===a.length};
+  for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i],b=R[j];let k='';
+    if(a.p&&a.p===b.p)k='phone';else if(a.f&&a.f===b.f)k='name';
+    else if(!(a.p&&b.p)&&(!a.g||!b.g||a.g===b.g)){const s=a.t.length<=b.t.length,x=s?a.t:b.t,y=s?b.t:a.t;if(x.length>1&&inOrd(x,y))k='maybe'}
+    if(k)P.push({a:a.id,b:b.id,k})}
+  const o={phone:0,name:1,maybe:2};P.sort((x,y)=>o[x.k]-o[y.k]);S._dup={sig,P};return P}
+const dupPairs=()=>dupAll().map(x=>({...x,A:cust(x.a),B:cust(x.b)})).filter(x=>x.A&&x.B&&!dupNd(x.A,x.B));
+const dupCan=()=>isOwner()&&!isView();
+function dupBanner(){if(!dupCan()||!S.loaded||S.csel)return'';const P=dupPairs(),s=P.filter(x=>x.k!=='maybe').length,m=P.length-s;
+  return P.length?`<button class="btn${s?' dpwarn':''}" type="button" data-act="f-dup" style="width:100%;margin-bottom:8px">👥 زباين مكررين: ${[s?s+' أكيد لازم تشوفه':'',m?m+' ممكن':''].filter(Boolean).join(' · ')}</button>`:`<button class="btn sm" type="button" data-act="f-dup" style="width:100%;margin-bottom:8px">👥 المكررين والمخفيين</button>`}
+/* عدد الحركات وآخر حركة، من الكشوف */
+async function dupLoad(){const D=S.dupD;try{const[l,b]=await Promise.all([S.db.collection('ledgers').get(),S.db.collection('custbin').get()]);D.led={};
+    for(const d of l.docs){const T=(d.data().tx||[]);let last='';for(const t of T)if((t.d||'')>last)last=t.d;D.led[d.id]={n:T.length,last}}
+    D.bin=b.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.done&&!x.back).sort((x,y)=>String(y.at).localeCompare(String(x.at)))}catch(e){D.err=true}
+  if(S.dupD===D)dupPaint()}
+function dupSheet(tab){S.armed=null;S.dupD={tab:tab||'dup',keep:{}};openSheet('<div id="dupbody"></div>');dupPaint();dupLoad()}
+const dupKeep=x=>{const D=S.dupD,k=D.keep[x.a+'|'+x.b];if(k)return k;const l=D.led||{},na=(l[x.a]||{}).n||0,nb=(l[x.b]||{}).n||0,ba=Math.abs(nv(x.A.balance)),bb=Math.abs(nv(x.B.balance));return na!==nb?(na>nb?x.a:x.b):ba>=bb?x.a:x.b};
+const dupEmpty=c=>{const l=S.dupD.led;return!!l&&!((l[c.id]||{}).n)&&Math.abs(nv(c.balance))<0.005};
+function dupPaint(){const el=$('#dupbody'),D=S.dupD;if(!el||!D)return;const sh=$('#sheet'),st=sh.scrollTop,P=dupPairs(),nd=dupAll().map(x=>({...x,A:cust(x.a),B:cust(x.b)})).filter(x=>x.A&&x.B&&dupNd(x.A,x.B));
+  const tab=(k,t)=>`<button type="button" data-act="f-dup-tab" data-v="${k}" aria-pressed="${D.tab===k}">${t}</button>`,TG={phone:'نفس الرقم',name:'نفس الاسم',maybe:'ممكن مكرر'};
+  const col=(c,k,x)=>{const l=D.led&&(D.led[c.id]||{n:0,last:''});return`<button class="dpc${k?' on':''}" type="button" data-act="f-dup-k" data-p="${esc(x.a+'|'+x.b)}" data-id="${esc(c.id)}" aria-pressed="${k}"><span class="dps">${k?'✓ هاد بيضل':'بينضم للتاني'}</span><b class="dpn">${esc(c.name)}</b>
+    <span class="dpl"><i>الرقم</i><span class="num" dir="ltr">${esc(c.phone||'—')}</span></span><span class="dpl"><i>المدينة</i><span>${esc(c.city||'—')}</span></span><span class="dpl"><i>الرصيد</i><b class="num ${nv(c.balance)>0.005?'t-debt':nv(c.balance)<-0.005?'t-credit':''}">${money(nv(c.balance))}</b></span><span class="dpl"><i>الحركات</i><b class="num">${l?l.n||'فاضي':D.err?'؟':'…'}</b></span><span class="dpl"><i>آخر حركة</i><span class="num">${l&&l.last?dmy(l.last):'—'}</span></span></button>`};
+  const card=x=>{const keep=dupKeep(x),dr=keep===x.a?x.B:x.A,key=x.a+'|'+x.b;return`<div class="card dpcard"><span class="chip ${x.k==='maybe'?'c-due':'c-debt'}" style="align-self:flex-start">${TG[x.k]}</span><div class="dp2">${col(x.A,keep===x.a,x)}${col(x.B,keep===x.b,x)}</div>
+    <div class="dpb"><button class="btn primary" type="button" data-act="f-dup-go" data-p="${esc(key)}" ${D.led?'':'disabled'}>${S.armed==='dup'+key?'⚠️ اكبس مرة تانية للتأكيد':dupEmpty(dr)?'🗑️ شيل الحساب الفاضي':'🔗 ادمجهم بحساب واحد'}</button><button class="btn" type="button" data-act="f-dup-nd" data-p="${esc(key)}">مو نفس الشخص</button></div></div>`};
+  let h;if(D.tab==='bin'){const B=D.bin;h=(!B?`<div class="empty">${D.err?'تعذّر التحميل. تحقق من الاتصال.':'جارٍ التحميل…'}</div>`:B.length?`<div class="list">${B.map(x=>`<div class="row"><span class="who"><b>${esc((x.c||{}).name||'')}</b><small><span>${x.why==='merge'?'اندمج على «'+esc(x.toName||'')+'»':'محذوف'}</span><span class="num">${dmy(String(x.at||'').slice(0,10))}</span></small></span><button class="btn sm" type="button" data-act="f-dup-back" data-id="${esc(x.id)}">${S.armed==='back'+x.id?'⚠️ أكّد':'↩️ رجّعه'}</button></div>`).join('')}</div>`:'<div class="empty">ما في حسابات مدموجة أو محذوفة.</div>')
+      +(nd.length?`<b>قلت عنهم «مو نفس الشخص»</b><div class="list">${nd.map(x=>`<div class="row"><span class="who"><b>${esc(x.A.name)}</b><small><span>${esc(x.B.name)}</span></small></span><button class="btn sm" type="button" data-act="f-dup-und" data-p="${esc(x.a+'|'+x.b)}">↩️ رجّعهم للقائمة</button></div>`).join('')}</div>`:'')}
+  else h=P.length?`<span class="small muted">اكبس على الحساب اللي بدك يضل. كل فواتير ودفعات ومسودات التاني بتنتقل لعنده. إذا ممكن يكون أب وابنه أو شخصين، اختار «مو نفس الشخص».</span>${D.err?'<div class="note">تعذّر تحميل الحركات. تحقق من الاتصال وافتح الشاشة من جديد.</div>':''}<div class="dpg">${P.map(card).join('')}</div>`:'<div class="empty">✓ ما في زباين مكررين.</div>';
+  el.innerHTML=`<h2>👥 الزباين المكررين</h2><div class="seg" role="group" aria-label="المكررين" style="margin-block:4px 10px">${tab('dup','لازم تشوفهم ('+P.length+')')}${tab('bin','↩️ المدموجين والمحذوفين')}</div><div class="sec">${h}</div><button class="btn" type="button" data-act="close" style="width:100%;margin-top:10px">إغلاق</button>`;sh.scrollTop=st}
+/* هالشغلات بتلمس كذا ملف سوا، فما بتبلّش إلا والنت شغال وما في شي ناطر ينرفع */
+async function dupNet(){if(S.net&&S.net.on===false||navigator.onLine===false){toast('📶 هالشغلة بدها إنترنت');return false}if(S.db.pending&&S.db.pending()){toast('في تعديلات لسا عم تنرفع. استنى لحظة وجرّب');return false}return true}
+const custRaw=c=>{const{id,...r}=c;return JSON.parse(JSON.stringify(r))};
+const custOrd=id=>(S.orders||[]).filter(o=>o.cid===id&&o.st!=='d'&&!o.invNo);
 async function custMerge(keepId,dropId){const K=cust(keepId),D=cust(dropId);if(!K||!D||K.walkin||D.walkin||keepId===dropId)throw new Error('bad');
-  const fk=await freshDoc('ledgers/'+keepId),fd=await freshDoc('ledgers/'+dropId);if(!fk.ok||!fd.ok)throw new Error('ledger');
-  {const sn=await S.db.collection('cash').limit(3000).get();if(!await dlNeed(...sn.docs.filter(d=>((d.data()||{}).tx||[]).some(e=>e.cid===dropId||e.pcid===dropId)).map(d=>d.id)))throw dlErr()}
-  const ktx=(fk.v&&fk.v.tx)||[],dtx=(fd.v&&fd.v.tx)||[],ids=new Set(ktx.map(t=>t.id));const all=ktx.concat(dtx.map(t=>ids.has(t.id)?{...t,id:newId()}:t));
-  all.sort((a,b)=>String(a.d||'9').localeCompare(String(b.d||'9')));
-  await S.db.doc('ledgers/'+keepId).set({tx:all});const C=custCache(all),patch={...C};if(!K.phone&&D.phone)patch.phone=D.phone;if(!K.city&&D.city)patch.city=D.city;if(D.note&&!(K.note||'').includes(D.note))patch.note=((K.note||'')+(K.note?' · ':'')+D.note).slice(0,300);
-  await S.db.doc('customers/'+keepId).update(patch);Object.assign(K,patch);
-  try{const sn=await S.db.collection('invoices').get();for(const d of sn.docs){const v=d.data()||{};if(v.cid===dropId)await S.db.doc('invoices/'+d.id).update({cid:keepId,cname:K.name})}}catch(e){}
-  try{if((S.orders||[]).some(o=>o.cid===dropId))await ordSave(S.orders.map(o=>o.cid===dropId?{...o,cid:keepId,cname:K.name}:o))}catch(e){}
-  try{const sn=await S.db.collection('cash').limit(3000).get();for(const d of sn.docs){const v=d.data()||{};let ch=false;const tx=(v.tx||[]).map(e=>{if(e.cid===dropId||e.pcid===dropId){ch=true;return{...e,...(e.cid===dropId?{cid:keepId,cname:K.name}:{}),...(e.pcid===dropId?{pcid:keepId,pname:K.name}:{})}}return e});if(ch){await S.db.doc('cash/'+d.id).set({...v,tx});if(S.cday===d.id&&S.cash)S.cash={...S.cash,tx}}}}catch(e){}
-  audit('cust-merge','دمج زبون «'+D.name+'» على «'+K.name+'»',{name:D.name,ref:dropId,a:nv(D.balance),n:JSON.stringify({customer:D,tx:dtx}).slice(0,60000)});
-  await S.db.doc('ledgers/'+dropId).set({tx:[]});try{await S.db.doc('customers/'+dropId).delete()}catch(e){await S.db.doc('customers/'+dropId).update({balance:0,name:D.name+' (مدموج مع '+K.name+')'})}
-  S.customers=S.customers.filter(c=>c.id!==dropId);return K.name}
+  const bp=S.db.doc('custbin/'+dropId),old=await freshDoc('custbin/'+dropId);if(!old.ok)throw Object.assign(new Error('network'),{code:'unavailable'});
+  /* إذا انقطع النت بنصّ محاولة سابقة، سجل نقلها محفوظ هون ومنكمّل عليه */
+  const prev=old.v&&!old.v.done&&!old.v.back&&old.v.to===keepId?old.v:null,rec={c:custRaw(D),why:'merge',to:keepId,toName:K.name,at:new Date().toISOString(),by:S.F.rname||'المدير',mv:(prev&&prev.mv)||[],kp:(prev&&prev.kp)||null,done:false};
+  await bp.set(rec);rec.mv=[...rec.mv,await custMove(dropId,keepId,{all:true})];await bp.set(rec);
+  /* بيانات البطاقة: بس اللي ناقص عند الحساب اللي بيضل */
+  const k=cust(keepId),d=rec.c,patch={};for(const f of['phone','city','src','tier'])if(!k[f]&&d[f])patch[f]=d[f];if(!(nv(k.limit)>0)&&nv(d.limit)>0)patch.limit=nv(d.limit);
+  if(!k.dueAt&&d.dueAt){patch.dueAt=d.dueAt;patch.repeat=nv(d.repeat)}if(d.note&&!(k.note||'').includes(d.note))patch.note=(k.note?k.note+' · ':'')+d.note;
+  if(Object.keys(patch).length){const was={};for(const f in patch)was[f]=k[f]===undefined?null:k[f];rec.kp={was:{...was,...((rec.kp||{}).was||{})},now:{...((rec.kp||{}).now||{}),...patch}};await bp.set(rec);await S.db.doc('customers/'+keepId).update(patch);Object.assign(k,patch)}
+  rec.done=true;await bp.set(rec);await S.db.doc('customers/'+dropId).delete();S.customers=S.customers.filter(c=>c.id!==dropId);
+  audit('cust-merge','دمج زبون «'+D.name+'» على «'+K.name+'»',{name:D.name,ref:dropId,a:nv(rec.c.balance)});return K.name}
+/* حذف = إخفاء: كشفه بيضل محله والبطاقة بتنحفظ بـ custbin */
+async function custHide(id){const c=cust(id);if(!c||c.walkin)throw new Error('bad');
+  await S.db.doc('custbin/'+id).set({c:custRaw(c),why:'del',at:new Date().toISOString(),by:S.F.rname||'المدير',done:true});await S.db.doc('customers/'+id).delete();S.customers=S.customers.filter(x=>x.id!==id);audit('cust-del','حذف زبون',{name:c.name,c:c.city,ref:id})}
+async function custBack(id){const f=await freshDoc('custbin/'+id);if(!f.ok||!f.v||!f.v.done||f.v.back)throw new Error('bin');const r=f.v;
+  if(r.why==='merge'&&!cust(r.to)){toast('«'+(r.toName||'')+'» محذوف. رجّعه هو أول');return''}
+  if(!cust(id)){const c={...r.c,...(r.why==='merge'?{balance:0,age:0,lastPay:''}:{})};await S.db.doc('customers/'+id).set(c);if(!cust(id))S.customers.push({id,...c})}
+  if(r.why==='merge'){while((r.mv||[]).length){await custMoveBack(r.mv[r.mv.length-1]);r.mv=r.mv.slice(0,-1);await S.db.doc('custbin/'+id).set(r)}
+    /* برجّع بس الخانات اللي ما غيّرتها إنت بعد الدمج */
+    const k=cust(r.to),u={};if(r.kp)for(const x in r.kp.now)if(JSON.stringify(k[x])===JSON.stringify(r.kp.now[x]))u[x]=r.kp.was[x];if(Object.keys(u).length){await S.db.doc('customers/'+r.to).update(u);Object.assign(k,u)}}
+  else{const l=await freshDoc('ledgers/'+id);if(l.ok&&l.v){const C=custCache(l.v.tx||[]);await S.db.doc('customers/'+id).update(C);const c=cust(id);if(c)Object.assign(c,C)}}
+  await S.db.doc('custbin/'+id).set({...r,back:new Date().toISOString()});audit('cust-back','رجوع زبون «'+(r.c.name||'')+'»',{name:r.c.name,ref:id});return r.c.name}
+async function dupMark(key,on){const[a,b]=key.split('|'),A=cust(a),B=cust(b);if(!A||!B)return;for(const[x,y]of on?[[A,b]]:[[A,b],[B,a]]){const nd=(x.nd||[]).filter(i=>i!==y);if(!on&&nd.length===(x.nd||[]).length)continue;if(on)nd.push(y);await S.db.doc('customers/'+x.id).update({nd});x.nd=nd}}
+/* تنبيه وقت الإضافة: بيطلع فوق زر الحفظ، ولـ«شخص تاني» بيحفظ وما بيرجع يسأل عنهم */
+function dupAsk(at,h,open){const w0=$('#dupask');if(w0)w0.remove();const c=h.c,w=document.createElement('div');w.id='dupask';w.className='note dpask';
+  w.innerHTML=`<b>⚠️ في زبون ${h.by==='phone'?'بنفس الرقم':'بهالاسم'}: ${esc(c.name)}</b><span class="small">${[c.phone?`<span class="num" dir="ltr">${esc(c.phone)}</span>`:'',esc(c.city||''),isSeller()?'':'رصيده '+money(nv(c.balance))].filter(Boolean).join(' · ')}</span><div class="grid2"><button class="btn primary sm" type="button" data-act="${open}" data-id="${esc(c.id)}">${open==='f-dup-trip'?'كمّل على حسابه':'افتح حسابه'}</button><button class="btn sm" type="button" data-act="f-dup-other" data-id="${esc(c.id)}">لا، شخص تاني</button></div>`;
+  at.before(w);w.scrollIntoView({block:'center',behavior:'smooth'})}
 
 /* ---------- sales trip: show products with big photos to the customer and record the order on the spot (saved as an order draft) ---------- */
 const TRIPK='thiqa-trip';
@@ -4172,7 +4232,7 @@ document.addEventListener('input',e=>{const id=e.target&&e.target.id;if(id==='pa
 function repInvList(inv){return inv.length?`<div class="list">${inv.slice(0,60).map(v=>`<button class="row" type="button" data-act="rep-inv" data-id="${esc(v.id)}" data-cid="${esc(v.cid||'')}"><span class="who"><b>${v.void?'<s>':''}فاتورة <span class="num">#${esc(v.no)}</span> · ${esc(v.cname||'')}${v.void?'</s>':''}</b><small><span class="num">${dmy(v.date)}</span><span>${esc(v.pay||'')}</span>${v.void?'<span class="chip c-debt">ملغاة</span>':''}${(v.rets||[]).some(r=>!r.void)?'<span class="chip c-due">عليها مرتجع</span>':''}${prChip(v.printed)}</small></span><span class="amt"><b class="num">${money(nv(v.total))}</b></span></button>`).join('')}</div>${inv.length>60?'<span class="small muted">يظهر أحدث 60 فاتورة. اكتب في البحث لتضييق النتائج.</span>':''}`:'<div class="empty">لا توجد فواتير مطابقة.</div>'}
 
 /* ---------- backup, restore, PIN ---------- */
-const BCOLS=['customers','ledgers','invoices','cash','staff','pimg','meta','settings','fin','exp','macc','suppliers','sledgers','purch','audit','roles','chq'];
+const BCOLS=['customers','custbin','ledgers','invoices','cash','staff','pimg','meta','settings','fin','exp','macc','suppliers','sledgers','purch','audit','roles','chq'];
 const bmsg=t=>{const m=$('#bkmsg');if(m)m.textContent=t};
 async function dupScan(){const box=$('#dupbox');if(!box)return;box.innerHTML='<div class="empty">جارٍ فحص الفواتير…</div>';
   let docs;try{docs=(await S.db.collection('invoices').limit(5000).get()).docs.map(x=>({id:x.id,...x.data()})).filter(v=>!v.void)}catch(e){box.innerHTML='<div class="note">تعذّر جلب الفواتير. تحقق من الاتصال.</div>';return}
@@ -4556,9 +4616,13 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(f.id==='cform')guard(async()=>{
-    const data={name:$('#c-name').value.trim(),city:$('#c-city').value.trim(),phone:$('#c-phone').value.trim(),note:$('#c-note').value.trim(),limit:r2(sIn(($('#c-limit')||{}).value)),src:($('#c-src')||{}).value||''};{const oc=f.dataset.id&&cust(f.dataset.id);if(oc&&nv(oc.limit)!==data.limit)audit('limit','سقف دين '+data.name,{old:nv(oc.limit),new:data.limit})}
+    const data={name:$('#c-name').value.trim(),city:$('#c-city').value.trim(),phone:$('#c-phone').value.trim(),note:$('#c-note').value.trim(),limit:r2(sIn(($('#c-limit')||{}).value)),src:($('#c-src')||{}).value||''};
     if(!data.name)return;
-    {const p=waNum(data.phone),o=p&&p.length>=9&&S.customers.find(x=>!x.walkin&&x.id!==f.dataset.id&&waNum(x.phone)===p);if(o&&S.phWarn!==o.id+p){S.phWarn=o.id+p;toast('⚠️ هالرقم موجود عند «'+o.name+'». إذا هو شخص تاني اكبس حفظ مرة تانية');return}S.phWarn=null}
+    const ed=f.dataset.id&&cust(f.dataset.id),h=custHit(data.name,data.phone,f.dataset.id),okd=S.dupOther;S.dupOther=null;
+    /* بالتعديل منسأل بس إذا الاسم أو الرقم تغيّر، وما منسأل عن حدا قلت عنو «مو نفس الشخص» */
+    if(h&&okd!==h.c.id&&!(ed&&(dupNd(ed,h.c)||(custFlat(ed.name)===custFlat(data.name)&&custPh(ed.phone)===custPh(data.phone))))){dupAsk(f.querySelector('button[type=submit]').parentElement,h,'f-dup-open');return}
+    if(h&&okd===h.c.id)data.nd=[...new Set([...((ed&&ed.nd)||[]),h.c.id])];
+    if(ed&&nv(ed.limit)!==data.limit)audit('limit','سقف دين '+data.name,{old:nv(ed.limit),new:data.limit});
     if(f.dataset.id){await S.db.doc('customers/'+f.dataset.id).update(data);closeSheet();toast('حُفظت بيانات الزبون')}
     else{const open=r2(sIn(parseFloat($('#c-open').value)||0)),dir=$('#c-dir').value;const ref=S.db.collection('customers').doc();
       const tx=open>0?[{id:newId(),k:dir==='debt'?'inv':'pay',a:open,d:today(),ref:'',n:'رصيد سابق'}]:[];
@@ -4857,7 +4921,8 @@ document.addEventListener('click',e=>{
     if(c.repeat>0){const d=new Date(c.dueAt||now);do{d.setDate(d.getDate()+c.repeat)}while(d<=now);next=localISO(d)}
     await S.db.doc('customers/'+c.id).update({dueAt:next,lastSent:now.toISOString()});S.askSent=null;toast(next?'سُجّل الإرسال، والتذكير القادم مجدول':'سُجّل الإرسال');refresh()});
   else if(a==='del-customer'){const cc=cust(S.cid);if(!custDelOK(cc)){toast('ما بينحذف زبون عليه أو إله رصيد ('+money(Math.abs(nv(cc&&cc.balance)))+'). سدّد الحساب أو ألغِ حركاته أولاً.');return}if(S.armed!=='cust'){S.armed='cust';renderDetail();return}
-    guard(async()=>{const id=S.cid;audit('cust-del','حذف زبون',{name:(cc||{}).name,c:(cc||{}).city});await S.db.doc('customers/'+id).delete();await S.db.doc('ledgers/'+id).delete();toast('حُذف الزبون');show('customers')})}
+    {const od=custOrd(S.cid);if(od.length){S.armed=null;renderDetail();toast('عليه مسودة رقم '+od.map(o=>o.no).join('، ')+'. خلّصها أو الغيها أول');return}}
+    S.armed=null;guard(async()=>{if(!await dupNet())return;await custHide(S.cid);toast('انحذف الزبون. فيك ترجّعه من «الزباين المكررين»');show('customers')})}
   else if(a==='export'){(async()=>{try{await loadExcelJS()}catch(e){toast('تعذّر تحميل مكتبة الإكسل');return}
     const C=S.customers.slice().sort((x,y)=>(x.name||'').localeCompare(y.name||'','ar')),cols=[{h:'الاسم',w:28},{h:'المحافظة',w:13},{h:'الهاتف',w:15},{h:'طبيعة الحساب',w:13},{h:'الرصيد $',k:'usd',w:14,tot:'sum',bar:1},{h:'موعد التذكير',k:'date',w:13}];
     const rows=C.map(c=>{const b=r2(c.balance||0),t=typeOf(b);return[c.name||'',c.city||'—',c.phone||'',t==='credit'?'دائن (له)':t==='debt'?'مدين (عليه)':'مسدد',b,c.dueAt||'']});
@@ -5923,7 +5988,7 @@ function finSettingsHTML0(){const lk=lockUpTo(),m=today().slice(0,7),opts=[1,2,3
   ${fyCard()}
   <div class="card"><b>🔍 سجل التعديلات</b><span class="muted small">كل إلغاء أو تعديل على فاتورة أو دفعة أو مصروف أو حركة صندوق بيتسجل هون لحاله: شو صار، وإيمتى، ومن أي جهاز، وليش.</span><button class="btn" type="button" data-act="f-audit">فتح سجل التعديلات</button></div>
   ${EXT?`<div class="card"><b>👥 المستخدمين والصلاحيات</b><span class="muted small">تعطي موظف حساب دخول بصلاحية «بيّاع»: بيعمل فواتير وبيقبض بالصندوق بس. ما بيشوف الأرباح ولا التكاليف ولا المصاريف ولا الموظفين، وما بيقدر يلغي أو يعدّل.</span><button class="btn" type="button" data-act="f-users">إدارة المستخدمين</button></div>`:''}`}
-const AL={'conflict':'تعارض بين جهازين','inv-void':'إلغاء فاتورة','inv-add':'فاتورة جديدة','inv-edit':'تعديل فاتورة','led-void':'إلغاء حركة زبون','led-add':'حركة زبون','led-edit':'تعديل حركة زبون','cash-void':'إلغاء حركة صندوق','cash-edit':'تعديل حركة صندوق','exp-add':'مصروف','exp-void':'إلغاء مصروف','exp-cat':'تغيير بند','ret-add':'مرتجع','ret-void':'إلغاء مرتجع','pur-add':'فاتورة شراء','sup-pay':'دفعة لمورد','sup-disc':'حسم مورد','sup-ret':'مرتجع لمورد','sup-void':'إلغاء حركة مورد','acc-mv':'حركة حساب','acc-void':'إلغاء حركة حساب','cust-del':'حذف زبون','prod-del':'حذف مادة','prod-off':'إخفاء مادة','prod-on':'إرجاع مادة مخفية','emp-del':'حذف موظف','staff-del':'حذف حركة موظف','ord-del':'حذف مسودة','lock':'إقفال فترة','unlock':'فتح إقفال','daylock-open':'🔓 فتح يوم مقفل','daylock-bad':'🚫 كلمة سر صندوق غلط','daylock-pw':'🔑 كلمة سر الصندوق','fy':'السنة المالية','fy-close':'إقفال سنة','asset':'أصل ثابت','role':'صلاحيات','limit':'سقف دين','price':'تعديل سعر','stock-set':'تصحيح كمية','stock-fix':'تعديل حركة مخزون'};
+const AL={'conflict':'تعارض بين جهازين','inv-void':'إلغاء فاتورة','inv-add':'فاتورة جديدة','inv-edit':'تعديل فاتورة','led-void':'إلغاء حركة زبون','led-add':'حركة زبون','led-edit':'تعديل حركة زبون','cash-void':'إلغاء حركة صندوق','cash-edit':'تعديل حركة صندوق','exp-add':'مصروف','exp-void':'إلغاء مصروف','exp-cat':'تغيير بند','ret-add':'مرتجع','ret-void':'إلغاء مرتجع','pur-add':'فاتورة شراء','sup-pay':'دفعة لمورد','sup-disc':'حسم مورد','sup-ret':'مرتجع لمورد','sup-void':'إلغاء حركة مورد','acc-mv':'حركة حساب','acc-void':'إلغاء حركة حساب','cust-del':'حذف زبون','cust-merge':'دمج زبونين','cust-back':'رجوع زبون','prod-del':'حذف مادة','prod-off':'إخفاء مادة','prod-on':'إرجاع مادة مخفية','emp-del':'حذف موظف','staff-del':'حذف حركة موظف','ord-del':'حذف مسودة','lock':'إقفال فترة','unlock':'فتح إقفال','daylock-open':'🔓 فتح يوم مقفل','daylock-bad':'🚫 كلمة سر صندوق غلط','daylock-pw':'🔑 كلمة سر الصندوق','fy':'السنة المالية','fy-close':'إقفال سنة','asset':'أصل ثابت','role':'صلاحيات','limit':'سقف دين','price':'تعديل سعر','stock-set':'تصحيح كمية','stock-fix':'تعديل حركة مخزون'};
 async function auditSheet(){openSheet('<h2>🔍 سجل التعديلات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('audit').get();L=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.t).localeCompare(String(a.t)))}catch(e){}S.F.al2=L;S.F.alf='all';auditRender()}
 function auditRender(){const f=S.F.alf,L=(S.F.al2||[]).filter(x=>f==='all'||(f==='void'?/void|del/.test(x.act):!/void|del/.test(x.act)));const fmt=v=>typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:2}):esc(String(v));
   const IK={a:'المبلغ',total:'الإجمالي',no:'رقم',c:'الزبون',why:'السبب',n:'البيان',cur:'العملة',d:'التاريخ',day:'اليوم',cat:'البند',from:'من',to:'إلى',ref:'رقم',pay:'الدفع',k:'النوع',refund:'الرد',paid:'المدفوع',items:'مواد',raw:'المبلغ',acc:'الحساب',dir:'الاتجاه',upTo:'لغاية',name:'الاسم',role:'الصلاحية',email:'الإيميل',limit:'السقف',old:'قبل',new:'بعد'};
@@ -6098,11 +6163,18 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]
   if(a==='f-img-seq'){const n=b.closest('.note');if(n)n.remove();imgShareAll(true,null);return}
   if(a==='f-img-next'){imgSeqNext();return}
   if(a==='f-next-cust'){if(cust(D.id))show('detail',D.id);return}
-  if(a==='f-dup'){S.dupK={};dupSheet();return}
-  if(a==='f-dup-k'){S.dupK=S.dupK||{};S.dupK[D.p]=D.id;S.armed=null;const st=$('#sheet').scrollTop;dupSheet();$('#sheet').scrollTop=st;return}
-  if(a==='f-dup-go'){const g=dupGroups().find(x=>x.p===D.p);if(!g)return;const keep=(S.dupK&&S.dupK[D.p]&&g.L.some(c=>c.id===S.dupK[D.p]))?S.dupK[D.p]:g.L[0].id,drops=g.L.filter(c=>c.id!==keep);
-    if(S.armed!=='dup'+D.p){S.armed='dup'+D.p;b.textContent='⚠️ اكبس مرة تانية: '+drops.map(c=>c.name).join('، ')+' ← '+(cust(keep)||{}).name;return}S.armed=null;b.disabled=true;
-    guard(async()=>{try{let nm='';for(const c of drops)nm=await custMerge(keep,c.id);toast('✔ اندمجوا على حساب '+nm);dupSheet();refresh()}catch(e){console.error(e);e&&e.code==='daylock'?fail(e):toast('تعذّر الدمج، جرّب مرة تانية');b.disabled=false}});return}
+  if(a==='f-dup'){dupSheet();return}
+  if(a==='f-dup-tab'){S.armed=null;S.dupD.tab=D.v;dupPaint();$('#sheet').scrollTop=0;return}
+  if(a==='f-dup-k'){S.dupD.keep[D.p]=D.id;S.armed=null;dupPaint();return}
+  if(a==='f-dup-nd'||a==='f-dup-und'){guard(async()=>{await dupMark(D.p,a==='f-dup-nd');S.armed=null;dupPaint();toast(a==='f-dup-nd'?'تمام، ما بيرجعوا يطلعوا. فيك ترجّعهم من «المدموجين والمحذوفين»':'رجعوا للقائمة')});return}
+  if(a==='f-dup-go'){const x=dupPairs().find(y=>y.a+'|'+y.b===D.p);if(!x||S.busy)return;const keep=dupKeep(x),drop=keep===x.a?x.b:x.a;
+    if(S.armed!=='dup'+D.p){S.armed='dup'+D.p;dupPaint();return}S.armed=null;b.disabled=true;b.textContent='جارٍ الدمج…';
+    guard(async()=>{try{if(!await dupNet())return;const e=dupEmpty(x.a===drop?x.A:x.B),n=await custMerge(keep,drop);toast(e?'✔ انشال الحساب الفاضي، وضل حساب '+n:'✔ اندمجوا على حساب '+n)}finally{if(S.dupD&&$('#dupbody')){await dupLoad();dupPaint()}refresh()}});return}
+  if(a==='f-dup-back'){if(S.busy)return;if(S.armed!=='back'+D.id){S.armed='back'+D.id;dupPaint();return}S.armed=null;b.disabled=true;
+    guard(async()=>{try{if(!await dupNet())return;const n=await custBack(D.id);if(n)toast('✔ رجع حساب '+n)}finally{if(S.dupD&&$('#dupbody')){await dupLoad();dupPaint()}refresh()}});return}
+  if(a==='f-dup-open'){closeSheet();show('detail',D.id);return}
+  if(a==='f-dup-other'){S.dupOther=D.id;const w=$('#dupask');if(w)w.remove();const f=$('#cform');if(f)f.requestSubmit();else{const t=document.querySelector('[data-act=f-trip-new]');if(t)t.click()}return}
+  if(a==='f-dup-trip'){S.trip={cid:D.id,items:{},mode:{},dep:null,cat:'',q:'',safe:true,view:'browse',note:''};tripSave();tripOpen();return}
   if(a==='f-wk'){S.wkDec={key:D.k,v:D.v};const w=$('#wkask');if(w)w.remove();guard(()=>saveInvoice());return}
   if(a==='f-wkmig'){wkMigSheet();return}
   if(a==='f-wkm'){const g=(S.wkG||[])[+D.i];if(!g)return;if(S.armed!=='wkm'+D.i+D.v){S.armed='wkm'+D.i+D.v;b.textContent='اكبس مرة تانية للتأكيد ('+g.inv.length+' فاتورة)';return}S.armed=null;b.disabled=true;
@@ -6117,7 +6189,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]
   if(a==='f-trip-tier'){tripTier(D.v);return}
   if(a==='f-trip-big'){LS.set('thiqa-tbig',tripBig()?'0':'1');const b=$('#trip-big');if(b)b.setAttribute('aria-pressed',String(tripBig()));tripRender();return}
   if(a==='f-trip-c'){S.trip={cid:D.cid,items:{},mode:{},dep:null,cat:'',q:'',safe:true,view:'browse',note:''};tripSave();tripOpen();return}
-  if(a==='f-trip-new'){const nm=($('#trip-nn').value||'').trim();if(!nm){toast('اكتب اسم الزبون');return}fguard(async()=>{await custCreate({name:nm,phone:$('#trip-np').value,city:($('#trip-nc').value||'').trim()});const c=S.customers.find(x=>x.name===wkKey(nm))||S.customers.find(x=>x.name===nm);if(!c){toast('تعذّر إضافة الزبون');return}S.trip={cid:c.id,items:{},mode:{},dep:null,cat:'',q:'',safe:true,view:'browse',note:''};tripSave();tripOpen()});return}
+  if(a==='f-trip-new'){const nm=($('#trip-nn').value||'').trim();if(!nm){toast('اكتب اسم الزبون');return}const h=custHit(nm,$('#trip-np').value),ok=S.dupOther;S.dupOther=null;if(h&&ok!==h.c.id){dupAsk(b,h,'f-dup-trip');return}fguard(async()=>{const nid=await custCreate({name:nm,phone:$('#trip-np').value,city:($('#trip-nc').value||'').trim()});const c=cust(nid);if(!c){toast('تعذّر إضافة الزبون');return}S.trip={cid:c.id,items:{},mode:{},dep:null,cat:'',q:'',safe:true,view:'browse',note:''};tripSave();tripOpen()});return}
   if(a==='f-trip-dep'){S.trip.dep=/^\d+$/.test(D.d)?+D.d:D.d;S.trip.cat='';tripRender();$('#sheet').scrollTop=0;return}
   if(a==='f-trip-cat'){S.trip.cat=D.c;tripRender();$('#sheet').scrollTop=0;return}
   if(a==='f-trip-q'){const k=D.code,p=S.products[k]||{},pk=nv(p.pack),pc=!(pk>0)||(S.trip.mode||{})[k]==='pc',cur=nv((S.trip.items[k]||{}).qty);tripSetQty(k,cur+(+D.s)*(pc?1:pk));const inp=[...document.querySelectorAll('.trip-ctn')].find(x=>x.dataset.code===k),nq=nv((S.trip.items[k]||{}).qty);if(inp)inp.value=nq>0?(pc?nq:r2(nq/pk)):'';tripRefreshCard(k);return}
