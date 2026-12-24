@@ -131,7 +131,12 @@ nav button[aria-current=page]{color:var(--brand);font-weight:600;background:var(
 .chun{background:var(--debt);color:var(--surface);border-radius:99px;font-size:11px;min-width:20px;padding:1px 6px;font-weight:700;text-align:center}
 .noext [data-view=chat]{display:none!important}
 /* 🕵️ الكشّاف: للمدير بس. عالموبايل بيفتح من الرئيسية (الشريط تحت مليان)، وعاللابتوب من الشريط الجانبي */
-.noext [data-view=scout],.role-view [data-view=scout],.role-sales [data-view=scout]{display:none!important}
+.noext [data-view=scout],.role-view [data-view=scout],.role-sales [data-view=scout],.noext [data-view=adv],.role-view [data-view=adv],.role-sales [data-view=adv]{display:none!important}
+/* 😎 المستشار */
+.advc{border-inline-start:5px solid;gap:7px!important}.advc>span{overflow-wrap:anywhere}.advt{font-family:var(--display);font-size:16.5px;line-height:1.45}.advd{font-weight:600}.advc .chip,.advhome .chip{padding:3px 11px;font-size:12.5px;flex:none}.advg{display:grid;gap:12px;align-items:start}.advg>*{min-width:0}.advb{display:flex;gap:7px;flex-wrap:wrap;margin-top:2px}.advb .primary{flex:1 1 130px}
+.advw{background:var(--sunk);border-radius:10px;padding:10px 12px;font-size:13.5px;display:flex;flex-direction:column;gap:6px}.advw .list{max-height:55vh;overflow:auto}.advs{max-height:44vh;overflow:auto}.advq{gap:9px!important}.advq ol{margin:0;padding-inline-start:22px;display:grid;gap:6px;line-height:1.6}.advqb{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:32px}.advqb>span{font-size:22px;line-height:1;color:var(--muted)}.advqb:focus-visible{outline:2px solid var(--brand);outline-offset:4px;border-radius:6px}
+.advhome{width:100%;text-align:start;border:2px solid var(--brand)!important;gap:6px!important;margin-bottom:10px;cursor:pointer}.advhome .scr>b{font-family:var(--display);font-size:17px}.advl{overflow-wrap:anywhere}
+@media (min-width:1024px){.advg{grid-template-columns:1fr 1fr}}
 .sctag{font-size:12.5px;font-weight:700;padding:2px 10px;border-radius:99px;white-space:nowrap;flex:none}.sctag.no{background:var(--debt-bg);color:var(--debt)}.sctag.low{background:var(--due-bg);color:var(--due)}.sctag.ok{background:var(--credit-bg);color:var(--credit)}
 .sccard{gap:6px!important}.sccard.scnew{border-inline-start:4px solid var(--brand)}.scr{display:flex;justify-content:space-between;align-items:center;gap:8px}.scr>b{overflow-wrap:anywhere;min-width:0}.scp{color:var(--credit);font-weight:700;overflow-wrap:anywhere}.sca{display:flex;gap:8px;flex-wrap:wrap}.sca .btn{text-decoration:none}
 /* 🌍 عرب وتركيا، وسوق ييوو: كروت بصورة كاملة (contain)، عمودين عالموبايل */
@@ -139,7 +144,7 @@ nav button[aria-current=page]{color:var(--brand);font-weight:600;background:var(
 .arpic{display:block;width:100%;padding:0;border:0;cursor:zoom-in;aspect-ratio:1;border-radius:10px;background:#fff;overflow:hidden}.scpic{position:fixed;inset:0;z-index:9999;background:#000;color:#fff;display:flex;flex-direction:column;touch-action:none;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}.scpt{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;flex:none;position:relative;z-index:1}.scps{flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#fff}.scps img{width:100%;height:100%;object-fit:contain;transform-origin:center;will-change:transform;user-select:none;-webkit-user-drag:none}.scpb{flex:none;text-align:center;padding:12px;display:flex;flex-direction:column;gap:4px;position:relative;z-index:1}.scpb>div{display:flex;gap:8px;justify-content:center;margin-top:8px}.scpb .btn{text-decoration:none;flex:1;max-width:180px;padding-inline:6px;white-space:nowrap}body:has(#tripzoom) .toast{z-index:10000;background:#fff;color:#111}.arpic img{display:block;width:100%;height:100%;object-fit:contain}.arcard>b{font-size:14px;line-height:1.5;overflow-wrap:anywhere}.arcard .sca{margin-top:auto;flex-wrap:nowrap}.arcard .sca .btn{flex:1;padding-inline:4px}
 .archips{display:flex;gap:6px;flex-wrap:wrap}.arsrc{display:flex;gap:4px 12px;flex-wrap:wrap}.arsrc a{padding:6px 0}.arorig{direction:ltr;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .arhot{font-size:.8rem;font-weight:700;line-height:1.5;color:var(--due)}.scgo{width:100%}.scgo2{display:flex;flex-direction:column;gap:10px}.scgo2>.btn{white-space:normal;flex-direction:column;gap:2px;padding:12px;line-height:1.6}.scgo2 .btn small{display:block;font-weight:400}.scgo2 ol{margin:0;padding-inline-start:20px;line-height:1.9}
-@media (max-width:1023.9px){nav button[data-view=scout]{display:none!important}}
+@media (max-width:1023.9px){nav button[data-view=scout],nav button[data-view=adv]{display:none!important}}
 nav .badge{position:absolute;top:2px;inset-inline-start:calc(50% + 6px);background:var(--debt);color:var(--surface);border-radius:99px;font-size:10.5px;min-width:17px;padding:0 4px;font-weight:700}
 .role-sales #cquick .qb.in[data-cur=syp]{grid-column:1/-1}
 .role-sales nav button:not([data-view=sales]):not([data-view=cash]):not([data-view=customers]):not([data-view=stock]):not([data-view=chat]){display:none}.role-sales [data-view=settings],.role-sales #stseg,.role-sales [data-act=cash-rate],.role-sales [data-act=cash-fx],.role-sales [data-act=sham-list],.role-sales [data-act=f-wd-log],.role-sales [data-act=fx-oldnew]{display:none!important}.role-sales nav .in{grid-template-columns:repeat(5,1fr)}.role-sales [data-act=pshow],.role-sales label:has(.trip-px),.role-sales label:has(.trip-pdp),.role-sales label:has(.trip-dp),.role-sales label:has(#trip-od),.role-sales label:has(.tp-photo),.role-sales [data-act=f-crop],.role-sales [data-act=f-crop-back],.role-sales .imgfind,.role-sales [data-act=f-pimg-save],.role-sales [data-act=f-pimg-share],.role-sales [data-act=pk-open],.role-sales #cquick .qb.out,.role-sales #cquick .qb[data-cur=usd],.role-sales [data-act=cash-new][data-dir=wd]{display:none!important}
@@ -366,6 +371,7 @@ body.priv #gsres [data-act="rep-inv"] .amt b{font-size:0!important;user-select:n
       <div id="slist"></div>
     </section>
     <section id="v-chat" class="sec" style="gap:12px" hidden></section>
+    <section id="v-adv" class="sec" style="gap:12px" hidden></section>
     <section id="v-scout" class="sec" style="gap:12px" hidden></section>
     <section id="v-settings" class="sec" style="gap:14px" hidden></section>
     <section id="v-detail" class="sec" style="gap:16px" hidden></section>
@@ -381,6 +387,7 @@ body.priv #gsres [data-act="rep-inv"] .amt b{font-size:0!important;user-select:n
     <button type="button" data-view="stock"><svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>المخزون</button>
     <button type="button" data-view="staff"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.500" r="3.500"/><path d="M5 20c.700-4 3.500-6 7-6s6.300 2 7 6"/></svg>الموظفون</button>
     <button type="button" data-view="reports"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>التقارير</button>
+    <button type="button" data-view="adv"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M4.500 9.500h15M6 9.500c0 3.500 4.500 3.500 5 0M13 9.500c.500 3.500 5 3.500 5 0M8.500 16c2 1.500 5 1.500 7 0"/></svg>المستشار<span class="badge" id="advbadge" hidden></span></button>
     <button type="button" data-view="scout"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21M8 10.500h5M10.500 8v5"/></svg>الكشّاف<span class="badge" id="scbadge" hidden></span></button>
     <button type="button" data-view="due"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/></svg>التذكيرات<span class="badge" id="duebadge" hidden></span></button>
     <button type="button" data-view="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.500h8M8 12.500h5"/></svg>الشات<span class="badge" id="chatbadge" hidden></span></button>
@@ -798,13 +805,13 @@ function show(v,cid){
   if(S.view==='customers')S.listY=window.scrollY;if(v==='detail'&&cid)S.lastCid=cid;
   if(S.unsubL&&!(v==='detail'&&cid===S.cid)){S.unsubL();S.unsubL=null;S.ledger=null}
   S.view=v;S.cid=v==='detail'?cid:null;S.askSent=null;S.armed=null;
-  for(const k of['home','customers','due','settings','detail','stock','cash','staff','emp','reports','sales','exp','chat','scout'])$('#v-'+k).hidden=k!==v;
+  for(const k of['home','customers','due','settings','detail','stock','cash','staff','emp','reports','sales','exp','chat','scout','adv'])$('#v-'+k).hidden=k!==v;
   document.querySelectorAll('nav button').forEach(b=>b.toggleAttribute('aria-current',false));
   const nb=document.querySelector(`nav button[data-view="${v==='detail'?'customers':v==='emp'?'staff':v}"]`);if(nb)nb.setAttribute('aria-current','page');
   $('#fab').hidden=!(v==='home'||v==='customers')||!S.db;
   if(v==='settings'){renderSettings();loadAbk()}
   if(v==='chat')chatShow();
-  if(v==='scout')scShow();
+  if(v==='scout')scShow();if(v==='adv')advShow();
   if(v==='emp'){if(cid!==S.eid)S.ews='';S.eid=cid}
   if(v==='staff'||v==='emp')staffSub();
   if((v==='reports'||v==='exp')&&S.db){loadReports(repStale());finLoad(Date.now()-(S.F.lt||0)>60000)}
@@ -824,7 +831,7 @@ function navRestore(){try{const n=JSON.parse(LS.get('thiqa-nav')||'null');if(!n|
 function refresh(){
   const due=S.customers.filter(isDue).length;const b=$('#duebadge');b.hidden=!due;b.textContent=due;
   renderCover();
-  if(S.view==='home')renderHome();else if(S.view==='customers')renderList();else if(S.view==='due')renderDue();else if(S.view==='detail')renderDetail();else if(S.view==='stock')renderStock();else if(S.view==='cash')renderCash();else if(S.view==='staff')renderStaff();else if(S.view==='emp')renderEmp();else if(S.view==='reports')renderReports();else if(S.view==='sales')renderSales();else if(S.view==='exp')renderExp();
+  if(S.view==='home')renderHome();else if(S.view==='customers')renderList();else if(S.view==='due')renderDue();else if(S.view==='detail')renderDetail();else if(S.view==='stock')renderStock();else if(S.view==='cash')renderCash();else if(S.view==='staff')renderStaff();else if(S.view==='emp')renderEmp();else if(S.view==='reports')renderReports();else if(S.view==='sales')renderSales();else if(S.view==='exp')renderExp();else if(S.view==='adv')renderAdv();
 }
 function totals(){let owed=0,owe=0,n=0;for(const c of S.customers){const b=c.balance||0;if(b>0.005){owed+=b;n++}else if(b<-0.005)owe+=-b}return{owed:r2(owed),owe:r2(owe),n}}
 const eyeBtn=()=>`<button class="eyebtn" type="button" data-act="priv-toggle" aria-label="${S.priv?'إظهار الأرقام':'إخفاء الأرقام'}">${S.priv?'<svg viewBox="0 0 24 24"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>':'<svg viewBox="0 0 24 24"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'}</button>`;
@@ -876,7 +883,7 @@ function renderCover(){
     el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><button class="back" type="button" data-view="customers">→ رجوع إلى الزبائن</button>${eyeBtn()}${syncHTML(true)}</div>
       <div><div class="dname">${esc(c.name)}</div><div class="eyebrow">${esc(c.city||'بدون محافظة')} · <span class="num">${esc(c.phone||'لا يوجد رقم')}</span></div></div>
       <div><div class="eyebrow">${typeOf(b)==='credit'?'له عندنا (حساب دائن)':typeOf(b)==='debt'?'لنا عنده (حساب مدين)':'الحساب مسدَّد'}</div><div class="big">${money(Math.abs(b))}</div></div>`;return}
-  const t=totals();const titles={home:'إجمالي ما لنا عند الزبائن',customers:'إجمالي ما لنا عند الزبائن',due:'تذكيرات الدفع',settings:'الإعدادات',reports:'التقارير',sales:'المبيعات',exp:'المصاريف',chat:'💬 الشات',scout:'🕵️ الكشّاف'};
+  const t=totals();const titles={home:'إجمالي ما لنا عند الزبائن',customers:'إجمالي ما لنا عند الزبائن',due:'تذكيرات الدفع',settings:'الإعدادات',reports:'التقارير',sales:'المبيعات',exp:'المصاريف',chat:'💬 الشات',scout:'🕵️ الكشّاف',adv:'المستشار 😎'};
   if(S.view==='staff'){const ws=wkStart(today()),A=S.staff.filter(x=>empActive(x)&&!ownerRole(x));let u=0,l=0,done=0;for(const e of A){const r=weekCalc(e,ws);u+=Math.max(r.rem.usd,0);l+=Math.max(r.rem.syp,0);if(r.done)done++}
     el.innerHTML=co+`<div><div class="eyebrow">رواتب هذا الأسبوع المتبقية · ${dmy(ws)} إلى ${dmy(addDays(ws,5))}${hjOn()?' ('+hjS(ws)+' – '+hjS(addDays(ws,5))+')':''}</div><div class="big">${S.staffLoaded?money(r2(u)):'…'}</div></div>
     <div class="trio"><div><span>المتبقي بالليرة</span><b class="num">${sy(r2(l))}</b></div><div><span>الموظفون</span><b class="num">${A.length}</b></div><div><span>قبضوا راتبهم</span><b class="num">${done} / ${A.length}</b></div></div>`;return}
@@ -893,7 +900,7 @@ function renderCover(){
   if(S.view==='stock'){const st=stockTotals(S.stockF.wh);el.innerHTML=co+`<div><div class="eyebrow">رأس مال البضاعة · ${S.stockF.wh==='all'?'كل المستودعات':esc(whName(S.stockF.wh))}</div><div class="big">${S.stockLoaded?money(st.cap):'…'}</div></div>
     <div class="trio"><div><span>قيمتها بسعر البيع</span><b class="num">${money(st.sale)}</b></div><div><span>مواد متوفرة</span><b class="num">${st.inStock} / ${st.n}</b></div><div><span>ربح فواتير الشهر</span><b class="num">${S.invStats?money(S.invStats.profit):'…'}</b></div></div>`;return}
   if(S.view==='exp'){el.innerHTML=co+expCover();return}
-  if(S.view==='due'||S.view==='settings'||S.view==='reports'||S.view==='sales'||S.view==='chat'||S.view==='scout'){el.innerHTML=co+`<div class="dname">${titles[S.view]}</div>`;return}
+  if(S.view==='due'||S.view==='settings'||S.view==='reports'||S.view==='sales'||S.view==='chat'||S.view==='scout'||S.view==='adv'){el.innerHTML=co+`<div class="dname">${titles[S.view]}</div>`;return}
   el.innerHTML=co+`<div><div class="eyebrow">${titles[S.view]}</div><div class="big">${S.loaded?money(t.owed):'…'}</div></div>
     <div class="trio"><div><span>زبائن مدينون</span><b>${S.loaded?t.n:'…'}</b></div><div data-act="cred-open" role="button" tabindex="0" style="cursor:pointer"><span>علينا للزبائن ←</span><b class="num">${S.loaded?money(t.owe):'…'}</b></div><div><span>تذكير مستحق</span><b>${S.customers.filter(isDue).length}</b></div></div>`;
 }
@@ -959,7 +966,7 @@ function renderHome0(){
   const byCity={};for(const c of S.customers)if((c.balance||0)>0.005)byCity[c.city||'غير محدد']=(byCity[c.city||'غير محدد']||0)+c.balance;
   const cities=Object.entries(byCity).sort((a,b)=>b[1]-a[1]);const max=cities.length?cities[0][1]:1;
   const lb=[S.settings.lastBackup,S.abkLast].filter(Boolean).sort().pop(),bd=lb?Math.floor((new Date(today())-new Date(lb))/864e5):null;
-  el.innerHTML=`<div class="small muted" style="text-align:center;margin-bottom:8px">${arDay(today())} <span class="num">${dmy(today())}</span>${hjT(today())}</div><button class="btn primary" type="button" data-act="f-trip" style="width:100%;padding:16px;font-size:18px;margin-bottom:10px">🧳 جولة بيع (عرض البضاعة وتسجيل الطلبية)</button><div class="plrow"><button class="btn plbtn" type="button" data-act="pl-open">🏷️ نشرة الأسعار (مفرق ونصف جملة)</button><button class="btn plbtn plscan" type="button" data-act="pl-scan" title="امسح تسعيرة الرف أو ملصق المادة">📷 مسح</button></div><button class="btn" type="button" data-act="f-cpx" style="width:100%;padding:14px;font-size:17px;margin-bottom:10px">${isSeller()?'🏷️':'💲'} أسعار الزبائن (شو بعت كل زبون)</button>${scHome()}`+notesCard()+staleBanner()+(EXT?'':`<div class="note">صار للبرنامج نسخة أونلاين على اللابتوب والجوال. إذا نقلت بياناتك إليها فلا تسجّل هنا، لأن ما تسجّله هنا لا يظهر هناك. <a href="https://asb-70.github.io/ASB-70/muhasaba/" target="_blank" rel="noopener" style="color:inherit;font-weight:600">فتح النسخة الأونلاين</a></div>`)+((bd===null||bd>7)?`<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${bd===null?'لم تُنزَّل أي نسخة احتياطية بعد.':'آخر نسخة احتياطية منذ '+bd+' يوم.'}</span><button class="btn sm" type="button" data-view="settings">نسخة الآن</button></div>`:'')+(due.length?`<div class="sec"><div class="sechead"><h2>مستحق التذكير الآن</h2><small>${due.length} زبون</small></div>${due.slice(0,3).map(dueCard).join('')}${due.length>3?`<button class="btn sm" type="button" data-view="due">عرض كل التذكيرات (${due.length})</button>`:''}</div>`:'')
+  el.innerHTML=`<div class="small muted" style="text-align:center;margin-bottom:8px">${arDay(today())} <span class="num">${dmy(today())}</span>${hjT(today())}</div>${advHome()}<button class="btn primary" type="button" data-act="f-trip" style="width:100%;padding:16px;font-size:18px;margin-bottom:10px">🧳 جولة بيع (عرض البضاعة وتسجيل الطلبية)</button><div class="plrow"><button class="btn plbtn" type="button" data-act="pl-open">🏷️ نشرة الأسعار (مفرق ونصف جملة)</button><button class="btn plbtn plscan" type="button" data-act="pl-scan" title="امسح تسعيرة الرف أو ملصق المادة">📷 مسح</button></div><button class="btn" type="button" data-act="f-cpx" style="width:100%;padding:14px;font-size:17px;margin-bottom:10px">${isSeller()?'🏷️':'💲'} أسعار الزبائن (شو بعت كل زبون)</button>${scHome()}`+notesCard()+staleBanner()+(EXT?'':`<div class="note">صار للبرنامج نسخة أونلاين على اللابتوب والجوال. إذا نقلت بياناتك إليها فلا تسجّل هنا، لأن ما تسجّله هنا لا يظهر هناك. <a href="https://asb-70.github.io/ASB-70/muhasaba/" target="_blank" rel="noopener" style="color:inherit;font-weight:600">فتح النسخة الأونلاين</a></div>`)+((bd===null||bd>7)?`<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${bd===null?'لم تُنزَّل أي نسخة احتياطية بعد.':'آخر نسخة احتياطية منذ '+bd+' يوم.'}</span><button class="btn sm" type="button" data-view="settings">نسخة الآن</button></div>`:'')+(due.length?`<div class="sec"><div class="sechead"><h2>مستحق التذكير الآن</h2><small>${due.length} زبون</small></div>${due.slice(0,3).map(dueCard).join('')}${due.length>3?`<button class="btn sm" type="button" data-view="due">عرض كل التذكيرات (${due.length})</button>`:''}</div>`:'')
    +(S.staffLoaded&&S.staff.some(empActive)?(()=>{const ws=wkStart(today()),A=S.staff.filter(x=>empActive(x)&&!ownerRole(x));let u=0,l=0,done=0;for(const e of A){const r=weekCalc(e,ws);u+=Math.max(r.rem.usd,0);l+=Math.max(r.rem.syp,0);if(r.done)done++}
      return `<div class="sec"><div class="sechead"><h2>فريق العمل</h2><small>${A.length} موظف · قبض ${done}</small></div><button class="card" type="button" data-view="staff" style="flex-direction:row;align-items:center;text-align:right;width:100%"><span style="display:flex;flex:none">${A.slice(0,5).map((e,i)=>`<span style="margin-inline-start:${i?-12:0}px;border:2px solid var(--surface);border-radius:50%;display:flex">${ava(e,40)}</span>`).join('')}</span><span style="flex:1;min-width:0"><span class="small muted">رواتب هذا الأسبوع المتبقية</span><br><b class="num">${money(r2(u))}</b>${l>0?` <span class="small muted">و</span> <b class="num">${sy(r2(l))}</b>`:''}${(()=>{const pw=addDays(ws,-7);let pu=0,pl=0,n=0;for(const e of A){const r=weekCalc(e,pw);if(!(r.net.usd>0.005||r.net.syp>0.005))continue;n++;pu+=Math.max(r.rem.usd,0);pl+=Math.max(r.rem.syp,0)}if(!n)return'';pu=r2(pu);pl=r2(pl);return pu<0.005&&pl<0.005?'<br><span class="small t-credit">الأسبوع الماضي: كلو مدفوع ✅</span>':`<br><span class="small t-debt">باقي من الأسبوع الماضي: <b class="num">${[pu>0.005?money(pu):'',pl>0.005?sy(pl):''].filter(Boolean).join(' و ')}</b></span>`})()}</span></button></div>`})():'')
    +(()=>{const L=credList();if(!L.length)return'';const tot=r2(L.reduce((a,c)=>a-(c.balance||0),0));return `<div class="sec"><div class="sechead"><h2>💚 حقوق الزبائن عندنا</h2><small>${L.length} زبون · <b class="num t-credit pv">${money(tot)}</b></small></div><div class="list">${L.slice(0,5).map(c=>rowHTML(c)).join('')}</div>${L.length>5?`<button class="btn sm" type="button" data-act="cred-open">عرض الكل (${L.length})</button>`:''}</div>`})()
@@ -4639,9 +4646,9 @@ document.addEventListener('click',e=>{
   if(a==='wa-direct'){const c=cust(S.cid),num=c&&waNum(c.phone);if(!num||!S.stmtCv)return;const send=(b64,ext,mime)=>window.Android.sendToCompany(num,S.outName,fileName(S.outName+(S.outNP?' NoPrices':'')+' '+today(),ext),mime,b64);
     try{if(b.dataset.kind==='png')send(S.stmtCv.toDataURL('image/png').split(',')[1],'png','image/png');else{const r=new FileReader();r.onload=()=>send(String(r.result).split(',')[1],'pdf','application/pdf');r.readAsDataURL(stmtPDF(S.stmtCv))}}catch(er){toast('تعذّر الإرسال المباشر')}return}
   if(a==='app-update'){const ok=LS.get('thiqa-upd-ok');location.replace(location.pathname+(ok&&ok!==BUILD?'':'?v='+Date.now()));return}
-  if(a==='logout'){const np=S.db.pending?S.db.pending():0;if(np&&S.armed!=='lout'){S.armed='lout';b.textContent='⚠️ في '+np+' تعديلات لسا ما انرفعت ورح تضيع. اكبس مرة تانية إذا متأكد';return}S.armed=null;b.disabled=true;nfOff().finally(()=>{S.db.logout();LS.set('thiqa-email',null);location.reload()});return}
+  if(a==='logout'){const np=S.db.pending?S.db.pending():0;if(np&&S.armed!=='lout'){S.armed='lout';b.textContent='⚠️ في '+np+' تعديلات لسا ما انرفعت ورح تضيع. اكبس مرة تانية إذا متأكد';return}S.armed=null;b.disabled=true;nfOff().finally(()=>{S.db.logout();LS.set('thiqa-email',null);LS.set('thiqa-adv',null);location.reload()});return}
   if(a==='logout-all'){if(S.armed!=='lall'){S.armed='lall';b.textContent='⚠️ أكيد؟ اكبس مرة تانية: رح يطلع كل جهاز (وهاد كمان)';return}S.armed=null;b.disabled=true;
-    S.db.logoutAll().then(()=>{LS.set('thiqa-email',null);try{indexedDB.databases&&indexedDB.databases().then(L=>L.forEach(d=>d.name&&indexedDB.deleteDatabase(d.name)))}catch(e){}toast('✔ طلعت كل الأجهزة من الحساب');setTimeout(()=>location.reload(),1500)}).catch(()=>{b.disabled=false;toast('ما زبط، لازم يكون في إنترنت. جرّب مرة تانية')});return}
+    S.db.logoutAll().then(()=>{LS.set('thiqa-email',null);LS.set('thiqa-adv',null);try{indexedDB.databases&&indexedDB.databases().then(L=>L.forEach(d=>d.name&&indexedDB.deleteDatabase(d.name)))}catch(e){}toast('✔ طلعت كل الأجهزة من الحساب');setTimeout(()=>location.reload(),1500)}).catch(()=>{b.disabled=false;toast('ما زبط، لازم يكون في إنترنت. جرّب مرة تانية')});return}
   if(a==='backup'){if(S.dl)guard(doBackup);return}
   if(a==='backup-xlsx'){if(S.dl)guard(doBackupXlsx);return}
   if(a==='csel-mode'){S.csel=S.csel?null:new Set();renderList();return}
@@ -5770,7 +5777,7 @@ function stockAlerts(){if(!isOwner())return'';const low=lowList();return`<div cl
    <div class="grid2" style="margin-bottom:10px"><button class="btn sm" type="button" data-act="f-ro">🛒 اقتراح طلبية الصين</button><button class="btn sm" type="button" data-act="f-slow">🐢 البضاعة الراكدة</button></div>`}
 function lowSheet(){const L=lowList();openSheet(`<h2>⚠️ مواد قرّبت تخلص</h2>${L.length?`<div class="list">${L.map(x=>`<button class="row" type="button" data-act="prod" data-code="${esc(x.k)}"><span class="who"><b>${esc(x.p.name)}</b><small><span class="num">${esc(x.k)}</span><span>الحد الأدنى <b class="num">${f1(nv(x.p.minq))}</b></span></small></span><span class="amt"><b class="${x.q<=0?'t-debt':''}">${f1(x.q)}</b><small>${esc(x.p.unit||'')}</small></span></button>`).join('')}</div>`:'<div class="empty">✓ كل المواد فوق حدها الأدنى.</div>'}<span class="small muted">الحد الأدنى بتحدده لكل مادة من «تعديل المادة».</span><button class="btn" type="button" data-act="close">إغلاق</button>`)}
 async function slowSheet(){openSheet('<h2>🐢 البضاعة الراكدة</h2><div class="empty">جارٍ التحليل…</div>');if(!S.rep.inv){await new Promise(r=>{loadReports(true);let n=0;const t=setInterval(()=>{if(S.rep.inv||++n>80){clearInterval(t);r()}},100)})}
-  const last={};for(const v of S.rep.inv||[]){if(v.void)continue;for(const it of v.items||[]){const k=ck(it);if(k&&(!last[k]||v.date>last[k]))last[k]=v.date}}
+  const last={};for(const v of S.rep.inv||[]){if(v.void)continue;for(const it of expItems(v.items)){const k=ck(it);if(k&&(!last[k]||v.date>last[k]))last[k]=v.date}}
   const T=today(),L=Object.entries(S.products).map(([k,p])=>({k,p,q:wq(k,'all'),cap:r2(wq(k,'all')*nv((S.stock[k]||{}).cost)),last:last[k]||''})).filter(x=>x.q>0&&(!x.last||ddiff(T,x.last)>=60)).sort((a,b)=>b.cap-a.cap),tot=r2(L.reduce((a,x)=>a+x.cap,0));
   openSheet(`<h2>🐢 البضاعة الراكدة</h2><span class="small muted">مواد موجودة بالمخزون وما انباعت آخر 60 يوم أو أكتر. هي مصاري واقفة: فكّر بعرض أو تخفيض.</span><div class="card" style="flex-direction:row;justify-content:space-between"><b>رأس مال واقف</b><b class="num t-debt">${money(tot)}</b></div>
    ${L.length?`<div class="list">${L.map(x=>`<button class="row" type="button" data-act="prod" data-code="${esc(x.k)}"><span class="who"><b>${esc(x.p.name)}</b><small><span class="num">${esc(x.k)}</span><span>${x.last?'آخر بيع '+dmy(x.last)+' ('+ddiff(T,x.last)+' يوم)':'ما انباعت أبداً'}</span></small></span><span class="amt"><b class="num">${money(x.cap)}</b><small>${f1(x.q)} ${esc(x.p.unit||'')}</small></span></button>`).join('')}</div>`:'<div class="empty">✓ ما في بضاعة راكدة.</div>'}<button class="btn" type="button" data-act="close">إغلاق</button>`)}
@@ -6830,7 +6837,7 @@ function srcHTML(lo,hi){const by={},nw={};for(const c of S.customers){if(c.walki
 const roCfg=()=>FM().reorder||{lead:60,cover:30};
 function roCalc(){const C=roCfg(),T=today(),from=addDays(T,-90),sold={};let span=90;
   const first=(S.rep.inv||[]).reduce((m,v)=>!v.void&&v.date&&(!m||v.date<m)?v.date:m,'');if(first&&first>from)span=Math.max(14,ddiff(T,first));
-  for(const v of S.rep.inv||[]){if(v.void||(v.date||'')<from)continue;for(const it of v.items||[]){const k=ck(it);if(k)sold[k]=(sold[k]||0)+nv(it.qty)}for(const r of v.rets||[])if(!r.void)for(const it of r.items||[]){const k=ck(it);if(k)sold[k]=(sold[k]||0)-nv(it.qty)}}
+  for(const v of S.rep.inv||[]){if(v.void||(v.date||'')<from)continue;for(const it of expItems(v.items)){const k=ck(it);if(k)sold[k]=(sold[k]||0)+nv(it.qty)}for(const r of v.rets||[])if(!r.void)for(const it of expItems(r.items)){const k=ck(it);if(k)sold[k]=(sold[k]||0)-nv(it.qty)}}
   const L=[];for(const [k,p] of Object.entries(S.products)){const s=Math.max(0,sold[k]||0);if(!(s>0))continue;const rate=s/span,have=wq(k,'all')-resvAll(k,'all'),need=rate*(nv(C.lead)+nv(C.cover))-have;if(need<=0)continue;
     const pack=nv(p.pack),ctn=pack>0?Math.ceil(need/pack):0,qty=pack>0?ctn*pack:Math.ceil(need),days=rate>0?Math.floor(Math.max(0,have)/rate):999,st=S.stock[k]||{};
     L.push({k,p,rate,have,qty,ctn,days,cny:nv(st.cny),cost:nv(st.cost)})}
@@ -7224,6 +7231,173 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^
   else if(a==='ntf-appset'){try{window.Android.openAppSet()}catch(x){toast('افتح إعدادات الجوال ← التطبيقات ← المحاسبة ← الإشعارات')}}
   else if(a==='ntf-sub')nfSubGo();else if(a==='ntf-copy'){try{await navigator.clipboard.writeText(b.dataset.t);toast('انسخ. بتطبيق ntfy اضغط + والصقه.')}catch(x){toast(b.dataset.t)}}});
 document.addEventListener('change',async e=>{if(e.target&&e.target.id==='nf-big'){const v=Math.max(0,+e.target.value||0);if(!NTF.cfg)await nfCfgLoad();NTF.cfg.big=v;if(await nfSave())toast('انحفظ: المصروف من '+v+'$ وفوق')}});
+/* ===== 😎 المستشار (2026-12-24): نصايح للمدير بس، محسوبة على الجهاز من الدفاتر (بلا ذكاء اصطناعي ولا خدمة برّا). بيقرا وما بيغيّر شي. المقارنة: آخر 14 يوم كامل (لغاية امبارح) مع الـ 14 اللي قبلهن ===== */
+const ADV={L:null,at:0,busy:false,err:false,why:'',q:'',f:null,all:false,led:null,sg:null};
+const ADV_T={r:['c-debt','--debt'],y:['c-due','--due'],g:['c-credit','--credit'],b:['c-zero','--brand']};
+const advOK=()=>EXT&&chOwner();
+/* pv = بيختفي مع زر العين. advC = تكلفة أو ربح: بيتبع كمان إعداد إخفاء التكلفة */
+const advN=n=>(n<0?'−':'')+'$'+Math.round(Math.abs(n)).toLocaleString('en-US');
+const advM=n=>`<b class="num pv">${advN(n)}</b>`,advC=n=>`<b class="num pv">${pc(advN(n))}</b>`,advQ=n=>`<b class="num">${f1(n)}</b>`;
+const advD=d=>`<span class="num">${dmy(d).slice(0,5)}</span>`;
+const advRow=(t,s,v,at)=>`<button class="row" type="button" ${at||'disabled style="cursor:default"'}><span class="who"><b>${t}</b><small>${s}</small></span><span class="amt">${v}</span></button>`;
+const advMat=n=>n===1?'مادة وحدة':n===2?'مادتين':n+(n<11?' مواد':' مادة');
+const advCust=c=>`data-open="${esc(c.id)}"`,advProd=k=>S.products[k]?`data-act="prod" data-code="${esc(k)}"`:'';
+const advNm=k=>esc((S.products[k]||{}).name||k);
+
+/* الحساب كله هون. led = كشوف الزباين {id:[حركات]}. كل نصيحة: k مفتاحها، s أهميتها، c لونها، g نوعها، t عنوانها، x الشرح، d شو تعمل، b الزر، w «من وين الرقم؟»، v قيمتها (للتأجيل) */
+function advCalc(led){const T=today(),hi=addDays(T,-1),lo=addDays(T,-14),phi=addDays(T,-15),plo=addDays(T,-28),out=[],inv=(S.rep.inv||[]).filter(v=>!v.void&&v.date);
+  const first=inv.reduce((m,v)=>!m||v.date<m?v.date:m,''),hist=first?ddiff(T,first):0,add=o=>out.push(o),lt=S.products;
+  /* مبيع كل مادة (الطقم بينفكّ لقطعه، والمرتجع بينقص) */
+  const sold={};for(const v of inv){for(const it of expItems(v.items)){const k=ck(it);if(!k)continue;const o=sold[k]||(sold[k]={q:0,n:new Set(),last:'',q28:0});o.q+=nv(it.qty);if(v.date>o.last)o.last=v.date;if(v.date>=plo){o.q28+=nv(it.qty);o.n.add(v.id)}}
+    for(const r of v.rets||[])if(!r.void)for(const it of expItems(r.items)){const o=sold[ck(it)];if(o){o.q-=nv(it.qty);if((r.date||'')>=plo&&v.date>=plo)o.q28-=nv(it.qty)}}}
+
+  /* 1) زبون دفعه خفّ: كان يدفع بانتظام، وآخر 3 أسابيع ما دفع ولا ربع دفعته العادية */
+  const slow=[],grow=[],gone=[];
+  for(const c of S.customers){if(c.walkin||c.id==='walkin')continue;const tx=(led[c.id]||[]).filter(t=>!t.void&&t.d),bal=r2(tx.reduce((a,t)=>a+eff(t),0));
+    const pays=tx.filter(t=>t.k==='pay'&&nv(t.a)>0),old=pays.filter(t=>t.d<addDays(T,-21)&&t.d>=addDays(T,-120)),rec=pays.filter(t=>t.d>=addDays(T,-21));
+    let isSlow=false;
+    if(bal>=300&&old.length>=3&&ageCalc(tx).oldest>21){const avg=old.reduce((a,t)=>a+nv(t.a),0)/old.length,got=rec.reduce((a,t)=>a+nv(t.a),0);
+      if(avg>=50&&got<avg*.25){const big=pays.filter(t=>nv(t.a)>=avg*.25).reduce((m,t)=>t.d>m?t.d:m,'')||old[old.length-1].d,g2=pays.filter(t=>t.d>big).reduce((a,t)=>a+nv(t.a),0);isSlow=true;slow.push({c,bal,avg,got:g2,days:ddiff(T,big),tx})}}
+    /* 2) دينه عم يكبر وشراه عم ينقص */
+    if(!isSlow&&bal>=300){const was=r2(tx.filter(t=>t.d<=addDays(T,-29)).reduce((a,t)=>a+eff(t),0)),buy=(a,b)=>tx.filter(t=>t.k==='inv'&&t.d>=a&&t.d<=b).reduce((s,t)=>s+nv(t.a),0),b1=buy(plo,T),b0=buy(addDays(T,-56),addDays(T,-29));
+      if(was>0&&bal-was>=Math.max(200,was*.15)&&b0>0&&b1<b0*.7)grow.push({c,bal,was,b1,b0})}
+    /* 3) زبون دايم وانقطع: 4 مرات شراء أو أكتر، وصارله 3 أضعاف مدته العادية (وأقل شي 45 يوم) */
+    const ds=[...new Set(tx.filter(t=>t.k==='inv'&&nv(t.a)>0&&t.d<=T).map(t=>t.d))].sort();
+    if(ds.length>=4){const l=ds[ds.length-1],since=ddiff(T,l),ev=Math.max(5,ddiff(l,ds[0])/(ds.length-1)),sum=tx.filter(t=>t.k==='inv'&&t.d>=addDays(l,-90)).reduce((a,t)=>a+nv(t.a),0);if(since>=45&&since<=200&&since>=3*ev&&sum>=500)gone.push({c,since,ev,sum,l,bal})}}
+  slow.sort((a,b)=>b.bal-a.bal);grow.sort((a,b)=>(b.bal-b.was)-(a.bal-a.was));gone.sort((a,b)=>b.sum-a.sum);
+  if(slow.length){const x=slow[0],m=slow.length,one=m===1;
+    add({k:'slow',s:100,c:'r',g:'تحذير',v:slow.reduce((a,y)=>a+y.bal,0),t:one?`${esc(x.c.name)}: عليه ${advM(x.bal)} ودفعه شبه واقف`:`${m} زباين دفعهم شبه واقف`,
+      x:`${one?'':esc(x.c.name)+' عليه '+advM(x.bal)+'. '}آخر ${x.days} يوم ${x.got>0?'دفع '+advM(x.got)+' بس':'ما دفع شي'}. قبلها كانت دفعته حوالي ${advM(x.avg)}.`,d:'احكي معه قبل ما تعطيه بضاعة جديدة بالدين.',
+      b:one?['افتح كشفه',advCust(x.c)]:['شوف الزباين','data-act="adv-why" data-k="slow"'],
+      w:one?x.tx.filter(t=>t.d>=addDays(T,-60)).sort((a,b)=>a.d.localeCompare(b.d)).slice(-6).map(t=>`<span>${advD(t.d)} · ${t.k==='inv'?'فاتورة':t.k==='pay'?'دفع':t.k==='ret'?'مرتجع':'حسم'} ${advM(t.a)}</span>`).join('')+`<span>الرصيد اليوم ${advM(x.bal)}</span>`
+        :'<div class="list">'+slow.slice(0,15).map(y=>advRow(esc(y.c.name),`<span>آخر ${y.days} يوم دفع ${advM(y.got)}</span><span>العادة ${advM(y.avg)}</span>`,advM(y.bal),advCust(y.c))).join('')+'</div>'})}
+  if(grow.length){const x=grow[0],m=grow.length;add({k:'grow',s:78,c:'r',g:'تحذير',v:grow.reduce((a,y)=>a+y.bal,0),t:m===1?`${esc(x.c.name)}: دينه عم يكبر وشراه عم ينقص`:`${m} زباين دينهم عم يكبر وشراهم عم ينقص`,
+      x:`${esc(x.c.name)}: دينه صار ${advM(x.bal)} بعد ما كان ${advM(x.was)} قبل 4 أسابيع، وشراه نزل من ${advM(x.b0)} لـ ${advM(x.b1)}.`,d:'اتفق معه على دفعة ثابتة كل أسبوع.',b:m===1?['افتح كشفه',advCust(x.c)]:['شوف الزباين','data-act="adv-why" data-k="grow"'],
+      w:'<div class="list">'+grow.slice(0,15).map(y=>advRow(esc(y.c.name),`<span>كان ${advM(y.was)}</span><span>شراه بآخر 4 أسابيع ${advM(y.b1)}</span>`,advM(y.bal),advCust(y.c))).join('')+'</div>'})}
+
+  /* 4) الربح والمبيعات والمصاريف */
+  if(S.staffLoaded&&first&&first<=plo){const A=repCalc(lo,hi),B=repCalc(plo,phi),net=r2(A.profit-A.expTot),nb=r2(B.profit-B.expTot),pct=(a,b)=>Math.round((a-b)/b*100),
+      w=`<span><b>آخر 14 يوم</b> (${advD(lo)} لـ ${advD(hi)}): مبيعات ${advM(A.sales)} · ربح ${advC(A.profit)} · مصاريف ${advM(A.expTot)} · صافي ${advC(net)}</span><span><b>اللي قبلهن</b> (${advD(plo)} لـ ${advD(phi)}): مبيعات ${advM(B.sales)} · ربح ${advC(B.profit)} · مصاريف ${advM(B.expTot)} · صافي ${advC(nb)}</span><span class="muted">من الفواتير ومصاريف الصندوق.${A.noCost?' '+A.noCost+' فاتورة بلا تكلفة ما دخلت بالربح.':''}${ncCount()?' المبيعات النقدية اللي ما إلها فاتورة ما بتنحسب.':''}</span>`;
+    const drop=B.profit>=100&&A.profit<B.profit*.8,neg=A.n>0&&net<0,sp=B.sales>0?pct(A.sales,B.sales):0,ed=r2(A.expTot-B.expTot);
+    if(drop||neg)add({k:'profit',s:neg?96:90,c:'r',g:'نقد',v:-net,t:neg?'المصاريف أكلت الربح كله بآخر أسبوعين':`ربحك نزل ${Math.abs(pct(A.profit,B.profit))}% بأسبوعين`,
+      x:`ربح الفواتير ${advC(A.profit)}، واللي قبله كان ${advC(B.profit)}. والمصاريف ${advM(A.expTot)}، يعني ${net<0?'ناقص عليك':'ضل'} ${advC(Math.abs(net))}${net<0?'':' بس'}.`,
+      d:[sp<=-5?`المبيعات نزلت ${-sp}%`:sp>=5?`المبيعات طلعت ${sp}% والربح نزل: الأسعار أو الحسومات هي السبب`:'المبيعات تقريباً نفسها: السبب بالأسعار أو الحسومات',ed>=20?`المصاريف زادت ${advM(ed)}`:''].filter(Boolean).join('، و')+'.',b:['شوف الأرباح','data-view="reports"'],w});
+    /* 5) بند مصروف زاد عن عادته */
+    const EA=byCat(expRows(lo,hi)),EB=Object.fromEntries(byCat(expRows(plo,phi)).map(x=>[x.cat,x.usd])),up=EA.filter(x=>x.cat!=='none'&&x.cat!=='sal'&&nv(EB[x.cat])>0&&x.usd>=EB[x.cat]*1.5&&x.usd-EB[x.cat]>=40).sort((a,b)=>(b.usd-nv(EB[b.cat]))-(a.usd-nv(EB[a.cat])));
+    if(up.length){const x=up[0],n=esc(catOf(x.cat).n);add({k:'exp',s:66,c:'y',g:'تنبيه',v:x.usd,t:`مصروف «${n}» زاد عن عادته`,x:`آخر 14 يوم ${advM(x.usd)}، واللي قبلهن ${advM(EB[x.cat])}.`,d:'شوف الحركات وتأكد إنها بمحلها.',b:['شوف المصاريف','data-view="exp"'],w:up.map(y=>`<span>${esc(catOf(y.cat).n)}: ${advM(EB[y.cat])} ← ${advM(y.usd)}</span>`).join('')})}}
+
+  /* 6) بيع تحت التكلفة + سعر مسجّل أقل من التكلفة */
+  const LB={};let ln=0,ls=0;for(const v of inv){if(v.date<lo||v.date>hi)continue;const dp=1-nv(v.disc)/100,rt={};for(const r of v.rets||[])if(!r.void)for(const it of r.items||[])rt[ck(it)]=(rt[ck(it)]||0)+nv(it.qty);
+    for(const it of v.items||[]){const c=nv(it.cost),k=ck(it),u=nv(it.price)*dp-c;if(!(c>0)||u>=-0.005)continue;const back=Math.min(rt[k]||0,nv(it.qty)),q=nv(it.qty)-back;rt[k]=(rt[k]||0)-back;if(!(q>0))continue;ln++;ls+=-q*u;const o=LB[k||it.name]||(LB[k||it.name]={k,name:it.name||k,q:0,l:0,min:1e9,c});o.q+=q;o.l+=-q*u;o.c=c;o.min=Math.min(o.min,nv(it.price)*dp)}}
+  const low=S.stockLoaded?Object.keys(lt).filter(k=>!lt[k].off&&wq(k,'all')>0&&nv(lt[k].price)>0&&nv((S.stock[k]||{}).cost)>nv(lt[k].price)+0.005):[],lb=Object.values(LB).sort((a,b)=>b.l-a.l);
+  if(ls>=20||low.length)add({k:'loss',s:ls>=20?74:58,c:'y',g:'تنبيه',v:ls,t:ls>=20?'عم تبيع تحت التكلفة':`${advMat(low.length)} سعرها أقل من تكلفتها`,
+    x:[ls>=20?`${advMat(lb.length)} انباعت بخسارة بآخر 14 يوم، ومجموع الخسارة ${advC(ls)}.`:'',low.length?`${ls>=20?'وفي ':''}${advMat(low.length)} بالمخزون سعرها المسجّل أقل من تكلفتها${ls>=20?'':' المسجّلة'}.`:''].filter(Boolean).join(' '),d:'صلّح السعر، أو صلّح التكلفة إذا مسجّلة غلط.',b:['شوف المواد','data-act="adv-why" data-k="loss"'],
+    w:(lb.length?'<b>انباعت بخسارة</b><div class="list">'+lb.slice(0,20).map(o=>advRow(esc(o.name),`<span class="num">${esc(o.k)}</span><span>بعت ${advQ(o.q)}، أقل سعر <b class="num pv">${pr(o.min)}</b></span><span>تكلفتها <b class="num pv">${pc(pr(o.c))}</b></span>`,advC(-o.l),advProd(o.k))).join('')+'</div>':'')
+      +(low.length?'<b>سعرها المسجّل أقل من التكلفة</b><div class="list">'+low.slice(0,30).map(k=>advRow(advNm(k),`<span class="num">${esc(k)}</span><span>تكلفتها <b class="num pv">${pc(pr(nv(S.stock[k].cost)))}</b></span>`,`<b class="num pv">${pr(nv(lt[k].price))}</b>`,advProd(k))).join('')+'</div>':'')});
+
+  /* 7) ماشية وخلصت · 8) نايمة */
+  if(S.stockLoaded){const o0=Object.keys(sold).filter(k=>lt[k]&&wq(k,'all')<=0&&sold[k].n.size>=4&&sold[k].q28>0).sort((a,b)=>sold[b].n.size-sold[a].n.size);
+    if(o0.length)add({k:'out',s:70,c:'g',g:'فرصة',v:o0.length,t:o0.length===1?'مادة ماشية وخلصت من عندك':`${advMat(o0.length)} ماشية وخلصت من عندك`,x:o0.slice(0,3).map(k=>`${advNm(k)} (انباع ${advQ(sold[k].q28)})`).join('، ')+'. هاد مبيع آخر 4 أسابيع، والمخزون هلق صفر.',d:'إذا لسا بتتوفر، جيبها أول شي.',b:['شوف الطلبية المقترحة','data-act="f-ro"'],
+      w:'<div class="list">'+o0.slice(0,20).map(k=>advRow(advNm(k),`<span class="num">${esc(k)}</span><span>بـ ${sold[k].n.size} ${sold[k].n.size<11?'فواتير':'فاتورة'}</span>${lt[k].off?'<span class="chip c-zero">مخفية</span>':''}<span>آخر بيع ${advD(sold[k].last)}</span>`,advQ(sold[k].q28),advProd(k))).join('')+'</div>'});
+    const fresh=new Set((S.slog||[]).filter(l=>l.kind==='in'&&nv(l.d)>0&&!l.ed&&String(l.t).slice(0,10)>addDays(T,-14)).map(l=>l.code)),from=hist>60?addDays(T,-60):first;
+    const z=hist>=30?Object.keys(lt).filter(k=>!lt[k].off&&wq(k,'all')>0&&!fresh.has(k)&&!(sold[k]&&sold[k].last>=from)).map(k=>({k,q:wq(k,'all'),cap:wq(k,'all')*nv((S.stock[k]||{}).cost)})).sort((a,b)=>b.cap-a.cap):[],zt=z.reduce((a,x)=>a+x.cap,0);
+    if(zt>=500)add({k:'dead',s:62,c:'b',g:'اقتراح',v:zt,t:`${advC(zt)} واقفة بالمستودع`,x:`${advMat(z.length)} ما انباع منها ولا قطعة من ${advD(from)}. أكبرهن ${advNm(z[0].k)}: ${advC(z[0].cap)}.`,d:'نزّلهن بعرض، أو حطهن أول جولة البيع.',b:['شوف المواد','data-act="adv-why" data-k="dead"'],
+      w:(hist<=60?`<span class="muted">فواتيرك بالبرنامج بتبلّش من ${advD(first)}، فاللي انباع قبلها ما بيبيّن هون.</span>`:'')+'<div class="list">'+z.slice(0,30).map(x=>advRow(advNm(x.k),`<span class="num">${esc(x.k)}</span><span>موجود ${advQ(x.q)} ${esc(lt[x.k].unit||'')}</span>`,advC(x.cap),advProd(x.k))).join('')+(z.length>30?`<div class="row muted">وكمان ${z.length-30} مادة</div>`:'')+'</div>'})}
+
+  if(gone.length){const x=gone[0];add({k:'gone',s:56,c:'g',g:'فرصة',v:gone.length,t:gone.length===1?`${esc(x.c.name)} كان زبون دايم وانقطع`:`${gone.length} زباين دايمين وانقطعوا`,x:`${esc(x.c.name)}: كان يشتري كل ${Math.round(x.ev)} يوم تقريباً، وصارله ${x.since} يوم ما أخد شي. آخر 3 أشهر إله اشترى بـ ${advM(x.sum)}.`,d:'اتصال منك شخصياً أحسن من رسالة.',b:gone.length===1?['افتح كشفه',advCust(x.c)]:['شوف الزباين','data-act="adv-why" data-k="gone"'],
+    w:'<div class="list">'+gone.slice(0,20).map(y=>advRow(esc(y.c.name),`<span>آخر شراء ${advD(y.l)} (${y.since} يوم)</span>${y.bal>0.005?`<span>عليه ${advM(y.bal)}</span>`:''}`,advM(y.sum),advCust(y.c))).join('')+'</div>'})}
+
+  /* 9) تنبيهات البرنامج الموجودة: بيجمعها هون بترتيبها، وما بيعيد حسابها */
+  const X=S.fxl;if(X&&nv(X.loss)>=20)add({k:'fx',s:68,c:'y',g:'تحذير',v:X.loss,t:'الليرة اللي معك عم تخسر',x:`خسارتها لهلق ${advM(X.loss)} من وقت ما قبضتها.`,d:'صرّف اللي ما بدك ياه بالليرة.',b:['افتح الصندوق','data-view="cash"'],w:'<span>الفرق بين سعر الدولار يوم قبضت الليرة وسعره هلق. التفاصيل بكرت الليرة بالرئيسية.</span>'});
+  const mq=lowList();if(mq.length)add({k:'low',s:54,c:'y',g:'تنبيه',v:mq.length,t:`${advMat(mq.length)} قرّبت تخلص`,x:`نزلت تحت الحد اللي حددته. أقلهن ${esc(mq[0].p.name)}: باقي ${advQ(mq[0].q)}.`,d:'ضيفهن للطلبية الجاية.',b:['شوفهن','data-act="f-low"'],w:'<span>كل مادة إلها حد أدنى، ومخزونها صار تحته.</span>'});
+  const nc=ncCount();if(nc>=5)add({k:'nc',s:44,c:'b',g:'توجيه',v:nc,t:`${nc} مبيعة نقدية بلا فاتورة`,x:'هدول دخلوا الصندوق وما نقصوا من المخزون، وما بينحسبوا مبيعات ولا ربح.',d:'اربط كل وحدة بفاتورتها.',b:['افتح الصندوق','data-view="cash"'],w:'<span>قبض بالصندوق مو من زبون ولا مربوط بفاتورة.</span>'});
+
+  /* أرقام «خبرات»: نفس الحساب فوق، بلا حساب تاني */
+  const cs=S.customers.filter(c=>!c.walkin&&c.id!=='walkin'),D=cs.filter(c=>nv(c.balance)>0.005).sort((a,b)=>nv(b.balance)-nv(a.balance)),owe=r2(D.reduce((a,c)=>a+nv(c.balance),0)),pd=r2(cs.reduce((a,c)=>a+(led[c.id]||[]).filter(t=>!t.void&&t.k==='pay'&&t.d>=addDays(T,-30)&&t.d<=T).reduce((x,t)=>x+nv(t.a),0),0)),
+    act=cs.filter(c=>(led[c.id]||[]).some(t=>!t.void&&t.k==='inv'&&t.d>=addDays(T,-30))).length,R4=S.staffLoaded&&first?repCalc(first>plo?first:plo,hi):null;
+  ADV.f={slow:slow.length,gone:gone.length,D:D.length,owe,top:r2(D.slice(0,3).reduce((a,c)=>a+nv(c.balance),0)),pd,act,all:cs.length,R4,from:first>plo?first:plo,hi,cat:S.staffLoaded&&first?byCat(expRows(first>plo?first:plo,hi)).filter(x=>x.usd>0).slice(0,3):[],ls,ln:lb.length,low:low.length,
+    zt:((out.find(x=>x.k==='dead')||{}).v)||0,out:((out.find(x=>x.k==='out')||{}).v)||0,cap:S.stockLoaded?r2(Object.keys(lt).reduce((a,k)=>a+Math.max(0,wq(k,'all'))*nv((S.stock[k]||{}).cost),0)):0,syp:X?nv(X.syp):0,fxl:X?nv(X.loss):0,rate:nv(X&&X.now)};
+
+  /* 10) تطوير: حد أدنى وسقف دين مو محددين */
+  const nq=!Object.values(lt).some(p=>nv(p.minq)>0),nl=!S.customers.some(c=>nv(c.limit)>0);
+  if((nq||nl)&&S.stockLoaded&&S.customers.length){const sg=advSug(sold,led,Math.min(28,Math.max(1,hist)),nq,nl);ADV.sg=sg;if(sg.q.length||sg.l.length)add({k:'setup',s:50,c:'b',g:'تطوير',v:1,t:nq&&nl?'في حارسين عندك نايمين':nq?'تنبيه النواقص نايم':'تنبيه سقف الدين نايم',
+    x:(nq?'ولا مادة إلها حد أدنى':'')+(nq&&nl?'، ':'')+(nl?'ولا زبون إله سقف دين':'')+'. لهيك '+(nq&&nl?'هالتنبيهين ما بيشتغلوا':'هالتنبيه ما بيشتغل')+'.',d:'بقترحلك الأرقام، وإنت بتوافق أو بتغيّر.',b:['اقترح الأرقام','data-act="adv-sug"'],
+    w:'<span>الحد الأدنى المقترح: مبيع أسبوعين من المادة. سقف الدين المقترح: قد ما بيدفع الزبون بالشهر بالعادة (متوسط آخر 3 أشهر).</span>'})}
+  return out.sort((a,b)=>b.s-a.s)}
+/* اقتراح الأرقام: الحد الأدنى = مبيع أسبوعين، السقف = متوسط دفع الزبون بالشهر (آخر 90 يوم) لأقرب 50$ */
+function advSug(sold,led,days,nq,nl){const T=today(),q=nq?Object.keys(sold).filter(k=>S.products[k]&&!S.products[k].off&&sold[k].n.size>=4&&sold[k].q28>0).sort((a,b)=>sold[b].n.size-sold[a].n.size).slice(0,40).map(k=>({k,r:sold[k].q28,v:Math.max(1,Math.ceil(sold[k].q28/days*14))})):[];
+  const l=nl?S.customers.filter(c=>!c.walkin&&c.id!=='walkin'&&nv(c.balance)>=100).map(c=>{const p=(led[c.id]||[]).filter(t=>!t.void&&t.k==='pay'&&t.d>=addDays(T,-90)).reduce((a,t)=>a+nv(t.a),0)/3;return{c,p,v:Math.max(100,Math.ceil(p/50)*50)}}).sort((a,b)=>nv(b.c.balance)-nv(a.c.balance)).slice(0,40):[];return{q,l}}
+
+/* التأجيل محفوظ بـ fin/main.advZ حتى يمشي عالموبايل واللابتوب سوا. النصيحة بترجع قبل وقتها إذا الوضع ساء 25% */
+const advZ=()=>FM().advZ||{};
+const advOff=x=>{const z=advZ()[x.k];return!!(z&&z.u>=today()&&!(nv(x.v)>nv(z.v)+Math.abs(nv(z.v))*.25))};
+const advLive=()=>(ADV.L||[]).filter(x=>!advOff(x));
+async function advLoad(force){if(!advOK()||!S.db||ADV.busy)return;if(!force&&ADV.L&&Date.now()-ADV.at<60000)return;ADV.busy=true;ADV.err=false;
+  try{const wait=async f=>{for(let n=0;n<150&&!f();n++)await new Promise(r=>setTimeout(r,100))};
+    staffSub();if(repStale())loadReports(true);const[sn]=await Promise.all([S.db.collection('ledgers').get(),finLoad(),wait(()=>!S.rep.loading&&(S.rep.inv||S.rep.err)&&S.staffLoaded&&S.stockLoaded&&S.loaded)]);
+    if(!S.rep.inv||!S.rep.cash||!S.loaded)throw 0;const led={};for(const d of sn.docs)led[d.id]=d.data().tx||[];
+    ADV.led=led;ADV.L=advCalc(led);ADV.at=Date.now();advMemo()}catch(e){ADV.err=true;if(e)console.error(e)}
+  ADV.busy=false;advPaint()}
+/* ملخص صغير للرئيسية: بيطلع فوراً من الجهاز، بلا ما يستنى الحساب */
+function advMemo(){const L=advLive();LS.set('thiqa-adv',JSON.stringify({d:today(),at:Date.now(),n:L.length,hot:L.filter(x=>x.c==='r').length,t:L.slice(0,2).map(x=>x.t)}))}
+function advHome(){if(!advOK())return'';let m=null;try{m=JSON.parse(LS.get('thiqa-adv')||'null')}catch(e){}
+  return`<button class="card advhome" id="advhome" type="button" data-view="adv">${advHomeIn(m)}</button>`}
+const advHomeIn=m=>`<span class="scr"><b>😎 المستشار</b>${m&&m.hot?`<span class="chip c-debt">${m.hot} مهم</span>`:''}</span>${!m?'<span class="small muted">نصايح وتنبيهات من دفاترك ←</span>':!m.n?'<span class="small muted">✓ ما عندي شي مهم هلق ←</span>':m.t.map(t=>`<span class="advl">${t}</span>`).join('')+`<span class="small muted">${m.n>m.t.length?'وكمان '+(m.n-m.t.length)+' ←':'عرض ←'}</span>`}`;
+function advPaint(){const h=$('#advhome');if(h)try{h.innerHTML=advHomeIn(JSON.parse(LS.get('thiqa-adv')||'null'))}catch(e){}
+  const b=$('#advbadge');if(b){const n=ADV.L?advLive().filter(x=>x.c==='r').length:0;b.hidden=!n;b.textContent=n}if(S.view==='adv')renderAdv()}
+/* بالخلفية بعد ما تفتح الرئيسية: مرة كل 3 ساعات، مشان ما يبطّئ شي */
+function advIdle(){if(!advOK()||document.hidden||ADV.busy||!S.loaded)return;let m=null;try{m=JSON.parse(LS.get('thiqa-adv')||'null')}catch(e){}if(m&&m.d===today()&&Date.now()-m.at<108e5)return;advLoad()}
+function advShow(){ADV.why='';ADV.q='';ADV.all=false;renderAdv();advLoad(repStale())}
+const advCard=x=>`<div class="card advc" style="border-inline-start-color:var(${ADV_T[x.c][1]})"><div class="scr"><b class="advt">${x.t}</b><span class="chip ${ADV_T[x.c][0]}">${x.g}</span></div><span>${x.x}</span><span class="advd">👈 ${x.d}</span>
+  ${ADV.why===x.k?`<div class="advw">${x.w}</div>`:''}<div class="advb"><button class="btn sm primary" type="button" ${x.b[1]}>${x.b[0]}</button><button class="btn sm" type="button" data-act="adv-why" data-k="${x.k}" aria-expanded="${ADV.why===x.k}">${ADV.why===x.k?'إخفاء':'من وين الرقم؟'}</button><button class="btn sm" type="button" data-act="adv-later" data-k="${x.k}">بعدين</button></div></div>`;
+function renderAdv(){const el=$('#v-adv');if(!el||!advOK())return;
+  if(!ADV.L){el.innerHTML=ADV.err?'<div class="empty"><b>ما قدرت اقرا الدفاتر</b><span>تأكد من الإنترنت وجرّب كمان مرة.</span></div><button class="btn primary" type="button" data-act="adv-go">جرّب مرة تانية</button>':'<div class="empty">عم راجع دفاترك…</div>';return}
+  const L=advLive(),V=ADV.all?L:L.slice(0,6),h=new Date().getHours(),z=ADV.L.length-L.length,nm=n=>n===1?'شغلة وحدة':n===2?'شغلتين':n<=10?n+' شغلات':n+' شغلة';
+  el.innerHTML=`<div class="card" style="gap:3px"><b class="advt">${h<12?'صباح الخير':'مسا الخير'} 👋 ${L.length?'عندي '+nm(L.length):'ما عندي شي مهم هلق'}</b><span class="small muted">الأهم أول. من دفاترك، وأنا بقرا بس وما بغيّر شي.${ADV.err?' ⚠️ ما قدرت حدّث، هي آخر مراجعة.':''}</span></div>
+   <div class="advg">${V.map(advCard).join('')}</div>
+   ${L.length>V.length?`<button class="btn" type="button" data-act="adv-all">وكمان ${nm(L.length-V.length)} ←</button>`:''}
+   ${z?`<button class="btn sm" type="button" data-act="adv-back">↩️ رجّع اللي أجّلته (${z})</button>`:''}${advQs()}`}
+/* 🎓 خبرات: أسئلة جاهزة. n = شو بتقول أرقامه، s = خطوات من خبرة تجارة الجملة (رأي)، b = وين يروح */
+const advP=(a,b)=>`<b class="num">${b>0?Math.round(a/b*100):0}%</b>`;
+const ADV_Q=[
+ {k:'late',q:'زبون تأخر بالدفع، كيف بتصرف؟',n:f=>`إلك عند الزباين ${advM(f.owe)} من ${f.D} زبون، ومنهن ${advM(f.top)} عند أكبر 3 بس. ${f.slow?'واللي دفعهم خفّ عن عادتهم: '+f.slow+'.':'وما في حدا دفعه خفّ عن عادته.'}`,
+  s:['اتصل فيه بنفسك وقله الرقم والتاريخ بالزبط، بلا عتب. الرسالة سهل يطنّشها.','لا تطلب المبلغ كله إذا كبير. اطلب مبلغ محدد بيوم محدد، واكتبه بالتذكيرات.','لحد ما يدفع، البضاعة الجديدة نقدي. خلّيه ياخد، بس الدين القديم ما يكبر.','إذا فوّت موعدين ورا بعض، زوره. ووقتها احكوا على قسط كل أسبوع.'],b:['شوف الزباين','data-view="customers"']},
+ {k:'credit',q:'لأي حد بعطي دين؟',n:f=>`دين الزباين ${advM(f.owe)}، وقبضت منهن بآخر 30 يوم ${advM(f.pd)}.${f.pd>0?` يعني عالسرعة هي الدين بدو حوالي <b class="num">${f1(Math.round(f.owe/f.pd*10)/10)}</b> شهر ليرجع.`:''}`,
+  s:['السقف المنطقي لأي زبون: قد اللي بيدفعه بالشهر عادة، مو قد اللي بيطلبه.','الزبون الجديد: أول 3 فواتير نقدي، وبعدها سقف صغير بيكبر مع التزامه.','لا تخلّي 3 زباين ماسكين أكتر من تلت دينك. إذا واحد وقف، بتوقف معه.','اللي بيدفع عالموعد كافيه بالأولوية بالبضاعة الجديدة، مو بدين زيادة.'],b:['اقترح سقف لكل زبون','data-act="adv-sug"'],bif:()=>ADV.sg&&ADV.sg.l.length,b2:['شوف الزباين','data-view="customers"']},
+ {k:'price',q:'أسعاري صح؟ كيف بسعّر؟',n:f=>f.R4&&f.R4.sales>0?`من ${advD(f.from)} لـ ${advD(f.hi)}: من كل 100$ بيع بيضل ربح ${advC(f.R4.profit/f.R4.sales*100)} قبل المصاريف، والمصاريف بتاخد ${advM(f.R4.expTot/f.R4.sales*100)} منهن.${f.ls>=1?` و${advMat(f.ln)} انباعت تحت التكلفة بآخر 14 يوم.`:''}`:'لسا ما في مبيعات كفاية لأحسبلك الربح.',
+  s:['احسب التكلفة كاملة قبل السعر: البضاعة والشحن والجمرك والتكسير، مو سعر المصنع بس.','المواد اللي الكل بيعرف سعرها خلّيها قريبة من السوق. ربحك بيجي من المواد اللي ما حدا بيقارنها.','قبل أي حسم اسأل حالك قديش لازم تبيع زيادة لتعوّضه. حسم 5% من ربح 15% بياكل تلت ربحك.','ارفع شوي شوي على المواد الماشية اللي كميتها قليلة، وراقب أسبوعين.'],b:['شوف الأرباح','data-view="reports"']},
+ {k:'dead',q:'شو بعمل بالبضاعة الواقفة؟',n:f=>`رأسمال المخزون ${advC(f.cap)}. ${f.zt>0?`الواقف منه ${advC(f.zt)}، يعني ${pc((f.cap>0?Math.round(f.zt/f.cap*100):0)+'%')}.`:'وما في مبلغ كبير واقف.'}`,
+  s:['أول شي اعرضها: صورة واضحة، ومطرح قدّام بالمستودع، وأول جولة البيع. كتير مواد واقفة لأن ما حدا شافها.','بعدها اربطها مع مادة ماشية بسعر واحد، بدل ما تكسر سعرها لحالها.','بعدها حسم إله تاريخ نهاية، لأكتر 5 زباين بيشتروا هالصنف.','وإذا ضلت، بيعها بتكلفتها. المصاري اللي بترجع بتلف ببضاعة ماشية، والواقفة ما بتلف.'],b:['شوف البضاعة','data-view="stock"']},
+ {k:'buy',q:'شو بطلب وقديش؟',n:f=>`${f.out?`${advMat(f.out)} ماشية وخلصت من عندك.`:'ما في مادة ماشية خلصت.'}${f.cap>0&&f.R4&&f.R4.cogs>0?` ومخزونك كله بيكفي حوالي <b class="num">${f1(Math.round(f.cap/(f.R4.cogs/(ddiff(f.hi,f.from)+1)*30)*10)/10)}</b> شهر عالبيع الحالي.`:''}`,
+  s:['اطلب حسب المبيع، مو حسب السعر المغري. كل مادة: مبيع اليوم × أيام الوصول، ومعها احتياط.','الماشي أول، وبعده الجديد. خلّي التجربة على حصة صغيرة من الطلبية، مو نصها.','المادة الجديدة جرّبها بكمية قليلة، وكرّرها إذا انباع نصها بأول شهر.','لا تحط كل مصاريك بطلبية وحدة. خلّي جزء للمفاجآت.'],b:['شوف الطلبية المقترحة','data-act="f-ro"']},
+ {k:'grow',q:'كيف بزيد مبيعاتي؟',n:f=>`اشترى من عندك بآخر 30 يوم ${f.act} زبون من أصل ${f.all}.${f.gone?` و${f.gone} كانوا دايمين وانقطعوا.`:''}`,
+  s:['رجّع القديم قبل ما تدوّر عالجديد. اتصل باللي وقفوا واسألهم ليش، الجواب لحاله بيفيدك.','زيد عالفاتورة نفسها: مع كل مادة اعرض اللي بتنباع معها.','خلّي للجولة نظام: كل زبون إله يوم ثابت، وما بتطلع بلا صور المواد الجديدة.','ابعت الجديد لكل زبون حسب شغله، مو نفس الرسالة للكل.'],b:['شوف الزباين','data-view="customers"']},
+ {k:'exp',q:'كيف بخفف المصاريف؟',n:f=>f.R4?`من ${advD(f.from)} لـ ${advD(f.hi)} صرفت ${advM(f.R4.expTot)}${f.R4.profit>0?`، يعني ${pc(Math.round(f.R4.expTot/f.R4.profit*100)+'%')} من ربح الفواتير`:''}.${f.cat.length?' الأكبر: '+f.cat.map(x=>esc(catOf(x.cat).n)+' '+advM(x.usd)).join('، ')+'.':''}`:'المصاريف لسا ما انقرت.',
+  s:['ابدا بأكبر بند. توفير 10% منه أحسن من إلغاء البنود الصغيرة كلها.','المصروف الثابت (أجار، رواتب) فكّر فيه مرتين قبل ما تزيده، لأنه بيضل حتى لو البيع وقف.','اسأل عن كل مصروف: بيجيب بيع أو بيحمي بضاعة؟ إذا لا، أجّله شهر وشوف إذا حدا حسّ.','سحبك الشخصي خلّيه مبلغ ثابت، لتعرف الشركة عم تربح أو لا.'],b:['شوف المصاريف','data-view="exp"']},
+ {k:'lira',q:'كيف بحمي حالي من نزول الليرة؟',n:f=>f.syp>0?`معك بالليرة ما يعادل ${advM(f.rate>0?f.syp/f.rate:0)}${f.fxl>=1?`، وخسرت لهلق ${advM(f.fxl)} من وقت ما قبضتها`:''}.`:'ما مبيّن معك ليرة هلق.',
+  s:['خلّي بالليرة مصروف أسبوع بس، والباقي صرّفه بيومه.','الدين سجّله بالدولار دايماً، حتى لو الزبون بيدفع بالليرة.','إذا الزبون دفع ليرة، احسبها على سعر يوم الدفع، مو يوم الفاتورة.','ادفع التزاماتك بالليرة أول، وخلّي الدولار للبضاعة.'],b:['افتح الصندوق','data-view="cash"']}];
+function advQs(){const f=ADV.f;if(!f)return'';return`<div class="sec advqs"><div class="sechead"><h2>🎓 خبرات</h2><small>اكبس على السؤال</small></div><div class="advg">${ADV_Q.map(x=>{const o=ADV.q===x.k,b=x.bif&&!x.bif()?x.b2:x.b;return`<div class="card advq"><button class="advqb" type="button" data-act="adv-q" data-k="${x.k}" aria-expanded="${o}"><b>${x.q}</b><span aria-hidden="true">${o?'−':'+'}</span></button>${o?`<div class="advw"><b>أرقامك بتقول</b><span>${x.n(f)}</span></div><b class="small">ورأيي</b><ol>${x.s.map(t=>`<li>${t}</li>`).join('')}</ol><button class="btn sm primary" type="button" ${b[1]}>${b[0]}</button>`:''}</div>`}).join('')}</div></div>`}
+function advSugSheet(){const G=ADV.sg;if(!G)return;const row=(t,s,id,v)=>`<label class="row" style="cursor:pointer"><input type="checkbox" data-advx="${id}" checked style="width:20px;height:20px;flex:none"><span class="who"><b>${t}</b><small>${s}</small></span><input type="number" data-advv="${id}" min="0" step="any" inputmode="decimal" value="${v}" aria-label="الرقم" style="width:92px;flex:none;text-align:center"></label>`;
+  openSheet(`<h2>🛡️ الأرقام المقترحة</h2><span class="small muted">ما بينحفظ شي قبل ما تكبس حفظ. غيّر أي رقم، أو شيل الإشارة عن اللي ما بدك ياه.</span>
+   ${G.q.length?`<div class="sec"><div class="sechead"><h2>📦 الحد الأدنى للمواد</h2><small>مبيع أسبوعين</small></div><div class="list advs">${G.q.map((x,i)=>row(advNm(x.k),`<span class="num">${esc(x.k)}</span><span>انباع ${f1(x.r)} بـ 4 أسابيع</span><span>موجود ${f1(wq(x.k,'all'))}</span>`,'q'+i,x.v)).join('')}</div><button class="btn primary" type="button" data-act="adv-saveq">حفظ الحد الأدنى</button></div>`:''}
+   ${G.l.length?`<div class="sec"><div class="sechead"><h2>👥 سقف الدين ($)</h2><small>قد دفعه بالشهر</small></div><div class="list advs">${G.l.map((x,i)=>row(esc(x.c.name),`<span>عليه <b class="num pv">${money(nv(x.c.balance))}</b></span><span>بيدفع <b class="num pv">${money(r2(x.p))}</b> بالشهر</span>`,'l'+i,x.v)).join('')}</div><span class="small muted">السقف ما بيمنع البيع: بينبهك قبل ما تحفظ فاتورة دين بتفوته.</span><button class="btn primary" type="button" data-act="adv-savel">حفظ سقف الدين</button></div>`:''}
+   <button class="btn" type="button" data-act="close">إغلاق</button>`)}
+const advPick=(p,A)=>A.map((x,i)=>{const c=document.querySelector(`[data-advx="${p}${i}"]`),v=document.querySelector(`[data-advv="${p}${i}"]`);return c&&c.checked&&v&&nv(v.value)>0?{x,v:nv(v.value)}:null}).filter(Boolean);
+async function advSave(kind){const G=ADV.sg;if(!G)return;const L=advPick(kind,kind==='q'?G.q:G.l);if(!L.length){toast('ما في شي محدد');return}
+  if(kind==='q'){const P={...S.products};for(const{x,v}of L)if(P[x.k])P[x.k]={...P[x.k],minq:v};await saveProducts(P);audit('minq','حد أدنى لـ '+L.length+' مادة (اقتراح المستشار)',{n:L.length});G.q=[]}
+  else{for(const{x,v}of L){await S.db.doc('customers/'+x.c.id).update({limit:v});const c=cust(x.c.id);if(c)c.limit=v}audit('limit','سقف دين لـ '+L.length+' زبون (اقتراح المستشار)',{n:L.length});G.l=[]}
+  toast('انحفظ ✅');if(G.q.length||G.l.length)advSugSheet();else closeSheet();ADV.L=advCalc(ADV.led||{});if(G.q.length||G.l.length)ADV.sg=G;advMemo();advPaint()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="adv-"]');if(!b||!advOK())return;const a=b.dataset.act,k=b.dataset.k;
+  if(a==='adv-why'){ADV.why=ADV.why===k?'':k;renderAdv()}
+  else if(a==='adv-q'){ADV.q=ADV.q===k?'':k;renderAdv()}
+  else if(a==='adv-all'){ADV.all=true;renderAdv()}
+  else if(a==='adv-go'){ADV.err=false;renderAdv();advLoad(true)}
+  else if(a==='adv-sug')advSugSheet();
+  else if(a==='adv-saveq'||a==='adv-savel')fguard(()=>advSave(a==='adv-saveq'?'q':'l'));
+  else if(a==='adv-later'){const x=(ADV.L||[]).find(y=>y.k===k);if(x)fguard(async()=>{await finSave({advZ:{...advZ(),[k]:{u:addDays(today(),3),v:r2(nv(x.v))}}});advMemo();advPaint();toast('بذكّرك فيها بعد 3 أيام، أو قبل إذا ساء الوضع')})}
+  else if(a==='adv-back')fguard(async()=>{await finSave({advZ:{}});advMemo();advPaint()})});
+setTimeout(advIdle,9000);setInterval(advIdle,6e5);
+
 /* ===== 🕵️ الكشّاف (2026-12-23): عروض المنافسين من المنشورات العلنية. الجولات بتشتغل برّا التطبيق وبتكتب بالسيرفر (scout.sql)، هون العرض للمدير بس ===== */
 const SC={ar:null,arS:[],arE:'',arC:'',arN:60,arM:'',yw:null,ywC:'',ywM:'',go:null,goT:0,key:null,tab:'new',L:null,shops:[],run:null,shots:[],un:0,err:'',star:false,busy:false,mark:''};
 const scOK=()=>EXT&&chOwner();
