@@ -1516,7 +1516,7 @@ function pmatch(k,p,q){q=nrm2(q);if(!q)return true;const h=nrm2(k+' '+((p&&p.nam
 /* price search: "6.5" or "$6.5" = that exact price, "5-7" = price range (selling tiers of the product) */
 const pxQ=q=>{q=String(q||'').trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,،]/g,'.').replace(/\s+/g,'');const N='(\\d*\\.\\d+|\\d+)';let m=q.match(new RegExp('^\\$?'+N+'\\$?$'));if(m)return{lo:+m[1],hi:+m[1],ex:true};m=q.match(new RegExp('^\\$?'+N+'\\$?-\\$?'+N+'\\$?$'));if(m){const a=+m[1],b=+m[2];return{lo:Math.min(a,b),hi:Math.max(a,b)}}return null};
 const pxOf=p=>['price','pt','p2'].map(t=>effP(p,t)).filter(v=>v>0);
-const pxQS=q=>{const R=pxQS(q),r=selR();return R&&r>0?{...R,lo:(R.lo-(R.ex?25:0))/r,hi:R.hi/r}:R};
+const pxQS=q=>{const R=pxQ(q),r=selR();return R&&r>0?{...R,lo:(R.lo-(R.ex?25:0))/r,hi:R.hi/r}:R};
 const pxHit=(p,R)=>!!R&&pxOf(p).some(v=>v>=R.lo-0.005&&v<=R.hi+0.005);
 const pxMin=p=>Math.min(...pxOf(p),1e9);
 const prank=(k,q)=>{q=nrm(q);const c=nrm(k);return c===q?0:c.startsWith(q)?1:2};
