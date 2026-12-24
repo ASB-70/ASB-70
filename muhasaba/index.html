@@ -2901,33 +2901,38 @@ function dupPaint(){const el=$('#dupbody'),D=S.dupD;if(!el||!D)return;const sh=$
   else h=P.length?`<span class="small muted">اكبس على الحساب اللي بدك يضل. كل فواتير ودفعات ومسودات التاني بتنتقل لعنده. إذا ممكن يكون أب وابنه أو شخصين، اختار «مو نفس الشخص».</span>${D.err?'<div class="note">تعذّر تحميل الحركات. تحقق من الاتصال وافتح الشاشة من جديد.</div>':''}<div class="dpg">${P.map(card).join('')}</div>`:'<div class="empty">✓ ما في زباين مكررين.</div>';
   el.innerHTML=`<h2>👥 الزباين المكررين</h2><div class="seg" role="group" aria-label="المكررين" style="margin-block:4px 10px">${tab('dup','لازم تشوفهم ('+P.length+')')}${tab('bin','↩️ المدموجين والمحذوفين')}</div><div class="sec">${h}</div><button class="btn" type="button" data-act="close" style="width:100%;margin-top:10px">إغلاق</button>`;sh.scrollTop=st}
 /* هالشغلات بتلمس كذا ملف سوا، فما بتبلّش إلا والنت شغال وما في شي ناطر ينرفع */
-async function dupNet(){if(S.net&&S.net.on===false||navigator.onLine===false){toast('📶 هالشغلة بدها إنترنت');return false}if(S.db.pending&&S.db.pending()){toast('في تعديلات لسا عم تنرفع. استنى لحظة وجرّب');return false}return true}
+async function dupNet(){/* إذا آخر طلب كان فاشل، منسأل السيرفر من جديد بدل ما نقول «ما في نت» وهو راجع */
+  let on=navigator.onLine!==false;if(on&&S.net&&S.net.on===false)try{await S.db.rows('?path=eq.settings%2Fmain&select=path')}catch(e){on=false}
+  if(!on){toast('📶 هالشغلة بدها إنترنت');return false}if(S.db.pending&&S.db.pending()){toast('في تعديلات لسا عم تنرفع. استنى لحظة وجرّب');return false}return true}
 const custRaw=c=>{const{id,...r}=c;return JSON.parse(JSON.stringify(r))};
 const custOrd=id=>(S.orders||[]).filter(o=>o.cid===id&&o.st!=='d'&&!o.invNo);
+/* كتابة مباشرة عالسيرفر: يا بتنحفظ يا بتعطي خطأ، وما بتنحط بطابور «بلا نت» (الدمج ما لازم ينكمل نصّه لحاله) */
+const binPut=L=>S.db.putAll(Object.entries(L).map(([path,data])=>({path,col:path.split('/')[0],data})));
+async function custFresh(id){const r=(await S.db.rows('?path=eq.'+encodeURIComponent('customers/'+id)+'&select=path,data'))[0];if(!r)throw mvErr('حساب الزبون مش موجود. حدّث البرنامج وجرّب');return r.data}
 async function custMerge(keepId,dropId){const K=cust(keepId),D=cust(dropId);if(!K||!D||K.walkin||D.walkin||keepId===dropId)throw new Error('bad');
-  const bp=S.db.doc('custbin/'+dropId),old=await freshDoc('custbin/'+dropId);if(!old.ok)throw Object.assign(new Error('network'),{code:'unavailable'});
-  /* إذا انقطع النت بنصّ محاولة سابقة، سجل نقلها محفوظ هون ومنكمّل عليه */
-  const prev=old.v&&!old.v.done&&!old.v.back&&old.v.to===keepId?old.v:null,rec={c:custRaw(D),why:'merge',to:keepId,toName:K.name,at:new Date().toISOString(),by:S.F.rname||'المدير',mv:(prev&&prev.mv)||[],kp:(prev&&prev.kp)||null,done:false};
-  await bp.set(rec);
+  const bin='custbin/'+dropId,old=((await S.db.rows('?path=eq.'+encodeURIComponent(bin)+'&select=path,data'))[0]||{}).data;
+  /* إذا انقطع النت بنصّ محاولة سابقة (البطاقة لسا موجودة)، سجل نقلها محفوظ هون ومنكمّل عليه */
+  const prev=old&&old.why==='merge'&&!old.back&&old.to===keepId?old:null,rec={c:prev?prev.c:custRaw(D),why:'merge',to:keepId,toName:K.name,at:new Date().toISOString(),by:S.F.rname||'المدير',mv:(prev&&prev.mv)||[],kp:(prev&&prev.kp)||null,done:false};
   /* سجل التراجع بينكتب مع النقل نفسه بطلب واحد، فما في نقلة بلا رجعة */
-  const m0=rec.mv,m=await custMove(dropId,keepId,{all:true,also:L=>[{path:'custbin/'+dropId,col:'custbin',data:{...rec,mv:[...m0,L]}}]});rec.mv=[...m0,m];await bp.set(rec);
+  const m=await custMove(dropId,keepId,{all:true,also:L=>[{path:bin,col:'custbin',data:{...rec,mv:[...rec.mv,L]}}]});if(m.tx.length||m.inv.length||m.ords.length||m.cash.length||m.pcash.length||m.pend.length||m.chq.length)rec.mv=[...rec.mv,m];
   /* بيانات البطاقة: بس اللي ناقص عند الحساب اللي بيضل */
-  const k=cust(keepId),d=rec.c,patch={};for(const f of['phone','city','src','tier'])if(!k[f]&&d[f])patch[f]=d[f];if(!(nv(k.limit)>0)&&nv(d.limit)>0)patch.limit=nv(d.limit);
+  const k=await custFresh(keepId),d=rec.c,patch={};for(const f of['phone','city','src','tier'])if(!k[f]&&d[f])patch[f]=d[f];if(!(nv(k.limit)>0)&&nv(d.limit)>0)patch.limit=nv(d.limit);
   if(!k.dueAt&&d.dueAt){patch.dueAt=d.dueAt;patch.repeat=nv(d.repeat)}if(d.note&&!(k.note||'').includes(d.note))patch.note=(k.note?k.note+' · ':'')+d.note;
-  if(Object.keys(patch).length){const was={};for(const f in patch)was[f]=k[f]===undefined?null:k[f];rec.kp={was:{...was,...((rec.kp||{}).was||{})},now:{...((rec.kp||{}).now||{}),...patch}};await bp.set(rec);await S.db.doc('customers/'+keepId).update(patch);Object.assign(k,patch)}
-  rec.done=true;await bp.set(rec);await S.db.doc('customers/'+dropId).delete();S.customers=S.customers.filter(c=>c.id!==dropId);
+  const was={};for(const f in patch)was[f]=k[f]===undefined?null:k[f];if(Object.keys(patch).length)rec.kp={was:{...was,...((rec.kp||{}).was||{})},now:{...((rec.kp||{}).now||{}),...patch}};
+  rec.done=true;await binPut({['customers/'+keepId]:{...k,...patch},[bin]:rec});Object.assign(K,k,patch);
+  await S.db.doc('customers/'+dropId).delete();S.customers=S.customers.filter(c=>c.id!==dropId);
   audit('cust-merge','دمج زبون «'+D.name+'» على «'+K.name+'»',{name:D.name,ref:dropId,a:nv(rec.c.balance)});return K.name}
 /* حذف = إخفاء: كشفه بيضل محله والبطاقة بتنحفظ بـ custbin */
 async function custHide(id){const c=cust(id);if(!c||c.walkin)throw new Error('bad');
-  await S.db.doc('custbin/'+id).set({c:custRaw(c),why:'del',at:new Date().toISOString(),by:S.F.rname||'المدير',done:true});await S.db.doc('customers/'+id).delete();S.customers=S.customers.filter(x=>x.id!==id);audit('cust-del','حذف زبون',{name:c.name,c:c.city,ref:id})}
+  await binPut({['custbin/'+id]:{c:custRaw(c),why:'del',at:new Date().toISOString(),by:S.F.rname||'المدير',done:true}});await S.db.doc('customers/'+id).delete();S.customers=S.customers.filter(x=>x.id!==id);audit('cust-del','حذف زبون',{name:c.name,c:c.city,ref:id})}
 async function custBack(id){const f=await freshDoc('custbin/'+id);if(!f.ok||!f.v||!f.v.done||f.v.back)throw new Error('bin');const r=f.v;
   if(r.why==='merge'&&!cust(r.to)){toast('«'+(r.toName||'')+'» محذوف. رجّعه هو أول');return''}
-  if(!cust(id)){const c={...r.c,...(r.why==='merge'?{balance:0,age:0,lastPay:''}:{})};await S.db.doc('customers/'+id).set(c);if(!cust(id))S.customers.push({id,...c})}
-  if(r.why==='merge'){while((r.mv||[]).length){await custMoveBack(r.mv[r.mv.length-1]);r.mv=r.mv.slice(0,-1);await S.db.doc('custbin/'+id).set(r)}
+  if(!cust(id)){const c={...r.c,...(r.why==='merge'?{balance:0,age:0,lastPay:''}:{})};await binPut({['customers/'+id]:c});if(!cust(id))S.customers.push({id,...c})}
+  if(r.why==='merge'){while((r.mv||[]).length){await custMoveBack(r.mv[r.mv.length-1]);r.mv=r.mv.slice(0,-1);await binPut({['custbin/'+id]:r})}
     /* برجّع بس الخانات اللي ما غيّرتها إنت بعد الدمج */
-    const k=cust(r.to),u={};if(r.kp)for(const x in r.kp.now)if(JSON.stringify(k[x])===JSON.stringify(r.kp.now[x]))u[x]=r.kp.was[x];if(Object.keys(u).length){await S.db.doc('customers/'+r.to).update(u);Object.assign(k,u)}}
-  else{const l=await freshDoc('ledgers/'+id);if(l.ok&&l.v){const C=custCache(l.v.tx||[]);await S.db.doc('customers/'+id).update(C);const c=cust(id);if(c)Object.assign(c,C)}}
-  await S.db.doc('custbin/'+id).set({...r,back:new Date().toISOString()});audit('cust-back','رجوع زبون «'+(r.c.name||'')+'»',{name:r.c.name,ref:id});return r.c.name}
+    const k=await custFresh(r.to),u={};if(r.kp)for(const x in r.kp.now)if(JSON.stringify(k[x])===JSON.stringify(r.kp.now[x]))u[x]=r.kp.was[x];if(Object.keys(u).length){await binPut({['customers/'+r.to]:{...k,...u}});const x=cust(r.to);if(x)Object.assign(x,k,u)}}
+  else{const l=await freshDoc('ledgers/'+id);if(l.ok&&l.v){const C=custCache(l.v.tx||[]);await binPut({['customers/'+id]:{...await custFresh(id),...C}});const c=cust(id);if(c)Object.assign(c,C)}}
+  await binPut({['custbin/'+id]:{...r,back:new Date().toISOString()}});audit('cust-back','رجوع زبون «'+(r.c.name||'')+'»',{name:r.c.name,ref:id});return r.c.name}
 async function dupMark(key,on){const[a,b]=key.split('|'),A=cust(a),B=cust(b);if(!A||!B)return;for(const[x,y]of on?[[A,b]]:[[A,b],[B,a]]){const nd=(x.nd||[]).filter(i=>i!==y);if(!on&&nd.length===(x.nd||[]).length)continue;if(on)nd.push(y);await S.db.doc('customers/'+x.id).update({nd});x.nd=nd}}
 /* تنبيه وقت الإضافة: بيطلع فوق زر الحفظ، ولـ«شخص تاني» بيحفظ وما بيرجع يسأل عنهم */
 function dupAsk(at,h,open){const w0=$('#dupask');if(w0)w0.remove();const c=h.c,w=document.createElement('div');w.id='dupask';w.className='note dpask';
