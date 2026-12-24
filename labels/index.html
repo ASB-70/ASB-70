@@ -152,6 +152,7 @@ a.btn{text-decoration:none}
     <p id="lockMsg">عم جهّز…</p>
     <label for="email">الإيميل<input type="email" id="email" autocomplete="username" required dir="ltr"></label>
     <label for="pw">كلمة السر<input type="password" id="pw" autocomplete="current-password" required dir="ltr"></label>
+    <label for="mfa" id="mfaL" hidden>الرمز من تطبيق الرموز (6 أرقام)<input id="mfa" inputmode="numeric" autocomplete="one-time-code" maxlength="8" dir="ltr"></label>
     <label class="switch" for="keep"><input type="checkbox" id="keep" checked> خليني داخل على هالجهاز</label>
     <button class="btn primary" type="submit" id="lockBtn" disabled>دخول</button>
     <p class="err" id="lockErr" aria-live="polite"></p>
@@ -1005,6 +1006,37 @@ async function authToken(grant, body){
   catch(e){ const er = new Error('offline'); er.offline = true; throw er; }
   const j = await r.json().catch(()=>({}));
   if(!r.ok || !j.access_token){ const er = new AuthError(j.error_description || j.msg || j.message || ('HTTP '+r.status)); er.code = j.error_code || j.error; er.status = r.status; throw er; }
+  if(grant==='password'){
+    const f = ((j.user && j.user.factors) || []).filter(x=>x.status==='verified' && x.factor_type==='totp');
+    if(f.length){ const er = new AuthError('mfa'); er.pre = {at:j.access_token, f}; throw er; }
+  }
+  return setSession(j);
+}
+/* second step: 6 digits from the authenticator app */
+async function mfaPass(pre, code){
+  const call = async (p, b)=>{
+    let r;
+    try{ r = await fetch(`${SB.url}/auth/v1/factors/${p}`, {method:'POST', headers:{apikey:SB.key, Authorization:'Bearer '+pre.at, 'Content-Type':'application/json'}, body:JSON.stringify(b)}); }
+    catch(e){ const er = new Error('offline'); er.offline = true; throw er; }
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok){ const er = new AuthError(j.msg || ('HTTP '+r.status)); er.badCode = r.status<500 && r.status!==429; throw er; }
+    return j;
+  };
+  let last;
+  for(const f of pre.f){
+    try{ const c = await call(f.id+'/challenge', {}); return setSession(await call(f.id+'/verify', {challenge_id:c.id, code})); }
+    catch(e){ last = e; if(!e.badCode) break; }
+  }
+  throw last;
+}
+const digits = v=> String(v||'').replace(/[٠-٩]/g, c=>c.charCodeAt(0)-1632).replace(/\D/g,'');
+let mfaPre = null;
+function mfaStep(pre){
+  mfaPre = pre; $('#mfaL').hidden = !pre; $('#mfa').value = '';
+  $('#email').parentElement.hidden = $('#pw').parentElement.hidden = !!pre;
+  if(pre) $('#mfa').focus();
+}
+function setSession(j){
   S = {access:j.access_token, refresh:j.refresh_token, exp:Date.now()+(j.expires_in||3600)*1000-60000, uid:j.user && j.user.id, email:j.user && j.user.email};
   saveSession();
   return S;
@@ -1322,12 +1354,15 @@ $('#lockForm').addEventListener('submit', async e=>{
   e.preventDefault(); lockErr('');
   const btn = $('#lockBtn'); btn.disabled = true;
   try{
-    await authToken('password', {email:$('#email').value.trim(), password:$('#pw').value});
+    if(mfaPre) await mfaPass(mfaPre, digits($('#mfa').value));
+    else await authToken('password', {email:$('#email').value.trim(), password:$('#pw').value});
+    mfaStep(null);
     try{ localStorage.setItem('pl-email', $('#email').value.trim()); }catch(_){}
     $('#pw').value = '';
     await enter();
   }catch(err){
-    lockErr(err.offline ? 'ما في إنترنت. تأكد من الاتصال وجرّب كمان مرة.' :
+    if(err.pre){ mfaStep(err.pre); return; }
+    lockErr(err.badCode ? 'الرمز غلط أو خلص وقته، اكتب الرمز الجديد.' : err.offline ? 'ما في إنترنت. تأكد من الاتصال وجرّب كمان مرة.' :
       (err.code==='invalid_credentials' || err.status===400) ? 'الإيميل أو كلمة السر غلط.' :
       (err.code==='email_not_confirmed') ? 'الإيميل لسا ما تأكد. أكّده من لوحة Supabase.' : 'ما قدرت ادخل: '+err.message);
   }finally{ btn.disabled = false; }
@@ -1350,7 +1385,7 @@ $('#pwForm').addEventListener('submit', async e=>{
   if(n1 !== n2){ setStatus('كلمتين السر الجديدة مو متطابقين.'); return; }
   btn.disabled = true;
   try{
-    try{ await authToken('password', {email:S.email, password:o}); }catch(err){ setStatus(err.offline ? 'ما في إنترنت.' : 'كلمة السر الحالية غلط.'); return; }
+    try{ await authToken('password', {email:S.email, password:o}); }catch(err){ if(err.pre){ setStatus('الخطوة الثانية شغّالة على حسابك. غيّر كلمة السر من برنامج المحاسبة ← الإعدادات ← الحساب.'); return; } setStatus(err.offline ? 'ما في إنترنت.' : 'كلمة السر الحالية غلط.'); return; }
     await sb('/auth/v1/user', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password:n1})});
     $('#pwForm').reset(); setStatus('تغيّرت كلمة السر.');
   }catch(err){ setStatus('ما قدرت غيّر كلمة السر: '+(err.message||'').slice(0,120)); }
