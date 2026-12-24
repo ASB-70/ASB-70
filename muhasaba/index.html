@@ -731,10 +731,11 @@ function makeSbDb(stat){stat=stat||(()=>{});
   function adopt(j){tok=j.access_token;exp=Date.now()+(j.expires_in||3600)*1000-60000;refresh=j.refresh_token||'';LS.set('thiqa-rt',refresh||null)}
   /* account calls (second step, password). at = the access token to use */
   async function acc(path,method,body,at){let r;try{r=await tfetch(SB.url+'/auth/v1/'+path,{method,headers:{apikey:SB.key,Authorization:'Bearer '+at,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined},20000)}catch(e){throw netErr()}
-    const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.msg||j.message||'auth'),{code:r.status>=500||r.status===429?'unavailable':'auth',ec:j.error_code||'',wait:r.status===429});return j}
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.msg||j.message||'auth'),{code:r.status>=500||r.status===429?'unavailable':'auth',ec:j.error_code||'',why:(j.weak_password&&j.weak_password.reasons)||[],wait:r.status===429});return j}
   /* password first; an account with the second step gets code 'mfa' + pre, and the session on this device changes only after the right code */
   async function pass(email,password){const j=await auth({email,password},'password',1),f=((j.user&&j.user.factors)||[]).filter(x=>x.status==='verified'&&x.factor_type==='totp');if(f.length)throw Object.assign(new Error('mfa'),{code:'mfa',pre:{at:j.access_token,f}});return j}
-  async function code2(pre,code){let er;for(const f of pre.f){try{const c=await acc('factors/'+f.id+'/challenge','POST',{},pre.at);return await acc('factors/'+f.id+'/verify','POST',{challenge_id:c.id,code},pre.at)}catch(e){er=e;if(e.code!=='auth')break}}throw er}
+  async function code2(pre,code,again){let er;for(const f of pre.f){try{const c=await acc('factors/'+f.id+'/challenge','POST',{},pre.at);return await acc('factors/'+f.id+'/verify','POST',{challenge_id:c.id,code},pre.at)}catch(e){er=e;if(e.code!=='auth')break}}
+    /* the VPN changed the address between the two calls: once more by itself */if(er.ec==='mfa_ip_address_mismatch'&&!again)return code2(pre,code,1);throw er}
   async function token(){if(tok&&Date.now()<exp)return tok;if(!refresh)throw Object.assign(new Error('login'),{code:'auth'});if(!tp)tp=auth({refresh_token:refresh},'refresh_token').finally(()=>{tp=null});await tp;return tok}
   async function rq(q,opt){opt=opt||{};const wr=!!opt.method&&!opt.quiet,doc=!opt.table||opt.table===SB.table;let r,re401=false;if(doc&&!opt.force&&Date.now()<offUntil)throw netErr();if(wr)stat('w+');
     try{for(let k=0;;k++){const t=await token();
@@ -5189,22 +5190,28 @@ async function dlPw(){if(isView())return;if(S.DL.set===null)await dlLoad();if(S.
 /* ---------- account protection (owner): new password + second step (TOTP) ---------- */
 const acStTxt=()=>{acLoad();return S.acF==null?'…':S.acF?'🟢 الخطوة الثانية شغّالة'+(S.acF>1?' على '+S.acF+' أجهزة':'')+'. على جهاز جديد بيلزم كلمة السر ورمز من موبايلك.':'🟠 الخطوة الثانية مو شغّالة. اللي بيعرف كلمة السر بيقدر يدخل من أي جهاز.'};
 async function acLoad(){if(S.acBusy||S.acF!=null)return;S.acBusy=1;try{const u=await S.db.acct.me();S.acF=(u.factors||[]).filter(f=>f.status==='verified').length;const e=$('#ac-st');if(e)e.textContent=acStTxt()}catch(e){}finally{S.acBusy=0}}
-const acEr=x=>x&&x.wait?'محاولات كتيرة. استنى دقيقة وجرّب من جديد':x&&x.code==='unavailable'?'ما في نت. هالخطوة بتحتاج نت.':'ما زبطت، جرّب مرة تانية';
-const acForm=(t,body,ok)=>dlBox(`<h2>${t}</h2><form style="display:flex;flex-direction:column;gap:12px">${body}<b class="small t-debt" data-x="err" role="alert"></b><button class="btn primary" type="submit">${ok}</button><button class="btn" type="button" data-x="no">رجوع</button></form>`);
+/* the server's real reason, in plain words */
+const AC_WHY={same_password:'الجديدة هي نفس القديمة، اختار غيرها',current_password_mismatch:'كلمة السر الحالية غلط',current_password_required:'السيرفر طلب كلمة السر الحالية وما وصلته. حدّث البرنامج وجرّب من جديد',mfa_ip_address_mismatch:'تغيّر عنوان النت بنص الخطوة (بيصير مع VPN). جرّب مرة تانية',
+  mfa_totp_enroll_not_enabled:'الخطوة الثانية مو مسموحة بإعدادات السيرفر',mfa_totp_verify_not_enabled:'الخطوة الثانية مو مسموحة بإعدادات السيرفر',session_not_found:'انتهت الجلسة، سجّل دخول من جديد',insufficient_aal:'لازم رمز الخطوة الثانية، ابدأ من أول وجديد'};
+const acWeak=x=>acSay(x.why.includes('pwned')?'هالكلمة موجودة بقوائم كلمات سر مسروقة، اختار غيرها':x.why.includes('characters')?'السيرفر بدو أحرف إنكليزي كبيرة وصغيرة وأرقام مع الكلمة':x.why.includes('length')?'قصيرة، زيدها':'كلمة السر ضعيفة، اختار غيرها');
+const acEr=x=>x&&x.wait?'محاولات كتيرة. استنى دقيقة وجرّب من جديد':x&&x.code==='unavailable'?'ما في نت. هالخطوة بتحتاج نت.':(AC_WHY[x&&x.ec]||'السيرفر رفض الطلب. صوّر هالرسالة وابعتها'+(x&&(x.ec||x.message)?' ('+(x.ec||x.message)+')':''));
+const acCodeEr=x=>x.code==='auth'&&(!x.ec||x.ec==='mfa_verification_failed'||x.ec==='mfa_challenge_expired')?acSay('الرمز غلط أو خلص وقته، اكتب الرمز الجديد'):x;
+const acForm=(t,body,ok)=>dlBox(`<h2>${t}</h2><form style="display:flex;flex-direction:column;gap:12px">${body}${body.includes('type="password"')?'<label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-x="show" style="width:20px;height:20px"> 👁 إظهار اللي عم اكتبه</label>':''}<b class="small t-debt" data-x="err" role="alert"></b><button class="btn primary" type="submit">${ok}</button><button class="btn" type="button" data-x="no">رجوع</button></form>`);
 const acFld=(id,l,o)=>`<div class="field"><label for="${id}">${l}</label><input id="${id}" ${o}></div>`,AC_CODE='type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8"';
 /* runs fn(form) on submit; null = the person went back */
 function acAsk(o,fn){return new Promise(res=>{let busy=false;const er=o.querySelector('[data-x=err]'),end=v=>{o.remove();res(v)};const f=o.querySelector('input:not([readonly])');if(f)f.focus();
+  const sh=o.querySelector('[data-x=show]'),pws=[...o.querySelectorAll('input[type=password]')];if(sh)sh.onchange=()=>pws.forEach(i=>{i.type=sh.checked?'text':'password';i.autocapitalize='none';i.spellcheck=false});
   o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b&&b.dataset.x==='no'&&!busy)end(null)});
   o.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;er.textContent='';const sb=o.querySelector('[type=submit]');sb.disabled=true;try{const v=await fn(o);if(v)end(v)}catch(x){er.textContent=x.say||acEr(x)}finally{busy=false;sb.disabled=false}})})}
 const acSay=m=>Object.assign(new Error(m),{say:m});
-const acCode=pre=>acAsk(acForm('🔢 رمز التأكيد',acFld('ac-c','الرمز من تطبيق الرموز (6 أرقام)',AC_CODE),'تأكيد'),async o=>{const c=dig(o.querySelector('#ac-c').value);if(c.length!==6)throw acSay('الرمز 6 أرقام');try{return await S.db.acct.code2(pre,c)}catch(x){throw x.code==='auth'?acSay('الرمز غلط أو خلص وقته، اكتب الرمز الجديد'):x}});
+const acCode=pre=>acAsk(acForm('🔢 رمز التأكيد',acFld('ac-c','الرمز من تطبيق الرموز (6 أرقام)',AC_CODE),'تأكيد'),async o=>{const c=dig(o.querySelector('#ac-c').value);if(c.length!==6)throw acSay('الرمز 6 أرقام');try{return await S.db.acct.code2(pre,c)}catch(x){throw acCodeEr(x)}});
 /* password (and the code when the second step is on) -> a fresh session, not used by the app until it is adopted */
-async function acFresh(em,pw){try{return await S.db.acct.pass(em,pw)}catch(x){if(x.code==='mfa')return acCode(x.pre);throw x.code==='auth'?acSay('كلمة سر الحساب غلط'):x}}
+async function acFresh(em,pw){try{return await S.db.acct.pass(em,pw)}catch(x){if(x.code==='mfa')return acCode(x.pre);throw x.code==='auth'?acSay('كلمة السر الحالية غلط. اكبس «إظهار» وتأكد من كل حرف'):x}}
 async function acSign(em,pw,err){try{const j=await acFresh(em,pw);if(j)S.db.acct.adopt(j);return !!j}catch(x){err(x.say||dlNet(x));return false}}
 const acMail=async()=>LS.get('thiqa-email')||(await S.db.acct.me()).email;
 async function acPw(){const o=acForm('🔑 تغيير كلمة سر الحساب',`<span class="small muted">بعد التغيير بتطلع كل الأجهزة التانية من حسابك، وبتدخل عليها بكلمة السر الجديدة. الموظفين ما بيتأثروا.</span>`+acFld('ac-o','كلمة السر الحالية','type="password" autocomplete="current-password"')+acFld('ac-1','كلمة السر الجديدة (12 حرف أو أكتر)','type="password" autocomplete="new-password"')+acFld('ac-2','عيدها','type="password" autocomplete="new-password"')+'<span class="small muted">أسهل شي وأقوى شي: 4 كلمات ما إلها علاقة ببعض. لا تستعملها بأي موقع تاني، واكتبها على ورقة بمكان مقفول.</span>','تغيير');
-  const ok=await acAsk(o,async o=>{const q=i=>o.querySelector(i).value,a=q('#ac-o'),n=q('#ac-1');if(!a)throw acSay('اكتب كلمة السر الحالية');if(n.length<12)throw acSay('الجديدة لازم 12 حرف أو أكتر');if(/^\d+$/.test(n)||new Set(n).size<6)throw acSay('سهلة كتير، حطّ كلمات مو أرقام بس');if(n!==q('#ac-2'))throw acSay('الكلمتين مو متل بعض');if(n===a)throw acSay('هي نفس القديمة');
-    const j=await acFresh(await acMail(),a);if(!j)return null;try{await S.db.acct.call('user','PUT',{password:n},j.access_token)}catch(x){throw x.ec==='weak_password'?acSay('كلمة السر ضعيفة، اختار غيرها'):x.ec==='same_password'?acSay('هي نفس القديمة'):x}
+  const ok=await acAsk(o,async o=>{const q=i=>o.querySelector(i).value,a=q('#ac-o'),n=q('#ac-1');if(!a)throw acSay('اكتب كلمة السر الحالية');if(n.length<12)throw acSay('الجديدة لازم 12 حرف أو أكتر');if(/^\d+$/.test(n)||new Set(n).size<6)throw acSay('سهلة كتير، حطّ كلمات مو أرقام بس');if(new TextEncoder().encode(n).length>72)throw acSay('طويلة كتير، قصّرها شوي (الحد 72 حرف إنكليزي أو 36 عربي)');if(n!==q('#ac-2'))throw acSay('الجديدة وإعادتها مو متل بعض');if(n===a)throw acSay('هي نفس القديمة');
+    const j=await acFresh(await acMail(),a);if(!j)return null;try{await S.db.acct.call('user','PUT',{password:n,current_password:a},j.access_token)}catch(x){throw x.ec==='weak_password'?acWeak(x):x}
     S.db.acct.adopt(j);let out=true;try{await S.db.acct.call('logout?scope=others','POST',null,j.access_token)}catch(e){out=false}return{out}});
   if(ok){audit('acc-pw','تغيير كلمة سر الحساب',{});toast(ok.out?'✅ تغيّرت كلمة السر، وطلعت كل الأجهزة التانية':'✅ تغيّرت كلمة السر. إذا بدك تطلّع الأجهزة التانية اكبس «خروج من كل الأجهزة»')}}
 async function acMfa(){let n=0;try{n=((await S.db.acct.me()).factors||[]).filter(f=>f.status==='verified').length}catch(x){toast(acEr(x));return}S.acF=n;
@@ -5221,7 +5228,7 @@ async function acMfa(){let n=0;try{n=((await S.db.acct.me()).factors||[]).filter
       <span><b>2)</b> اكتب هالمفتاح على ورقة واحفظها بمكان مقفول. إذا ضاع الموبايل بترجّع فيه الرموز على أي موبايل تاني:</span><b class="num" id="ac-key" dir="ltr" style="text-align:center;word-break:break-all;user-select:all;font-size:var(--fs-4)">${esc(key.replace(/(.{4})(?=.)/g,'$1 '))}</b><button class="btn sm" type="button" id="ac-cp">نسخ المفتاح</button>
       <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ac-w" style="width:20px;height:20px"> كتبت المفتاح على ورقة</label>${acFld('ac-c','<b>3)</b> اكتب الرمز اللي طلع بالتطبيق',AC_CODE)}`,'✅ تفعيل');
     o2.querySelector('#ac-cp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(key).then(()=>toast('انتسخ. بالتطبيق اختار «إدخال مفتاح الإعداد» والصقه'),()=>{})};
-    const j=await acAsk(o2,async o=>{const c=dig(o.querySelector('#ac-c').value);if(!o.querySelector('#ac-w').checked)throw acSay('أول شي اكتب المفتاح على ورقة، هاد طريق الرجوع إذا ضاع الموبايل');if(c.length!==6)throw acSay('الرمز 6 أرقام');try{return await S.db.acct.code2({at,f:[f]},c)}catch(x){throw x.code==='auth'?acSay('الرمز غلط أو خلص وقته، اكتب الرمز الجديد'):x}});
+    const j=await acAsk(o2,async o=>{const c=dig(o.querySelector('#ac-c').value);if(!o.querySelector('#ac-w').checked)throw acSay('أول شي اكتب المفتاح على ورقة، هاد طريق الرجوع إذا ضاع الموبايل');if(c.length!==6)throw acSay('الرمز 6 أرقام');try{return await S.db.acct.code2({at,f:[f]},c)}catch(x){throw acCodeEr(x)}});
     if(!j){call('factors/'+f.id,'DELETE',null,at).catch(()=>{});return}
     S.db.acct.adopt(j);if(!n)await call('logout?scope=others','POST',null,j.access_token).catch(()=>{});S.acF=n+1;audit('acc-mfa',n?'إضافة جهاز تاني للخطوة الثانية':'تفعيل الخطوة الثانية للدخول',{});acPaint();toast(n?'✅ انضاف الجهاز التاني':'✅ شغّالة. الأجهزة التانية بتطلع لحالها وبتدخل عليها بكلمة السر والرمز')
   }catch(x){toast(x.say||acEr(x))}}
@@ -8144,7 +8151,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261224-2300';
+const BUILD='20261225-0200';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
