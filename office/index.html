@@ -100,6 +100,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset
   <p class="meta">نفس الإيميل وكلمة السر تبع برنامج المحاسبة.</p>
   <input id="em" type="email" autocomplete="username" placeholder="الإيميل" dir="ltr" required>
   <input id="pw" type="password" autocomplete="current-password" placeholder="كلمة السر" dir="ltr" required>
+  <input id="mc" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="الرمز من تطبيق الرموز (6 أرقام)" aria-label="الرمز من تطبيق الرموز" dir="ltr" hidden>
   <button id="go" type="submit">دخول</button>
   <p class="msg err" id="lerr" aria-live="polite"></p>
  </form>
@@ -450,9 +451,16 @@ function claudeChat(sample){
 
 /* --- برّا Claude (GitHub والتطبيق) --- */
 let tok=null,exp=0;
-async function auth(body,grant){const r=await fetch(SB.url+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok||!j.access_token)throw Object.assign(new Error('auth'),{code:r.status>=500?'net':'auth'});tok=j.access_token;exp=Date.now()+(j.expires_in||3600)*1000-60000;LS.set(RT,j.refresh_token||null)}
+async function auth(body,grant){const r=await fetch(SB.url+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(body)});let j=await r.json().catch(()=>({}));if(!r.ok||!j.access_token)throw Object.assign(new Error('auth'),{code:r.status>=500||r.status===429?'net':'auth'});
+ if(grant==='password'){const f=((j.user&&j.user.factors)||[]).filter(x=>x.status==='verified'&&x.factor_type==='totp');if(f.length)throw Object.assign(new Error('mfa'),{code:'mfa',pre:{at:j.access_token,f}})}
+ keep(j)}
+function keep(j){tok=j.access_token;exp=Date.now()+(j.expires_in||3600)*1000-60000;LS.set(RT,j.refresh_token||null)}
+/* الخطوة الثانية: رمز من تطبيق الرموز */
+async function code2(pre,code){const call=async(p,b)=>{const r=await fetch(SB.url+'/auth/v1/factors/'+p,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+pre.at,'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error('auth'),{code:r.status>=500||r.status===429?'net':'code'});return j};
+ let er;for(const f of pre.f){try{const c=await call(f.id+'/challenge',{});return keep(await call(f.id+'/verify',{challenge_id:c.id,code}))}catch(e){er=e;if(e.code!=='code')break}}throw er}
+let PRE=null;function step(pre){PRE=pre;$('em').hidden=$('pw').hidden=!!pre;$('mc').hidden=!pre;$('mc').value='';if(pre)$('mc').focus()}
 async function token(){if(tok&&Date.now()<exp)return tok;const rt=LS.get(RT);if(!rt)throw Object.assign(new Error('login'),{code:'auth'});await auth({refresh_token:rt},'refresh_token');return tok}
-function showLogin(m){$('app').hidden=true;$('login').hidden=false;$('lerr').textContent=m||'';bad('سجّل دخول')}
+function showLogin(m){step(null);$('app').hidden=true;$('login').hidden=false;$('lerr').textContent=m||'';bad('سجّل دخول')}
 async function webLoad(){
  $('state').textContent='عم يجيب التقرير…';
  try{const t=await token();const r=await fetch(SB.url+'/rest/v1/office_reports?select=id,created_at,data&order=created_at.desc&limit=1',{headers:{apikey:SB.key,Authorization:'Bearer '+t}});
@@ -473,8 +481,8 @@ function startWeb(){
   else if(d>=1){m.className='w';m.textContent='انحدّثت الصفحة '+hh+'، بس ما في اجتماع أجدد. آخر اجتماع من '+d+' يوم، يعني الأرقام والمشاكل فوق قديمة. الشات والقرارات انحدّثوا.'}
   else{m.textContent='✓ انحدّثت '+hh+'. هاد أحدث تقرير (اجتماع الصبح الجاي 8:47).'}};
  $('login').addEventListener('submit',async ev=>{ev.preventDefault();const b=$('go');b.disabled=true;$('lerr').textContent='';
-  try{await auth({email:$('em').value.trim(),password:$('pw').value},'password');$('pw').value='';await webLoad()}
-  catch(e){$('lerr').textContent=e.code==='net'?'في مشكلة بالاتصال، جرّب كمان شوي':'الإيميل أو كلمة السر غلط'}finally{b.disabled=false}});
+  try{if(PRE)await code2(PRE,$('mc').value.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,''));else await auth({email:$('em').value.trim(),password:$('pw').value},'password');$('pw').value='';step(null);await webLoad()}
+  catch(e){if(e.code==='mfa'){step(e.pre);return}$('lerr').textContent=e.code==='code'?'الرمز غلط أو خلص وقته، اكتب الرمز الجديد':e.code==='net'?'في مشكلة بالاتصال، جرّب كمان شوي':'الإيميل أو كلمة السر غلط'}finally{b.disabled=false}});
  $('out').onclick=()=>{LS.set(RT,null);tok=null;showLogin()};
  if(LS.get(RT))webLoad();else showLogin();
 }
