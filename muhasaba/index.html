@@ -381,6 +381,29 @@ body{font-size:var(--fs-3);line-height:1.5}
 [data-act=fxl-tog]{min-height:var(--ctl-s)!important}
 .tafqit button,[data-act=f-st-dpick],[data-act=f-st-cpick]{min-height:var(--ctl-s)}
 @media (max-width:1023.9px){.cover .wrap{padding-block:12px 16px;gap:10px}.brandline{gap:6px}.brandline>span{gap:4px!important}main.wrap{gap:12px}.card{padding:12px}}
+/* شريط الموبايل سطرين (سام 2026-12-24) + الحاسبة صارت زر بالشريط، وفوق النافذة لما تكون نافذة مفتوحة، لحتى ما تغطي ولا مبلغ */
+nav button.navcalc{display:none}
+@media (max-width:1023.9px){
+ nav button.navcalc,.role-sales nav button.navcalc{display:flex!important}
+ nav .in{grid-template-columns:repeat(12,1fr)}.role-sales nav .in{grid-template-columns:repeat(7,1fr)}
+ nav button,html:not(.noext) body:not(.role-sales) nav button{min-height:48px;padding:3px 0;justify-content:center;font-size:var(--fs-1);line-height:1.25;letter-spacing:-.2px}
+ nav button svg{width:22px;height:22px;flex:none}
+ @supports selector(:has(a)){
+  #calcbtn{display:none}
+  body:has(#scrim:not([hidden])) #calcbtn{display:block;width:44px;height:44px;top:calc(4px + env(safe-area-inset-top,0px));bottom:auto}
+  .sheet:not(.tfull){max-height:min(92%,calc(100% - 52px - env(safe-area-inset-top,0px)))}
+  body:has(#scrim:not([hidden]) #sheet.tfull) #calcbtn{width:40px;height:40px;top:auto;bottom:calc(146px + env(safe-area-inset-bottom,0px))}
+ }
+}
+@media (max-width:599.9px){
+ nav{padding-block:4px calc(4px + env(safe-area-inset-bottom,0px))}
+ body:not(.role-sales) nav .in{grid-template-columns:repeat(6,1fr)}
+ body:not(.role-sales) main.wrap{padding-bottom:180px}
+ body:not(.role-sales) .fab{bottom:calc(116px + env(safe-area-inset-bottom,0px))}
+ body:not(.role-sales) :is(#peye,.toast){bottom:calc(122px + env(safe-area-inset-bottom,0px))}
+}
+/* لوحة المفاتيح مفتوحة: الشريط بيختفي لحتى تضل النتائج مبيّنة */
+@media (max-width:599.9px) and (max-height:460px){nav{display:none}body:not(.role-sales) .fab,.fab{bottom:12px}body:not(.role-sales) .toast,.toast{bottom:12px}}
 </style>
 
 <div id="updgate" hidden dir="rtl" lang="ar" style="position:fixed;inset:0;z-index:120;background:linear-gradient(160deg,var(--cover),var(--cover-2));color:var(--on-cover);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center"><div style="font-size:58px">🔄</div><b style="font-family:var(--display);font-size:var(--fs-5)">في نسخة جديدة</b><span style="color:var(--on-cover-muted);line-height:1.8">عم ننزّل النسخة الجديدة،<br>البرنامج بيفتح لحالو بعد شوي</span><div style="width:220px;height:10px;background:rgba(255,255,255,.2);border-radius:6px;overflow:hidden"><i id="updbar" style="display:block;width:3%;height:100%;background:var(--brand)"></i></div><span id="updpct" class="small num" style="color:var(--on-cover-muted)"></span></div>
@@ -461,6 +484,7 @@ body{font-size:var(--fs-3);line-height:1.5}
     <button type="button" data-view="due"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/></svg>التذكيرات<span class="badge" id="duebadge" hidden></span></button>
     <button type="button" data-view="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.500h8M8 12.500h5"/></svg>الشات<span class="badge" id="chatbadge" hidden></span></button>
     <button type="button" data-view="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>الإعدادات</button>
+    <button type="button" class="navcalc" aria-label="آلة حاسبة"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.500 7h7M8.500 12h.010M12 12h.010M15.500 12h.010M8.500 16.500h.010M12 16.500h.010M15.500 16.500h.010"/></svg>الحاسبة</button>
   </div></nav>
   <div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
   <div class="toast" id="toast" hidden></div>
@@ -3246,7 +3270,7 @@ function calcOpen(){let ov=document.getElementById('calcbox');if(ov){ov.remove()
     else{res='';const last=ex.slice(-1);if('÷×−+'.includes(k)&&'÷×−+'.includes(last)&&last)ex=ex.slice(0,-1)+k;else ex+=k}
     S.calcX=ex;draw()});
   document.body.appendChild(ov)}
-(()=>{const b=document.createElement('button');b.id='calcbtn';b.type='button';b.textContent='🧮';b.setAttribute('aria-label','آلة حاسبة');b.addEventListener('click',calcOpen);document.body.appendChild(b)})();
+(()=>{const b=document.createElement('button');b.id='calcbtn';b.type='button';b.textContent='🧮';b.setAttribute('aria-label','آلة حاسبة');b.addEventListener('click',calcOpen);document.body.appendChild(b);const n=document.querySelector('nav .navcalc');if(n)n.addEventListener('click',calcOpen)})();
 /* ===== notes: one note per customer (shown in the sales trip too) + a general notebook on the home page ===== */
 function noteBox(title,text,save){let ov=document.getElementById('notebox');if(ov)ov.remove();ov=document.createElement('div');ov.id='notebox';ov.setAttribute('role','dialog');
   ov.style.cssText='position:fixed;inset:0;z-index:9600;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center';
@@ -7973,7 +7997,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261224-1800';
+const BUILD='20261224-1900';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
