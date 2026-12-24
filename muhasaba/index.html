@@ -287,6 +287,48 @@ body.role-view [data-view="settings"]{display:none!important}
   #v-cash{display:grid;grid-template-columns:minmax(340px,420px) minmax(0,1fr);align-items:start;column-gap:22px}
   #cqcol{position:sticky;top:calc(16px + var(--prh,0px))}
 }
+/* ---------- جولة البيع وعرض الأصناف عاللابتوب: قياس الكرت من ارتفاع الشاشة كمان (مو العرض بس) لحتى يبيّن كامل، والمادة المفتوحة صورة وتفاصيل جنب بعض.
+   الشرط التاني للابتوب مع تكبير 150% (عرضه بيصير تحت 1024). الموبايل والتابلت باللمس ما بيدخلوا فيه ---------- */
+@media (min-width:1024px),(min-width:760px) and (pointer:fine){
+  #sheet.tfull{max-width:1680px;height:calc(100dvh - 24px);max-height:calc(100dvh - 24px);padding-bottom:16px}
+  .tgrid,.tgrid.tbig{gap:14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .tgrid.tbig{grid-template-columns:repeat(auto-fill,minmax(clamp(180px,31dvh,290px),1fr))}
+  .ttile{transition:box-shadow .15s}.ttile:hover{box-shadow:0 6px 18px rgba(0,0,0,.14)}
+  /* العنوان والبحث والأزرار بسطر واحد فوق، والعملة والسعر والحفظ بسطر واحد تحت */
+  .triphd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+  .triphd>.sechead{flex:0 1 auto;gap:12px;margin:0}
+  .triphd #trip-tabs{display:contents}
+  .triphd #trip-tabs>div:first-child{flex:1 1 220px;margin:0!important}
+  .triphd #trip-chips{flex:1 0 100%;min-width:0}
+  .triphd #trip-chips>div{scrollbar-width:thin}
+  #trip-bar{display:flex;align-items:center;gap:10px}
+  #trip-bar>.seg{flex:1 1 0;margin:0!important}#trip-bar>.small{flex:none;margin:0!important}
+  #trip-bar>.btn{flex:1 1 0;width:auto!important}#trip-bar>.grid2{flex:2 1 0;grid-template-columns:auto minmax(0,1fr)}#trip-bar .btn{white-space:nowrap;padding-inline:14px}
+  /* كرت الزبون: سطرين بدل نص الشاشة، لحتى تبيّن البضاعة من أول ما تفتح */
+  .tcc{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 16px!important}
+  .tcc>.sechead{flex:1 0 100%}.tcc>.small[style*="FFF7E0"]{flex:1 1 240px}
+  .tcc>.grid2:not(:has(.field)){display:flex;gap:8px}.tcc>.grid2>span:empty{display:none}.tcc>.field,.tcc>.grid2:has(.field){flex:1 1 200px}
+  .tcc>.btn{width:auto!important}
+  #trip[data-v=review] #trip-body{max-width:860px;margin-inline:auto}
+  /* المادة المفتوحة: --tph ارتفاع الصورة = الشاشة ناقص الشريط وزر «تم» */
+  #tripprod{--tph:clamp(260px,calc(100dvh - 156px),720px)}
+  #tripprod .tpwrap{max-width:calc(var(--tph) + 444px)}
+  #tripprod .tpwrap>.card{display:grid;grid-template-columns:minmax(0,1fr) 420px}
+  #tripprod .tpimg{height:var(--tph)}
+  #tripprod .tpimg img{height:100%;max-height:none}
+  #tripprod .tpimg+div{max-height:var(--tph);overflow:auto;padding:18px 20px!important;gap:12px!important}
+  #tripgrp .tpwrap{max-width:1680px!important;padding-inline:24px}
+  #tripgrp .tgrid.tbig{grid-template-columns:repeat(auto-fit,clamp(180px,38dvh,320px));justify-content:center}
+}
+/* شاشة قصيرة (تكبير ويندوز 125% أو 150%): كلشي أرصّ شوي */
+@media (min-width:1024px) and (max-height:620px),(min-width:760px) and (max-height:620px) and (pointer:fine){
+  .tgrid.tbig{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  #trip .timg{aspect-ratio:1/.9}#trip .tbody{padding:6px 8px 8px;gap:2px}#trip .tname{font-size:13.5px}
+  .triphd{gap:4px 10px}#trip-chips>div{margin-bottom:0!important}#trip-chips button{padding:4px 11px!important;font-size:13px!important}
+  #trip-bar{padding:6px 4px 10px!important}
+  #tripprod .tpimg+div{padding:10px 14px!important;gap:6px!important}
+}
+@media (max-width:1023.9px) and (min-width:760px) and (pointer:fine){#sheet.tfull{max-height:100%;height:100%}#trip-bar>.seg{flex:1.3 1 0;flex-wrap:nowrap}#trip-bar>.seg button{font-size:12px;padding-inline:4px;white-space:nowrap;min-width:0}#trip-bar>.grid2{flex:1.7 1 0}#trip-bar .btn{font-size:13px;padding-inline:8px}#tripprod .tpwrap>.card{grid-template-columns:minmax(0,1fr) 380px}}
 body.priv #gsres [data-act="rep-inv"] .amt b{font-size:0!important;user-select:none;pointer-events:none}body.priv #gsres [data-act="rep-inv"] .amt b::after{content:'******';font-size:15px;font-family:var(--display);font-weight:700;letter-spacing:.08em}
 /* الضغط المطوّل على صورة مادة ما يفتح قائمة الصورة تبع الموبايل */
 #slist img{-webkit-touch-callout:none;-webkit-user-drag:none}#slist button[data-code]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -2807,7 +2849,7 @@ async function tripHist(cid){if(S.th&&S.th.cid===cid&&Date.now()-S.th.at<300000)
     S.th={cid,m,last:L[0]?{no:L[0].no,date:L[0].date,items:(L[0].items||[]).filter(it=>S.products[String(it.code||'').trim()])}:null,n:L.length,at:Date.now()};if(S.trip&&S.trip.cid===cid&&$('#trip'))tripRender()}catch(e){}}
 function tripCustCard(){const T=S.trip,c=cust(T.cid);if(!c)return'';const H=S.th&&S.th.cid===c.id?S.th:null,b=nv(c.balance),lim=nv(c.limit),lp=c.lastPay?Math.max(0,ddiff(today(),c.lastPay)):null;
   const lo=(S.orders||[]).filter(o=>o.cid===c.id).map(o=>(o.at||'').slice(0,10)).sort().pop()||'',li=H&&H.last?H.last.date||'':'',last=[lo,li].sort().pop();
-  return `<div class="card" style="gap:6px;border:1.5px solid var(--brand);margin-bottom:8px"><div class="sechead"><b>👤 ${esc(c.name)}</b><b class="num ${b>0.005?'t-debt':b<-0.005?'t-credit':''}">${b>0.005?'عليه ':b<-0.005?'إلو ':''}${money(Math.abs(b))}</b></div>
+  return `<div class="card tcc" style="gap:6px;border:1.5px solid var(--brand);margin-bottom:8px"><div class="sechead"><b>👤 ${esc(c.name)}</b><b class="num ${b>0.005?'t-debt':b<-0.005?'t-credit':''}">${b>0.005?'عليه ':b<-0.005?'إلو ':''}${money(Math.abs(b))}</b></div>
    <div class="small" style="display:flex;flex-wrap:wrap;gap:4px 12px"><span>آخر دفعة: <b>${lp===null?'ما دفع':lp===0?'اليوم':'من '+lp+' يوم'}</b></span><span>آخر طلبية: <b>${last?dmy(last):'ما في'}</b></span>${H?`<span>عدد فواتيره: <b class="num">${H.n}</b></span>`:''}</div>
    <div class="small" style="background:#FFF7E0;color:#5A4300;border-radius:8px;padding:6px 8px;white-space:pre-line">📝 ${c.note?esc(c.note):'ما في ملاحظات'} <button class="btn sm" type="button" data-act="f-cnote" data-cid="${esc(c.id)}" style="padding:2px 8px;font-size:12px">✏️</button></div>
    ${lim>0?`<div class="small ${b>=lim*0.9?'t-debt':''}">سقف الدين ${money(lim)}${b>=lim?' · ⚠️ متجاوز السقف':b>=lim*0.9?' · ⚠️ قرّب عالسقف':''}</div>`:''}
@@ -2852,13 +2894,13 @@ async function tripQuoteSend(){const c=cust(S.trip.cid);const cv=await tripQuote
   try{await S.dl.save({filename:nm,data:blob});toast('نزلت صورة عرض السعر، ابعتها عالواتساب')}catch(e){toast('تعذّر تجهيز الصورة')}}
 function tripTotals(){const T=S.trip;let n=0,ctn=0,tot=0;for(const k in T.items){const it=T.items[k];if(!(nv(it.qty)>0))continue;n++;const pk=nv((S.products[k]||{}).pack);if(pk>0)ctn+=nv(it.qty)/pk;tot+=nv(it.qty)*nv(it.price)}return{n,ctn:r2(ctn),tot:r2(tot)}}
 function tripOpen(){const T=S.trip,c=cust(T.cid);if(!c&&!T.show){S.trip=null;tripSave();return}
-  openSheet(`<div id="trip" style="margin:-4px -4px 0"><div style="position:sticky;top:-16px;z-index:3;background:var(--surface);padding:6px 4px 8px">
+  openSheet(`<div id="trip" style="margin:-4px -4px 0"><div class="triphd" style="position:sticky;top:-16px;z-index:3;background:var(--surface);padding:6px 4px 8px">
    <div class="sechead"><b style="font-size:16px">${T.show?'👁 عرض الأصناف':`🧳 ${esc(c.name)}${c.city?' · '+esc(c.city):''}`}</b><span style="display:flex;gap:6px"><button class="btn sm" type="button" id="trip-big" data-act="f-trip-big" aria-pressed="${tripBig()}">🔍 صور كبيرة</button>${T.show?'<button class="btn sm" type="button" data-act="f-trip-showx">✕ إغلاق</button>':`<button class="btn sm" type="button" data-act="f-trip-safe">${T.safe?'🙈 وضع الزبون':'👁 وضعي'}</button><button class="btn sm danger" type="button" data-act="f-trip-cancel">${S.armed==='trip'?'تأكيد الإلغاء':'✕ إلغاء'}</button>`}</span></div>
    <div id="trip-tabs"></div></div><div id="trip-body"></div>
    <div id="trip-bar" style="position:sticky;bottom:-16px;z-index:3;background:var(--surface);padding:8px 4px 12px"></div></div>`);
   tripRender();try{loadImgs().then(()=>{if(S.trip)tripRender()},()=>{})}catch(e){}tripHD();if(!T.show)tripHist(T.cid);
   const sh=$('#sheet');if(sh){if(T.y)setTimeout(()=>{sh.scrollTop=T.y},60);let tm=0;sh.onscroll=()=>{if(!S.trip||S.trip.view!=='browse'||!$('#trip'))return;clearTimeout(tm);tm=setTimeout(()=>{if(S.trip){S.trip.y=sh.scrollTop;tripSave()}},300)}}}
-function tripRender(){const T=S.trip;if(!T||!$('#trip'))return;const tt=tripTotals();
+function tripRender(){const T=S.trip;if(!T||!$('#trip'))return;$('#trip').dataset.v=T.view;const tt=tripTotals();
   $('#trip-bar').innerHTML=T.show?`${pcSeg()}${tripTierSeg()}<button class="btn" type="button" data-act="f-trip-showx" style="width:100%">✕ إغلاق العرض</button>`:T.view==='browse'?`${pcSeg()}${tripTierSeg()}<div class="grid2"><button class="btn" type="button" data-act="f-trip-pause">⏸ إيقاف مؤقت</button><button class="btn primary" type="button" data-act="f-trip-review" style="background:#1E7A3F" ${tt.n?'':'disabled'}>🛒 ${tt.n} مادة · ${f1(tt.ctn)} طرد · <span class="num">${dmon(tt.tot)}</span></button></div>`:
     `${tripTierSeg()}<div class="grid2"><button class="btn" type="button" data-act="f-trip-back">→ رجوع للبضاعة</button><button class="btn primary" type="button" data-act="f-trip-save" ${tt.n?'':'disabled'}>💾 حفظ كمسودة طلبية</button></div>`;
   if(T.view==='review'){$('#trip-tabs').innerHTML='<b>مراجعة الطلبية</b>';
@@ -7737,7 +7779,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261224-1400';
+const BUILD='20261224-1500';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
