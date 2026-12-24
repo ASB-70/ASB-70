@@ -443,6 +443,7 @@ body:has(#scrim:not([hidden]) #sheet.tfull) #calcbtn{display:none!important}
 }
 @media (max-width:759.9px){
  #trip-bar{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 4px 10px!important}#trip-bar>*{grid-column:1/-1;margin:0!important}
+ /* «تم» بصفحة المادة ضلّ ظاهر دايماً بلا نزول، مهما كان الموبايل قصير */#tripprod{scroll-padding-bottom:70px}#tripprod .tpwrap>.btn.primary[data-pz=x]{position:sticky;bottom:8px;z-index:1}
  #trip-bar>.seg:has(+.seg),#trip-bar>.seg+.seg{grid-column:auto}#trip-bar>.seg{flex-wrap:nowrap}#trip-bar>.seg button{font-size:12px;line-height:1.25;padding:2px 4px;min-width:0}
 }
 .limb{display:flex;flex-direction:column;gap:8px;width:100%;min-height:var(--ctl);justify-content:center;padding:10px 14px;border-radius:12px;border:1px solid #ffffff2e;background:#ffffff14;color:var(--on-cover);font:inherit;font-size:var(--fs-2);text-align:right}
