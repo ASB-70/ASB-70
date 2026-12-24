@@ -404,6 +404,25 @@ nav button.navcalc{display:none}
 }
 /* لوحة المفاتيح مفتوحة: الشريط بيختفي لحتى تضل النتائج مبيّنة */
 @media (max-width:599.9px) and (max-height:460px){nav{display:none}body:not(.role-sales) .fab,.fab{bottom:12px}body:not(.role-sales) .toast,.toast{bottom:12px}}
+/* اللابتوب: النوافذ 960 بدل 780، راس الفاتورة 4 خانات بالسطر، والمادة كلها بسطرين بدل 5 (الفاتورة والمسودة وفاتورة الشراء) */
+@media (min-width:1024px){
+ .sheet:not(.tfull){max-width:960px}
+ .wrap{padding-left:72px}main.wrap{padding-block:16px 88px;gap:14px}
+ .cover .wrap{padding-block:12px 14px;gap:8px}.cover .big{font-size:40px}
+ .trio div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px}
+}
+@media (min-width:1024px),(min-width:760px) and (pointer:fine){
+ #iform{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:10px 12px}
+ #iform>*{grid-column:1/-1}#iform>.grid2:has(>.field){display:contents}
+ #iform>.field:has(>select),#iform>.field:has(>input){grid-column:auto}#iform>.field:has(>.seg){grid-column:span 2}
+ #iform>.field:has(>#in-note){grid-column:1/-1}
+ #sheet .it{grid-template-columns:repeat(6,minmax(0,1fr));align-items:end}
+ #iform .it{grid-template-columns:minmax(0,.9fr) repeat(2,minmax(0,1.6fr)) minmax(0,.8fr) minmax(0,.9fr) minmax(0,.75fr) minmax(0,.9fr) minmax(0,1fr);grid-auto-flow:dense}
+ #iform .it>:empty{display:none}
+ #iform .it>.field:has([data-p=ctn],[data-p=w],.seg){grid-column:span 2}
+ #iform .it>.lt:not(.full,.two){grid-column:span 4}#iform .it>.lt.two{grid-column:span 4!important}#iform .it>.lt.two:last-child{grid-column:1/-1!important}#iform .it:has(>.field>.seg):has([data-p=w])>.lt.two:last-child{grid-column:span 6!important}
+}
+@media (min-width:760px) and (max-width:1023.9px) and (pointer:fine){.sheet:not(.tfull){max-width:min(960px,calc(100% - 32px))}}
 </style>
 
 <div id="updgate" hidden dir="rtl" lang="ar" style="position:fixed;inset:0;z-index:120;background:linear-gradient(160deg,var(--cover),var(--cover-2));color:var(--on-cover);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center"><div style="font-size:58px">🔄</div><b style="font-family:var(--display);font-size:var(--fs-5)">في نسخة جديدة</b><span style="color:var(--on-cover-muted);line-height:1.8">عم ننزّل النسخة الجديدة،<br>البرنامج بيفتح لحالو بعد شوي</span><div style="width:220px;height:10px;background:rgba(255,255,255,.2);border-radius:6px;overflow:hidden"><i id="updbar" style="display:block;width:3%;height:100%;background:var(--brand)"></i></div><span id="updpct" class="small num" style="color:var(--on-cover-muted)"></span></div>
