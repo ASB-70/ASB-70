@@ -34,7 +34,7 @@
 .till #tlist{flex:1 1 44px;min-height:0;overflow:auto;background:var(--surface);border-radius:12px}.till .trow{display:flex;width:100%;align-items:center;gap:8px;padding:5px 9px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font-size:13.5px;text-align:start}.till .trow>b:nth-child(2){flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.till .trow>b:last-child{min-width:62px;text-align:end}
 .till #ttot{flex:none;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--cover);color:var(--on-cover);border-radius:12px;padding:8px 13px;font-size:14px}.till #ttot b{font:700 21px var(--display);white-space:nowrap}
 @media (min-width:900px){#scanov.till{display:grid;grid-template-columns:minmax(0,520px) minmax(0,620px);grid-template-rows:auto auto auto 1fr;justify-content:center;gap:12px;padding:24px}.till .tcam{grid-column:1;grid-row:1/3;height:44vh;max-height:none}.till .tusb{grid-column:1;grid-row:1/3;align-self:start}.till #ttot{grid-column:1;grid-row:3}.till .tpad{grid-column:1;grid-row:4;align-self:start}.till #tcard{grid-column:2;grid-row:1}.till #tlist{grid-column:2;grid-row:2/5}}
-body:has(#scanov.till) #calcbtn{display:none}body:has(#scanov.till) .toast{z-index:65}
+body:has(#scanov.till) #calcbtn{display:none!important}body:has(#scanov.till) .toast{z-index:65}
 @media (min-width:900px) and (pointer:fine){.till .td{display:none}.till .tok{grid-column:span 4;height:54px}.till .tpad{grid-template-columns:repeat(3,1fr)}.till .tpad .tok{grid-column:1/-1}}
 *{box-sizing:border-box}html,body{overflow-x:clip;max-width:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:var(--fs-3);line-height:1.55}
