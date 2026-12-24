@@ -1952,7 +1952,7 @@ function renderStock(){if(isSeller())return sellStock();
   const L=Object.entries(S.products).filter(([k,p])=>{if(f==='off')return !!p.off&&pmatch(k,p,q);if(p.off)return false;const qty=wq(k,wid);const qa=qty-resvAll(k,wid);if(f==='in'&&!(qa>0))return false;if(f==='out'&&qa>0)return false;if(f==='nocost'&&nv((S.stock[k]||{}).cost)>0)return false;if(f==='noprice'&&nv(p.price)>0)return false;if(f==='weak'&&p.hi)return false;if(f==='nostock'&&S.stock[k]&&Object.values(getW(S.stock[k])).some(v=>nv(v)!==0))return false;if(f==='nostock'&&S.stock[k]&&nv(S.stock[k].q)>0)return false;return pmatch(k,p,q)});
   const ROW=([k,p])=>{const qty=wq(k,wid),c=nv((S.stock[k]||{}).cost),y=nv((S.stock[k]||{}).cny),on=S.sel&&S.sel.has(k);return `<button class="row" type="button" data-act="${S.sel?'sel-toggle':'prod'}" data-code="${esc(k)}" ${S.sel?`aria-pressed="${!!on}"`:''}>${S.sel?`<span class="selbox${on?' on':''}" aria-hidden="true">${on?'✓':''}</span>`:''}${thumbImg(k)?`<span ${S.sel?'':`data-act="f-st-zoom" data-code="${esc(k)}" title="تكبير الصورة"`} style="flex:none;display:flex;cursor:zoom-in"><img src="${thumbImg(k)}" alt="" width="46" height="46" loading="lazy" style="border-radius:8px;object-fit:contain;background:#fff;flex:none"></span>`:''}<span class="who"><b>${esc(p.name)}</b><small><span class="num">${esc(k)}</span>${grpChip(k)}${nv(p.pack)>0?`<span>التعبئة <b class="num">${f1(nv(p.pack))}</b></span>`:'<span class="chip c-due">بدون تعبئة</span>'}${c>0?`<span>التكلفة <span class="num">${pr(c)}</span></span>`:'<span class="chip c-due">بدون تكلفة</span>'}${y>0?`<span>¥<span class="num">${y}</span></span>`:''}</small><small>${tierList(p).length?tierList(p).map(t=>`<span>${t[1]} <span class="num">${dpx(effP(p,t[0]))}</span></span>`).join(''):'<span class="chip c-due">بدون سعر بيع</span>'}</small></span>
      <span class="amt">${(()=>{const r=resvAll(k,wid),av=qty-r;return r>0?`<b class="${av>0?'':'t-debt'}">${f1(av)}</b><small>${esc(p.unit||'')} متاح</small><small style="color:var(--due,#b7791f)">فعلياً ${f1(qty)} · مسودات ${f1(r)}</small>`:`<b class="${qty>0?'':'t-debt'}">${f1(qty)}</b><small>${esc(p.unit||'')} إجمالي</small>`})()}${nv(p.pack)>0?`<small><b class="num">${f1(qty/nv(p.pack))}</b> طرد</small>`:''}</span></button>`};
-  el.innerHTML=fa+top+`
+  el.innerHTML=fa+top+msBtns()+`
    <div class="sechead" style="margin-bottom:8px"><small>${L.length} مادة · ${S.stockMeta.lastCount?'آخر جرد '+dmy(S.stockMeta.lastCount):'لم يُسجَّل جرد بعد'}</small><small>${S.sel?'اضغط المواد لتحديدها':'اضغط المادة للإدخال أو النقل'}</small></div>`+
    (S.sel?`<div class="selbar"><b class="small">${S.sel.size} محددة</b><button class="btn sm" type="button" data-act="sel-all">تحديد الكل (${L.length})</button><button class="btn sm" type="button" data-act="sel-none">✖ إلغاء التحديد</button><button class="btn sm danger" type="button" data-act="sel-del" ${S.sel.size?'':'disabled'}>${S.armed==='seldel'?'تأكيد حذف '+S.sel.size:'حذف المحدد'}</button><button class="btn sm" type="button" data-act="f-gp-open" ${S.sel.size>1?'':'disabled'}>🔗 جمّعهم بمجموعة (${S.sel.size})</button><button class="btn sm" type="button" data-act="qr-lbl-sel" ${S.sel.size?'':'disabled'}>🏷️ ملصقات QR للمحدد (${S.sel.size})</button><button class="btn sm" type="button" data-act="sh-open-sel" ${S.sel.size?'':'disabled'}>🏷️ تسعيرات رف للمحدد (${S.sel.size})</button><button class="btn sm wa" type="button" data-act="f-shc-sel" ${S.sel.size?'':'disabled'}>📤 إرسال للزبون (${S.sel.size})</button><label class="btn sm" style="cursor:pointer;${S.sel.size?'':'opacity:.5;pointer-events:none'}">🖼️ صورة واحدة للمحدد (${S.sel.size})<input type="file" accept="image/*" id="bulk-photo" hidden></label></div>`:'')+
    stView(L,q,wid,ROW);
@@ -2848,6 +2848,7 @@ function invShareSheet(){const w0=S.invW||'all',t0=S.invT||'full';
    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="inv-z" ${S.invZ?'checked':''}> بس المواد الموجودة (الكمية مو صفر)</label>
    <div class="grid2"><button class="btn primary" type="button" data-act="f-inv-xlsx">📊 إكسل</button><button class="btn primary" type="button" data-act="f-inv-pdf">📄 PDF</button></div>
    <button class="btn wa" type="button" data-act="f-ent-open" style="width:100%">📋 كشف الإدخالات بالتواريخ (للتدقيق)</button>
+   ${isSeller()?'':'<button class="btn" type="button" data-act="f-br-open" style="width:100%">🧾 كشف بضاعة لدى الوكيل (بالليرة، برأس المال)</button>'}
    <div id="stmtbox"></div><button class="btn" type="button" data-act="close">إغلاق</button>`)}
 function invStart(w){const C=S.stockMeta.counts||{};if(w!=='all')return C[w]||stkStart()||S.stockMeta.lastCount||'';const v=S.wh.map(x=>C[x.id]).filter(Boolean).sort();return v[0]||stkStart()||S.stockMeta.lastCount||''}
 async function invSold(w,from){const m={};let val=0;if(!from)return{m,val};try{const sn=await S.db.collection('invoices').get();for(const d of sn.docs){const v=d.data();if(!v||v.void||!(v.date>=from))continue;const dp=1-discPct(v)/100;
@@ -2859,6 +2860,66 @@ async function invRows(){const w=($('#inv-w')||{}).value||'all',t=($('#inv-t')||
   const L=Object.entries(S.products).filter(([k,p])=>!p.off).map(([k,p])=>{const q=wq(k,w),pk=nv(p.pack),e=S.stock[k]||{},c=nv(e.cost),cny=nv(e.cny);return{k,p,q,pk,ctn:pk>0?r2(q/pk):'',c,cny,cnyT:q>0?r2(q*cny):0,cap:q>0?r2(q*c):0,sale:effP(p,'price')||nv(p.price),sold:r2(SD.m[k]||0),ws:S.wh.map(x=>wq(k,x.id))}}).filter(r=>!z||Math.abs(r.q)>1e-9).sort((a,b)=>String(a.k).localeCompare(String(b.k),'en',{numeric:true}));
   return{w,t,L,from,soldVal:SD.val,wn:w==='all'?'كل المستودعات':whName(w),cap:r2(L.reduce((a,r)=>a+r.cap,0)),cnyT:r2(L.reduce((a,r)=>a+r.cnyT,0)),ctn:r2(L.reduce((a,r)=>a+(r.q>0&&r.pk>0?r.q/r.pk:0),0)),inS:L.filter(r=>r.q>0).length,neg:L.filter(r=>r.q<0).length}}
 const invPeriod=D=>{const T=today();return D.from?'بداية الجرد: '+arDay(D.from)+' '+dmy(D.from)+' ← لحد اليوم '+arDay(T)+' '+dmy(T)+' ('+Math.max(0,ddiff(T,D.from))+' يوم)':'ما في تاريخ بداية جرد مسجّل لهالمستودع · تاريخ التقرير '+arDay(T)+' '+dmy(T)};
+/* ===== «بدون تكلفة» و«بدون سعر نصف جملة» (سام 2026-12-24): كل المواد الناقصة بلائحة وحدة، بتكتب الرقم جنبها وبتحفظهن سوا. للمدير بس ===== */
+const MS_T={cost:'بدون تكلفة',price:'بدون سعر نصف جملة'};
+function msList(k){const has=c=>nv(k==='cost'?(S.stock[c]||{}).cost:S.products[c].price)>0,L=Object.keys(S.products).filter(c=>!has(c)&&(!S.products[c].off||wq(c,'all')>0));
+  return L.sort((a,b)=>(wq(b,'all')>0)-(wq(a,'all')>0)||a.localeCompare(b,'en',{numeric:true,sensitivity:'base'}))}
+function msBtns(){if(isSeller()||isView())return'';return`<div class="grid2" style="margin-bottom:10px">${['cost','price'].map(k=>{const n=msList(k).length;return`<button class="btn sm" type="button" data-act="f-ms-open" data-k="${k}" ${n?'style="border-color:var(--due);color:var(--due);font-weight:700"':''}>${n?'⚠️':'✅'} ${MS_T[k]} (${n})</button>`}).join('')}</div>`}
+function msHint(k,c,v){const o=nv(k==='cost'?(S.products[c]||{}).price:(S.stock[c]||{}).cost),cost=k==='cost'?v:o,pr0=k==='cost'?o:v;if(!(o>0))return'';if(!(v>0))return k==='cost'?'نصف جملة '+pr(o):'التكلفة '+pr(o);
+  return pr0<=cost?`<b style="color:var(--debt)">⚠️ السعر مو أعلى من التكلفة (${pr(o)})</b>`:`ربح ${r2((pr0/cost-1)*100)}%`}
+function msSheet(k,back){if(isSeller()||isView())return;const L=msList(k);S.ms={k,back:!!back,v:{}};let sec='';
+  openSheet(`<h2>${MS_T[k]} (${L.length})</h2>${L.length?`<span class="small muted">اكتب ${k==='cost'?'تكلفة الوحدة':'سعر نصف الجملة للوحدة'} بالدولار جنب المادة، واكبس حفظ مرة وحدة. اللي بتتركها فاضية بتضل هون.</span>
+   <div class="list">${L.map((c,i)=>{const p=S.products[c],q=wq(c,'all'),g=q>0?'موجودة بالمخزون':'كميتها صفر',h=g!==sec?`<div class="small muted" style="padding:8px 12px 4px;font-weight:700">${sec=g}</div>`:'';return h+`<div class="row"><span style="flex:none;width:46px;height:46px">${thumbImg(c)?`<img src="${thumbImg(c)}" alt="" width="46" height="46" loading="lazy" style="border-radius:8px;object-fit:contain;background:#fff">`:''}</span><span class="who"><b>${esc(p.name||c)}</b><small><span class="num">${esc(c)}</span><span>${f1(q)} ${esc(p.unit||'')}</span>${p.off?'<span class="chip c-zero">مخفية</span>':''}</small><small class="ms-h">${msHint(k,c,0)}</small></span><input class="ms-i" data-c="${esc(c)}" type="number" step="any" min="0" inputmode="decimal" enterkeyhint="${i<L.length-1?'next':'done'}" placeholder="$" aria-label="${MS_T[k]} ${esc(c)}" style="flex:none;width:92px;text-align:center;font-size:16px;padding:10px 6px;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)"></div>`}).join('')}</div>
+   <button class="btn primary" type="button" data-act="f-ms-save" style="position:sticky;bottom:0">💾 حفظ</button>`:'<div class="empty">✅ ما في ولا مادة ناقصة.</div>'}
+   <div class="grid2">${back?'<button class="btn" type="button" data-act="f-br-open">رجوع للكشف</button>':''}<button class="btn" type="button" data-act="close">إغلاق</button></div>`)}
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('ms-i')||!S.ms)return;const h=t.closest('.row').querySelector('.ms-h');if(h)h.innerHTML=msHint(S.ms.k,t.dataset.c,nv(t.value))});
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||e.isComposing||!t||!t.classList||!t.classList.contains('ms-i'))return;e.preventDefault();const A=[...document.querySelectorAll('.ms-i')],n=A[A.indexOf(t)+1];if(n)n.focus();else t.blur()});
+async function msSave(){const M=S.ms;if(!M||isSeller()||isView())return;const V=[...document.querySelectorAll('.ms-i')].map(i=>[i.dataset.c,nv(i.value)]).filter(([c,v])=>v>0&&S.products[c]);if(!V.length){toast('اكتب رقم لمادة وحدة على الأقل');return}
+  if(M.k==='cost'){const st={...S.stock};for(const [c,v] of V){if(!st[c])setW(st,c,'main',0);else st[c]={...st[c]};st[c].cost=v}await saveStock(st);const t=Date.now();await addLog(V.map(([c],i)=>({t:new Date(t+i).toISOString(),code:c,kind:'cost',d:0,q:nv(S.stock[c].q),w:'main'})))}
+  else{const P={...S.products};for(const [c,v] of V)P[c]={...P[c],price:v};await saveProducts(P);for(const [c,v] of V)audit('price','تعديل سعر بيع · '+(P[c].name||c),{ref:c,old:0,new:v})}
+  refresh();msSheet(M.k,M.back);toast('✓ انحفظت '+V.length+' مادة')}
+/* ===== «كشف بضاعة لدى الوكيل» صادر من الشركة (سام 2026-12-24): بالليرة وبرأس المال المسجّل.
+   الورقة ما فيها سعر صرف ولا دولار ولا مواد بلا تكلفة، هدول بيبينوا على الشاشة بس. تاريخ الإصدار = يوم الطباعة. تاريخ الاستلام بيكتبه المدير بس، البرنامج ما بيخترعه. لتغيير العنوان: BR_T ===== */
+const BR_T='كشف بضاعة لدى الوكيل',BR_DEF='وكيل شركة الثقة مفرق',brName=()=>{const v=(S.settings||{}).brName;return v==null?BR_DEF:v},brWn=w=>w==='all'?'كل المستودعات':whName(w);
+function brRows(w,rate){const L=[],no=[];for(const k in S.stock){const q=r2(wq(k,w));if(!(q>0))continue;const p=S.products[k]||{},c=nv((S.stock[k]||{}).cost),u=Math.round(c*rate),row={k,name:p.name||k,unit:p.unit||'',q,u,t:Math.round(u*q)};(c>0&&u>0?L:no).push(row)}
+  const so=(a,b)=>String(a.k).localeCompare(String(b.k),'en',{numeric:true,sensitivity:'base'});L.sort(so);no.sort(so);return{L,no,tot:L.reduce((a,x)=>a+x.t,0)}}
+const brF=()=>S.brf||(S.brf={w:S.invW&&S.invW!=='all'?S.invW:(S.wh[0]||{}).id||'main',rd:''});
+function brRead(){const f=brF(),g=id=>{const e=$('#'+id);return e?e.value.trim():null};const w=g('br-w'),n=g('br-n'),rd=g('br-rd');if(w)f.w=w;if(n!=null)f.name=n;if(rd!=null)f.rd=rd;return f}
+function brInfo(){const f=brF(),rate=nlr(curRate());if(!(rate>0))return'<div class="note" style="color:var(--debt)">⚠️ ما في سعر صرف مسجّل. سجّل سعر الصرف أول.</div>';
+  const R=brRows(f.w,rate);return`<div class="note">محسوبة على سعر صرف <b class="num">${rate.toLocaleString('en-US')}</b> (بيبين لإلك هون بس، ما بينطبع).<br>${R.L.length} مادة · الإجمالي <b class="num">${R.tot.toLocaleString('en-US')}</b> ل.س</div>${R.no.length?`<div class="note" style="color:var(--due)">⚠️ ${R.no.length} مادة موجودة وما إلها تكلفة، فما رح تطلع على الورقة: ${R.no.slice(0,30).map(x=>`<bdi class="num">${esc(x.k)}</bdi>`).join('، ')}${R.no.length>30?'…':''}. <br><button class="btn sm" type="button" data-act="f-ms-open" data-k="cost" data-back="1" style="margin-top:6px">سجّل تكلفتها الحقيقية هلّق</button></div>`:''}`}
+function brSheet(){if(isSeller())return;const f=brF();
+  openSheet(`<h2>🧾 ${BR_T}</h2>
+   <div class="field"><label for="br-w">المستودع</label><select id="br-w">${whOpts(f.w)}${S.wh.length>1?`<option value="all" ${f.w==='all'?'selected':''}>كل المستودعات</option>`:''}</select></div>
+   <div class="field"><label for="br-n">اسم الوكيل</label><input id="br-n" maxlength="80" value="${esc(f.name!=null?f.name:brName())}"><span class="small muted">بينحفظ للمرة الجاية.</span></div>
+   <div class="field"><label for="br-rd">تاريخ استلام البضاعة (اختياري)</label><input id="br-rd" type="date" max="${today()}" value="${esc(f.rd)}"></div>
+   <span class="small muted">تاريخ الإصدار بيطلع لحاله: يوم الطباعة، مع الكميات المتوفرة بهاليوم. تاريخ الاستلام الحقيقي إذا كتبته بيطلع، وإذا لأ ما بيبين. الختم لازم من الشركة أو من مفوّض عنها.</span>
+   <div id="br-info">${brInfo()}</div>
+   <button class="btn primary" type="button" data-act="f-br-go">🖨 جهّز الورقة</button><div id="brbox"></div>
+   <div class="grid2"><button class="btn" type="button" data-act="f-inv-share">رجوع</button><button class="btn" type="button" data-act="close">إغلاق</button></div>`)}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='br-w'){brRead();const i=$('#br-info'),b=$('#brbox');if(i)i.innerHTML=brInfo();if(b)b.innerHTML=''}});
+async function drawBranch(o){try{await Promise.race([Promise.all(['600 30px "Readex Pro"','700 30px "Readex Pro"','400 24px "IBM Plex Sans Arabic"','600 24px "IBM Plex Sans Arabic"'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+  const W=1240,H=1754,P=50,HH=184,TH=52,RH=46,FT=60,DF='"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif',BF='"IBM Plex Sans Arabic",Tahoma,sans-serif',NV='#13265C',IH=o.rd&&o.w!=='all'?150:106,END=430,G=22;
+  const info=[['صادر من',S.settings.company||DEF.company],['الوكيل',o.name||'................................'],['تاريخ الإصدار',dmy(o.date)],...(o.w==='all'?[]:[['مكان البضاعة',brWn(o.w)]]),...(o.rd?[['تاريخ استلام البضاعة',dmy(o.rd)]]:[])];
+  /* توزيع الصفوف: المجموع ومكان الختم بيضلوا بآخر صفحة مع صف واحد عالأقل */
+  const PG=[],rows=o.L.map((r,i)=>({...r,i:i+1})),room=p=>Math.floor((H-FT-HH-G-(p?0:IH+G)-TH)/RH),last=p=>Math.floor((H-FT-HH-G-(p?0:IH+G)-TH-END)/RH);
+  for(let i=0,p=0;;p++){const left=rows.length-i;if(left<=last(p)){PG.push(rows.slice(i));break}const n=Math.min(room(p),left-1);PG.push(rows.slice(i,i+n));i+=n}
+  const cols=[['#',60],['الكود',130],['المادة',390],['الوحدة',100],['الكمية المتوفرة',150],['تكلفة الوحدة (ل.س)',150],['الإجمالي (ل.س)',160]],n0=n=>nv(n).toLocaleString('en-US',{maximumFractionDigits:2});
+  return PG.map((L,pn)=>{const cv=document.createElement('canvas'),K=1.3;cv.width=Math.round(W*K);cv.height=Math.round(H*K);const x=cv.getContext('2d');x.scale(K,K);
+    const tx=(t,px,py,f,c,al,dir)=>{x.direction=dir||'rtl';x.textAlign=al||'right';x.font=f;x.fillStyle=c;x.fillText(t,px,py)},fz=(t,max,w,sz,ff)=>{for(;sz>13;sz--){x.font=w+' '+sz+'px '+ff;if(x.measureText(t).width<=max)break}return w+' '+sz+'px '+ff},box=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
+    box(0,0,W,H,'#FFFFFF');box(0,0,W,HH,NV);const lg=drawLogo(x,P,27,130),mw=W-2*P-(lg?160:0),co=S.settings.company||DEF.company,ti=BR_T;
+    tx(co,W-P,76,fz(co,mw,600,27,DF),'#DFE6FB');tx(ti,W-P,132,fz(ti,mw,700,42,DF),'#FFFFFF');let y=HH+G;
+    if(!pn){box(P,y,W-2*P,IH,'#F4F6FB');info.forEach(([l,v],i)=>{const cx=i%2?W/2-10:W-P-20,cy=y+42+Math.floor(i/2)*44,mx=W/2-P-30;x.font='600 22px '+BF;const lw=x.measureText(l+': ').width;tx(l+': ',cx,cy,'600 22px '+BF,'#5A6684');tx(v,cx-lw,cy,fz(v,mx-lw,600,22,BF),NV)});y+=IH+G}
+    box(P,y,W-2*P,TH,NV);let cx=W-P;const xs=cols.map(c=>{const v=cx;cx-=c[1];return v});cols.forEach((c,i)=>tx(c[0],xs[i]-c[1]/2,y+34,fz(c[0],c[1]-10,600,20,BF),'#FFFFFF','center'));y+=TH;
+    x.strokeStyle='#C9D1E6';x.lineWidth=1;L.forEach((r,j)=>{if(j%2===0)box(P,y,W-2*P,RH,'#F4F6FB');[String(r.i),r.k,r.name,r.unit,n0(r.q),n0(r.u),n0(r.t)].forEach((v,i)=>{const w=cols[i][1],m=xs[i]-w/2;x.strokeRect(xs[i]-w,y,w,RH);tx(v,m,y+31,fz(v,w-14,i===6?700:600,22,BF),NV,'center',i===2||i===3?'rtl':'ltr')});y+=RH});
+    if(pn===PG.length-1){y+=G;box(P,y,W-2*P,66,NV);tx('إجمالي التكلفة',W-P-22,y+43,'700 28px '+DF,'#FFFFFF');const a=n0(o.tot);tx('ل.س',P+22,y+43,'700 26px '+DF,'#FFFFFF','left');x.font='700 26px '+DF;tx(a,P+34+x.measureText('ل.س').width,y+43,'700 30px '+DF,'#FFFFFF','left','ltr');y+=66+14;
+      box(P,y,W-2*P,56,'#E2F4EA');const tf='فقط '+tafqit(o.tot)+' ليرة سورية لا غير';tx(tf,W-P-20,y+36,fz(tf,W-2*P-40,600,23,BF),'#0B7447');
+      const bw=(W-2*P-30)/2,bh=210,by=H-FT-bh-6;x.setLineDash([12,8]);x.strokeStyle='#8894B8';x.lineWidth=2.5;x.strokeRect(P,by,bw,bh);['شركة الثقة','الختم والتوقيع'].forEach((t,k)=>tx(t,P+bw/2,by+36+k*32,'600 21px '+BF,'#5A6684','center'));x.setLineDash([])}
+    const ft='كشف ببضاعة مستلمة سابقاً. الكميات المذكورة هي المتوفرة لدى الوكيل بتاريخ الإصدار '+dmy(o.date)+'، والتكلفة محسوبة بالليرة السورية الجديدة بنفس التاريخ.'+' صفحة '+(pn+1)+' / '+PG.length;tx(ft,W/2,H-24,fz(ft,W-2*P,400,18,BF),'#5A6684','center');return cv})}
+async function brGo(){if(isSeller())return;const f=brRead(),bx=$('#brbox'),rate=nlr(curRate());if(!(rate>0)){toast('سجّل سعر الصرف أول');return}if(f.rd&&f.rd>today()){toast('تاريخ الاستلام ما بصير يكون بعد اليوم');return}
+  const R=brRows(f.w,rate);if(!R.L.length){toast('ما في مواد إلها تكلفة بهالمستودع');return}
+  if(f.name!==brName()){const st={...S.settings,brName:f.name};try{S.db.doc('settings/main').set(setGuard(st)).then(()=>{S.settings=st}).catch(()=>toast('اسم الفرع ما انحفظ، جرّب كمان مرة'))}catch(e){toast('اسم الفرع ما انحفظ، جرّب كمان مرة')}}
+  const inf=$('#br-info');if(inf)inf.innerHTML=brInfo();if(bx){bx.className='empty';bx.textContent='جارٍ تجهيز الورقة…'}
+  try{const T=today(),pages=await drawBranch({...f,L:R.L,tot:R.tot,date:T}),pdf=pagesPDF(pages,false);if(!bx)return;bx.className='sec';await pvShow(bx,pages,pdf,{name:'Agent-Stock '+f.w+' '+T,label:R.L.length+' مادة',lock:false})}catch(e){console.error(e);if(bx){bx.className='empty';bx.textContent='تعذّر تجهيز الورقة.'}}}
 async function invXlsx(){const D=await invRows(),all=D.w==='all'&&S.wh.length>1,full=D.t==='full';toast('جارٍ تجهيز ملف الإكسل مع الصور…');
   let U={};try{await loadExcelJS();await loadJSZip();U=await xPics(D.L.map(r=>r.k),toast)}catch(e){toast('تعذّر تحميل مكتبة الإكسل، تأكد من النت');return}
   const nW=all?S.wh.length:0,qI=6+nW,cI=qI+1;
@@ -5949,6 +6010,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]
   if(a==='f-inv-pdf'){invPdf();return}
   if(a==='f-ent-open'){entSheet();return}
   if(a==='f-ent-back'){invShareSheet();return}
+  if(a==='f-ms-open'){if($('#br-w'))brRead();msSheet(D.k==='price'?'price':'cost',D.back);return}
+  if(a==='f-ms-save'){guard(msSave);return}
+  if(a==='f-br-open'){brSheet();return}
+  if(a==='f-br-go'){brGo();return}
   if(a==='f-ent-pdf'){entPdf();return}
   if(a==='f-ent-xlsx'){guard(entXlsx);return}
   if(a==='f-notes'){notesEdit();return}
@@ -7254,7 +7319,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261224-0130';
+const BUILD='20261224-0800';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
