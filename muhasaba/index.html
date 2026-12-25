@@ -460,6 +460,7 @@ button.limb{cursor:pointer}.limt{display:flex;flex-wrap:wrap;justify-content:spa
 </style>
 
 <div id="updgate" hidden dir="rtl" lang="ar" style="position:fixed;inset:0;z-index:120;background:linear-gradient(160deg,var(--cover),var(--cover-2));color:var(--on-cover);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center"><div style="font-size:58px">🔄</div><b style="font-family:var(--display);font-size:var(--fs-5)">في نسخة جديدة</b><span style="color:var(--on-cover-muted);line-height:1.8">عم ننزّل النسخة الجديدة،<br>البرنامج بيفتح لحالو بعد شوي</span><div style="width:220px;height:10px;background:rgba(255,255,255,.2);border-radius:6px;overflow:hidden"><i id="updbar" style="display:block;width:3%;height:100%;background:var(--brand)"></i></div><span id="updpct" class="small num" style="color:var(--on-cover-muted)"></span></div>
+<div id="devgate" hidden dir="rtl" lang="ar" role="alert" style="position:fixed;inset:0;z-index:101;background:linear-gradient(160deg,var(--cover),var(--cover-2));color:var(--on-cover);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center"></div>
 <div id="attgate" hidden dir="rtl" lang="ar" style="position:fixed;inset:0;z-index:95;background:linear-gradient(160deg,var(--cover),var(--cover-2));color:var(--on-cover);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center"></div>
 <div id="ntfgate" hidden dir="rtl" lang="ar" style="position:fixed;inset:0;z-index:97;background:linear-gradient(160deg,var(--cover),var(--cover-2));color:var(--on-cover);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center"></div>
 <div dir="rtl" lang="ar" id="app">
@@ -6217,18 +6218,86 @@ function finSettingsHTML0(){const lk=lockUpTo(),m=today().slice(0,7),opts=[1,2,3
   ${stkStartCard()}
   ${fyCard()}
   <div class="card"><b>🔍 سجل التعديلات</b><span class="muted small">كل إلغاء أو تعديل على فاتورة أو دفعة أو مصروف أو حركة صندوق بيتسجل هون لحاله: شو صار، وإيمتى، ومن أي جهاز، وليش.</span><button class="btn" type="button" data-act="f-audit">فتح سجل التعديلات</button></div>
-  ${EXT?`<div class="card"><b>👥 المستخدمين والصلاحيات</b><span class="muted small">تعطي موظف حساب دخول بصلاحية «بيّاع»: بيعمل فواتير وبيقبض بالصندوق بس. ما بيشوف الأرباح ولا التكاليف ولا المصاريف ولا الموظفين، وما بيقدر يلغي أو يعدّل.</span><button class="btn" type="button" data-act="f-users">إدارة المستخدمين</button></div>`:''}`}
-const AL={'conflict':'تعارض بين جهازين','inv-void':'إلغاء فاتورة','inv-add':'فاتورة جديدة','inv-edit':'تعديل فاتورة','inv-move':'نقل فاتورة','cust-move':'نقل حساب','led-void':'إلغاء حركة زبون','led-add':'حركة زبون','led-edit':'تعديل حركة زبون','cash-void':'إلغاء حركة صندوق','cash-edit':'تعديل حركة صندوق','exp-add':'مصروف','exp-void':'إلغاء مصروف','exp-cat':'تغيير بند','ret-add':'مرتجع','ret-void':'إلغاء مرتجع','pur-add':'فاتورة شراء','sup-pay':'دفعة لمورد','sup-disc':'حسم مورد','sup-ret':'مرتجع لمورد','sup-void':'إلغاء حركة مورد','acc-mv':'حركة حساب','acc-void':'إلغاء حركة حساب','cust-del':'حذف زبون','cust-merge':'دمج زبونين','cust-back':'رجوع زبون','prod-del':'حذف مادة','prod-off':'إخفاء مادة','prod-on':'إرجاع مادة مخفية','emp-del':'حذف موظف','staff-del':'حذف حركة موظف','ord-del':'حذف مسودة','lock':'إقفال فترة','unlock':'فتح إقفال','daylock-open':'🔓 فتح يوم مقفل','daylock-bad':'🚫 كلمة سر صندوق غلط','daylock-pw':'🔑 كلمة سر الصندوق','fy':'السنة المالية','fy-close':'إقفال سنة','asset':'أصل ثابت','role':'صلاحيات','limit':'سقف دين','price':'تعديل سعر','stock-set':'تصحيح كمية','stock-fix':'تعديل حركة مخزون'};
+  ${EXT?`<div class="card"><b>👥 المستخدمين والصلاحيات</b><span class="muted small">تعطي موظف حساب دخول بصلاحية «بيّاع»: بيعمل فواتير وبيقبض بالصندوق بس. ما بيشوف الأرباح ولا التكاليف ولا المصاريف ولا الموظفين، وما بيقدر يلغي أو يعدّل.</span><button class="btn" type="button" data-act="f-users">إدارة المستخدمين</button></div>${isView()?'':`<div class="card"><div class="sechead"><b>📱 الأجهزة</b>${DV.w?`<span class="chip c-due">${DV.w} بيستنى موافقتك</span>`:''}</div><span class="muted small">مين داخل على البرنامج ومن أي جهاز. الموظف من جهاز جديد ما بيشوف شي لحد ما توافق، حتى لو معو كلمة السر.</span><button class="btn" type="button" data-act="dv-open">عرض الأجهزة</button></div>`}`:''}`}
+const AL={'dev':'الأجهزة','conflict':'تعارض بين جهازين','inv-void':'إلغاء فاتورة','inv-add':'فاتورة جديدة','inv-edit':'تعديل فاتورة','inv-move':'نقل فاتورة','cust-move':'نقل حساب','led-void':'إلغاء حركة زبون','led-add':'حركة زبون','led-edit':'تعديل حركة زبون','cash-void':'إلغاء حركة صندوق','cash-edit':'تعديل حركة صندوق','exp-add':'مصروف','exp-void':'إلغاء مصروف','exp-cat':'تغيير بند','ret-add':'مرتجع','ret-void':'إلغاء مرتجع','pur-add':'فاتورة شراء','sup-pay':'دفعة لمورد','sup-disc':'حسم مورد','sup-ret':'مرتجع لمورد','sup-void':'إلغاء حركة مورد','acc-mv':'حركة حساب','acc-void':'إلغاء حركة حساب','cust-del':'حذف زبون','cust-merge':'دمج زبونين','cust-back':'رجوع زبون','prod-del':'حذف مادة','prod-off':'إخفاء مادة','prod-on':'إرجاع مادة مخفية','emp-del':'حذف موظف','staff-del':'حذف حركة موظف','ord-del':'حذف مسودة','lock':'إقفال فترة','unlock':'فتح إقفال','daylock-open':'🔓 فتح يوم مقفل','daylock-bad':'🚫 كلمة سر صندوق غلط','daylock-pw':'🔑 كلمة سر الصندوق','fy':'السنة المالية','fy-close':'إقفال سنة','asset':'أصل ثابت','role':'صلاحيات','limit':'سقف دين','price':'تعديل سعر','stock-set':'تصحيح كمية','stock-fix':'تعديل حركة مخزون'};
 async function auditSheet(){openSheet('<h2>🔍 سجل التعديلات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('audit').get();L=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.t).localeCompare(String(a.t)))}catch(e){}S.F.al2=L;S.F.alf='all';auditRender()}
 function auditRender(){const f=S.F.alf,L=(S.F.al2||[]).filter(x=>f==='all'||(f==='void'?/void|del/.test(x.act):!/void|del/.test(x.act)));const fmt=v=>typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:2}):esc(String(v));
-  const IK={a:'المبلغ',total:'الإجمالي',no:'رقم',c:'الزبون',why:'السبب',n:'البيان',cur:'العملة',d:'التاريخ',day:'اليوم',cat:'البند',from:'من',to:'إلى',ref:'رقم',pay:'الدفع',k:'النوع',refund:'الرد',paid:'المدفوع',items:'مواد',raw:'المبلغ',acc:'الحساب',dir:'الاتجاه',upTo:'لغاية',name:'الاسم',role:'الصلاحية',email:'الإيميل',limit:'السقف',old:'قبل',new:'بعد'};
+  const IK={email:'الحساب',name:'الاسم',ip:'IP',a:'المبلغ',total:'الإجمالي',no:'رقم',c:'الزبون',why:'السبب',n:'البيان',cur:'العملة',d:'التاريخ',day:'اليوم',cat:'البند',from:'من',to:'إلى',ref:'رقم',pay:'الدفع',k:'النوع',refund:'الرد',paid:'المدفوع',items:'مواد',raw:'المبلغ',acc:'الحساب',dir:'الاتجاه',upTo:'لغاية',name:'الاسم',role:'الصلاحية',email:'الإيميل',limit:'السقف',old:'قبل',new:'بعد'};
   openSheet(`<h2>🔍 سجل التعديلات</h2><div class="seg"><button type="button" data-act="f-alf" data-v="all" aria-pressed="${f==='all'}">الكل</button><button type="button" data-act="f-alf" data-v="void" aria-pressed="${f==='void'}">إلغاء وحذف</button><button type="button" data-act="f-alf" data-v="other" aria-pressed="${f==='other'}">إضافة وتعديل</button></div>
    ${L.length?`<div class="list">${L.slice(0,300).map(x=>`<div class="row" style="align-items:flex-start"><span class="who"><b>${esc(AL[x.act]||x.act)}${x.what&&x.what!==AL[x.act]?' · '+esc(x.what):''}</b><small><span class="num">${new Date(x.t).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit',hour12:true}).replace(/\s?am$/i,' ص').replace(/\s?pm$/i,' م')}</span><span>${esc(x.dev||'')}</span>${x.who?`<span dir="ltr">${esc(x.who)}</span>`:''}</small><small>${Object.entries(x.info||{}).filter(([k,v])=>v!==''&&v!=null).map(([k,v])=>`<span>${esc(IK[k]||k)}: <b>${fmt(v)}</b></span>`).join('')}</small></span></div>`).join('')}</div>`:'<div class="empty">ما في تعديلات مسجلة بعد.</div>'}
    <button class="btn" type="button" data-act="close">إغلاق</button>`)}
+/* =====================================================================
+   📱 الأجهزة المعتمدة + إيقاف الموظف (devices.sql)
+   المنع نفسه بالسيرفر. هون بس: الجهاز بيعرّف عن حاله، شاشة «مو معتمد»، شاشة المدير، ومسح المحفوظ إذا انطرد الجهاز.
+   ===================================================================== */
+const DV={ST:'thiqa-dev',KEY:'thiqa-dk',MSG:'thiqa-dev-msg',w:0,at:0,busy:false,gone:false,L:null};
+const dvGet=()=>{try{return JSON.parse(LS.get(DV.ST)||'null')}catch(e){return null}};
+const dvRole=()=>{const p=dvGet();return p&&p.em===dvEm()&&(p.role==='sales'||p.role==='view')?p.role:''};
+const dvEm=()=>(LS.get('thiqa-email')||'').toLowerCase();
+const dvSet=(st,role)=>LS.set(DV.ST,JSON.stringify({st,role:role||'',em:dvEm(),at:Date.now()}));
+function dvKey(){let k=LS.get(DV.KEY);if(!k||k.length<32){k=[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,'0')).join('');LS.set(DV.KEY,k)}return k}
+/* اسم مفهوم للجهاز من تعريف المتصفح. اللي ما منعرفه بيطلع برقم موديله */
+const DVM={'MTN-NX1':'Honor X9d','2409BRN2CA':'Redmi 14C','SM-A346E':'Samsung A34'};
+function dvName(ua){ua=String(ua||'');const m=(ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/[^;)]*)?[;)]/)||[])[1]||'';
+  if(/Android/.test(ua))return m&&m!=='K'?(DVM[m]||m):'موبايل أندرويد';if(/iPad/.test(ua))return'iPad';if(/iPhone/.test(ua))return'iPhone';if(/Windows/.test(ua))return'كمبيوتر ويندوز';if(/Macintosh/.test(ua))return'كمبيوتر ماك';return'جهاز غير معروف'}
+const dvApp=ua=>/AltheqaApp/.test(ua||'')?'تطبيق الموبايل':/Edg\//.test(ua||'')?'متصفح Edge أو برنامج اللابتوب':/Firefox/.test(ua||'')?'متصفح Firefox':/Chrome/.test(ua||'')?'متصفح Chrome':/Safari/.test(ua||'')?'متصفح Safari':'';
+const dvHello=()=>S.db.table('rpc/acc_dev_hello','',{method:'POST',quiet:true,body:JSON.stringify({p_key:dvKey(),p_name:dvName(navigator.userAgent)})});
+/* الدخول تسكّر: طرد من المدير أو بس خلصت مدته؟ */
+async function dvGone(){if(!dvEm()||!LS.get(DV.KEY))return'';try{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);const r=await fetch(SB.url+'/rest/v1/rpc/acc_dev_state',{method:'POST',signal:c.signal,headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({p_email:dvEm(),p_key:dvKey()})});clearTimeout(t);const v=r.ok?await r.json():'';return v==='off'||v==='out'||v==='no'?v:''}catch(e){return''}}
+/* بيمسح كل شي محفوظ على الجهاز. مفتاح الجهاز بيضل حتى يعرفه المدير إذا رجع */
+function dvClean(){const msg=LS.get(DV.MSG);try{for(const k of Object.keys(localStorage))if(k.startsWith('thiqa-')&&![DV.KEY,'thiqa-theme'].includes(k))localStorage.removeItem(k)}catch(e){}LS.set(DV.MSG,msg);KV.clear();KEEP.clear('work');KEEP.clear('pics')}
+function dvWipe(st){if(DV.gone)return new Promise(()=>{});DV.gone=true;KP.on=false;LS.set(DV.MSG,st);try{S.db.logout()}catch(e){}dvClean();setTimeout(()=>location.reload(),400);return new Promise(()=>{})}
+const DVT={off:'المدير وقّف هالحساب. إذا في غلط، احكي معو.',out:'المدير طلّع هالجهاز من الحساب. إذا فتت من جديد بدك موافقته.',no:'المدير رفض هالجهاز.'};
+function dvSay(){const m=LS.get(DV.MSG);if(m&&DVT[m])$('#lockerr').textContent=DVT[m]}
+function dvShow(k){const T={wait:['🔒','هالجهاز مو معتمد','كلمة السر صحيحة، بس هالجهاز لازم يوافق عليه المدير أول مرة.','وصل الطلب للمدير، ناطرين موافقته'],no:['⛔','المدير رفض هالجهاز','إذا في غلط، احكي معو ليوافق عليه من شاشة «الأجهزة».',''],none:['🔒','هالحساب ما إلو صلاحية','احكي مع المدير ليضيفك من «المستخدمين والصلاحيات».',''],
+    net:['📶','لازم يكون في نت هلّق','صرلك أكتر من ٣ أيام بلا نت، والبرنامج لازم يتأكد من حسابك.','عم حاول كل شوي'],net0:['📶','لازم يكون في نت هلّق','هالجهاز لسا مو معتمد، ولازم يتأكد من السيرفر.','عم حاول كل شوي']}[k];
+  const g=$('#devgate');if(g.dataset.k===k&&!g.hidden)return;g.dataset.k=k;g.innerHTML=`<span style="font-size:56px;line-height:1.2" aria-hidden="true">${T[0]}</span><b style="font-family:var(--display);font-size:var(--fs-5)">${T[1]}</b><span style="max-width:340px;line-height:1.9">${T[2]}</span>${T[3]?`<span class="chip c-due" style="font-size:var(--fs-2);padding:6px 16px;white-space:normal">${T[3]}</span>`:''}<button class="btn" type="button" data-act="dv-exit" style="width:min(260px,100%)">خروج</button>${k==='wait'?'<span class="small" style="color:var(--on-cover-muted)">بس يوافق المدير بيفتح البرنامج لحالو</span>':''}`;g.hidden=false}
+/* قبل فتح الدفتر. جهاز معروف: بيفتح فوراً وبيتأكد بالخلفية (بلا أي بطء). جهاز جديد: بيستنى جواب السيرفر */
+async function dvGate(){const p0=dvGet(),p=p0&&p0.em===dvEm()?p0:null,late=()=>p&&p.role!=='owner'&&(Date.now()-p.at>2592e5||p.at-Date.now()>36e5);
+  if(p&&p.st==='ok'&&!late()){setTimeout(dvBeat,1500);return''}
+  for(;;){let r;try{r=await dvHello()}catch(e){
+      if(e.code==='auth'){const g=await dvGone();if(g)return dvWipe(g);$('#devgate').hidden=true;return'login'}
+      if(e.code==='unavailable'){if((!p||p.st==='new')&&!late()){if(!p)dvSet('new');return''}dvShow(p&&p.st!=='ok'&&p.st!=='new'?'net0':'net');await sleep(8000);continue}
+      $('#devgate').hidden=true;return''}
+    const v=dvCheck(r);if(v==='ok'){$('#devgate').hidden=true;return''}if(v==='gone')return dvWipe(r.st);
+    dvShow(r.st);await sleep(r.st==='wait'?6000:20000)}}
+function dvCheck(r){if(!r||!r.st)return'ok';if(r.st==='off'||r.st==='out')return'gone';DV.at=Date.now();
+  if(r.st==='ok'||(r.st!=='none'&&!r.on)){dvSet('ok',r.role);const w=+r.w||0;if(w!==DV.w){DV.w=w;try{pendPaint();if(S.view==='settings')renderSettings()}catch(e){}}return'ok'}
+  dvSet(r.st,r.role);return'no'}
+async function dvBeat(){if(DV.busy||DV.gone||!EXT||!S.db||!S.db.signedIn())return;DV.busy=true;try{const r=await dvHello(),v=dvCheck(r);if(v==='gone')dvWipe(r.st);else if(v==='no'){dvShow(r.st);KP.on=false;setTimeout(()=>location.reload(),600)}}
+  catch(e){if(e.code==='auth'){const g=await dvGone();if(g)dvWipe(g)}}finally{DV.busy=false}}
+setInterval(()=>{if(!EXT||document.hidden||!$('#devgate').hidden||!S.F||!S.F.roleOK)return;if(Date.now()-DV.at>(isOwner()&&!isView()?3e5:55e3))dvBeat()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&EXT&&S.F&&S.F.roleOK&&Date.now()-DV.at>55e3)dvBeat()});
+/* تنبيه عند المدير فوق الرئيسية والصندوق */
+function dvPaint(){document.querySelectorAll('.devcard').forEach(x=>x.remove());if(!DV.w)return;['#v-home','#v-cash'].forEach(s=>{const el=$(s);if(!el)return;const c=document.createElement('div');c.className='card duecard devcard';c.innerHTML=`<div class="sechead"><b>📱 جهاز جديد بيستنى موافقتك</b><span class="chip c-due">${DV.w}</span></div><button class="btn primary" type="button" data-act="dv-open">شوف مين</button>`;el.prepend(c)})}
+function dvAgo(t){const m=Math.max(0,Math.round((Date.now()-Date.parse(t))/6e4));if(!isFinite(m))return'';if(m<3)return'هلّق';if(m<60)return'قبل '+m+' دقيقة';const h=Math.round(m/60);if(h<24)return'قبل '+(h===1?'ساعة':h===2?'ساعتين':h+(h<11?' ساعات':' ساعة'));const d=Math.round(h/24);return'قبل '+(d===1?'يوم':d===2?'يومين':d+(d<11?' أيام':' يوم'))}
+async function devSheet(){if(isView()||isSeller())return;openSheet('<h2>📱 الأجهزة</h2><div class="empty">جارٍ التحميل…</div>');
+  try{DV.L=await S.db.table('rpc/acc_dev_list','',{method:'POST',quiet:true,body:'{}'})}catch(e){openSheet('<h2>📱 الأجهزة</h2><div class="empty">لازم يكون في نت لتشوف الأجهزة. جرّب بعد شوي.</div><button class="btn" type="button" data-act="close">إغلاق</button>');return}
+  const n=(DV.L.devs||[]).filter(d=>d.st==='wait').length;if(n!==DV.w){DV.w=n;dvPaint()}devPaint()}
+function dvRow(d,loose){const st=d.me?'<span class="chip c-credit">هاد الجهاز</span>':loose?'<span class="chip c-zero">دخول بلا تسجيل</span>':d.st==='ok'?'<span class="chip c-credit">معتمد</span>':d.st==='wait'?'<span class="chip c-due">بيستنى موافقتك</span>':d.st==='no'?'<span class="chip c-debt">مرفوض</span>':'<span class="chip c-zero">طلع</span>';
+  const B=(v,l,c)=>`<button class="btn ${c}" type="button" data-act="dv-set" data-id="${esc(d.id)}" data-v="${v}" data-l="${l}" style="flex:1">${S.armed==='dv'+v+d.id?'متأكد؟ اكبس كمان مرة':l}</button>`;
+  const bt=d.me?'':loose||d.st==='ok'?B('out','طلّع هالجهاز','danger'):d.st==='wait'?B('ok','✅ موافق','primary')+B('no','⛔ رفض','danger'):d.st==='no'?B('ok','✅ وافق عليه',''):'';
+  return`<div class="card" style="gap:8px${d.st==='wait'&&!loose?';border:2px solid var(--due)':''}"><div class="sechead"><b>${d.own?'إنت':esc(d.who||'')}</b>${st}</div><span class="small muted" style="line-height:1.9">${esc(dvName(d.ua)===('موبايل أندرويد')&&d.name?d.name:dvName(d.ua))}${dvApp(d.ua)?' · '+dvApp(d.ua):''}<br>${d.ip?`<bdi dir="ltr" class="num">IP ${esc(d.ip)}</bdi> · `:''}آخر نشاط ${dvAgo(d.seen)}</span>${bt?`<div style="display:flex;gap:8px;flex-wrap:wrap">${bt}</div>`:''}</div>`}
+function devPaint(){const o=DV.L||{},A=o.devs||[],L=o.loose||[],W=A.filter(d=>d.st==='wait'),K=A.filter(d=>d.st==='ok').sort((a,b)=>(b.me?1:0)-(a.me?1:0)),X=A.filter(d=>d.st==='no'),O=A.filter(d=>d.st==='out').slice(0,20);
+  openSheet(`<h2>📱 الأجهزة</h2>${W.map(d=>dvRow(d)).join('')}${K.map(d=>dvRow(d)).join('')}
+   ${L.length?`<b>دخلات تانية</b><span class="small muted">من المكتب أو لوحة المتجر أو نسخة قديمة. إذا في شي ما بتعرفه، طلّعه.</span>${L.map(d=>dvRow(d,1)).join('')}`:''}
+   ${X.length?`<b>مرفوضة</b>${X.map(d=>dvRow(d)).join('')}`:''}
+   ${O.length?`<details><summary class="small muted" style="padding:10px 0;cursor:pointer">أجهزة طلعت (${O.length})</summary>${O.map(d=>dvRow(d)).join('')}</details>`:''}
+   <div class="card" style="gap:8px"><div class="sechead"><b>منع الأجهزة الغريبة</b><span class="chip ${o.on?'c-credit':'c-due'}">${o.on?'🔒 شغّال':'مطفي'}</span></div><span class="small muted" style="line-height:1.9">${o.on?'الموظف ما بيفوت إلا من جهاز وافقت عليه. وإنت بتفوت بكلمة السر مع رمز Google.':'هلّق كلمة السر لحالها بتفتح حساب الموظف من أي جهاز.'}</span><button class="btn ${o.on?'danger':'primary'}" type="button" data-act="dv-on" data-v="${o.on?0:1}">${S.armed==='dvon'?'متأكد؟ اكبس كمان مرة':o.on?'إيقاف المنع':'🔒 شغّل المنع'}</button></div>
+   <span class="small muted" style="line-height:1.9">الـ IP بيدل على شركة النت مو على المكان، وبيتغيّر مع الـ VPN.</span><button class="btn" type="button" data-act="close">إغلاق</button>`)}
+const dvRpc=(f,b)=>S.db.table('rpc/'+f,'',{method:'POST',body:JSON.stringify(b)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="dv-"]');if(!b)return;const a=b.dataset.act,D=b.dataset;
+  if(a==='dv-open'){devSheet();return}
+  if(a==='dv-exit'){b.disabled=true;LS.set(DV.ST,null);nfOff().finally(()=>{S.db.logout(true);LS.set('thiqa-email',null);location.reload()});return}
+  if(a==='dv-set'){const k='dv'+D.v+D.id;if(D.v!=='ok'&&S.armed!==k){S.armed=k;devPaint();return}S.armed=null;guard(async()=>{await dvRpc('acc_dev_set',{p_id:D.id,p_st:D.v});toast(D.v==='ok'?'✅ صار معتمد، وبيفتح البرنامج لحالو':D.v==='no'?'⛔ انرفض الجهاز':'✅ طلع الجهاز من الحساب');await devSheet()});return}
+  if(a==='dv-on'){if(S.armed!=='dvon'){S.armed='dvon';devPaint();return}S.armed=null;guard(async()=>{await dvRpc('acc_dev_enforce',{p_on:D.v==='1'});toast(D.v==='1'?'🔒 المنع اشتغل':'المنع وقف');await devSheet()});return}
+  if(a==='dv-stop'){openSheet(`<h2>توقيف ${esc(D.n)}؟</h2><div class="card" style="border:2px solid var(--debt);line-height:2"><span>• بيطلع فوراً من كل أجهزتو</span><span>• كلمة سرو ما بقى تفتح شي</span><span>• بتوقف إشعاراتو</span><span>• فواتيرو ودوامو ورواتبو بتضل عندك</span></div><div class="note small" style="line-height:1.9">إذا عندو شغل لسا ما انرفع من موبايلو بيضيع. وإذا موبايلو بلا نت، بيضل يشوف المحفوظ عندو لحد ما يتصل، أو ٣ أيام بالكتير.</div><button class="btn primary" type="button" data-act="dv-stop2" data-id="${esc(D.id)}" style="background:var(--debt);border-color:var(--debt)">⛔ إي، وقّفو</button><button class="btn" type="button" data-act="f-users">تراجع</button>`);return}
+  if(a==='dv-stop2'||a==='dv-back'){const on=a==='dv-stop2';guard(async()=>{await dvRpc('acc_staff_stop',{p_email:D.id,p_on:on});AT.rolesAt=0;try{chRooms()}catch(e){}toast(on?'⛔ توقّف، وطلع من كل أجهزتو':'✅ رجع. أول ما يفوت بيوصلك إشعار لتوافق على جهازو');await usersSheet()});return}
+});
 /* roles: the owner adds a staff e-mail with role «sales»; the database rules (roles.sql) enforce it on the server */
-async function roleLoad(){if(!EXT||!S.db)return;const em=(LS.get('thiqa-email')||'').toLowerCase();if(!em){/* جهاز المدير بلا إيميل محفوظ: بيضل مدير متل قبل */S.F.roleOK=true;try{dlLoad()}catch(e){}try{arCheck()}catch(e){}return}try{const s=await S.db.doc('roles/'+em).get();const rl=s.exists?s.data().role:'';S.F.role=rl==='sales'?'sales':rl==='view'?'view':'owner';S.F.rname=s.exists?(s.data().name||''):'';S.F.rdoc=s.exists?s.data():{}}catch(e){}S.F.roleOK=true;roleApply();try{dlLoad()}catch(e){}try{attTick()}catch(e){}try{arCheck()}catch(e){}}
+async function roleLoad(){if(!EXT||!S.db)return;const em=(LS.get('thiqa-email')||'').toLowerCase();if(!em){/* جهاز المدير بلا إيميل محفوظ: بيضل مدير متل قبل */S.F.roleOK=true;try{dlLoad()}catch(e){}try{arCheck()}catch(e){}return}try{const s=await S.db.doc('roles/'+em).get();const rl=s.exists?s.data().role:dvRole();S.F.role=rl==='sales'?'sales':rl==='view'?'view':'owner';S.F.rname=s.exists?(s.data().name||''):'';S.F.rdoc=s.exists?s.data():{}}catch(e){}S.F.roleOK=true;roleApply();try{dlLoad()}catch(e){}try{attTick()}catch(e){}try{arCheck()}catch(e){}}
 /* the server calls (POST) that staff and view accounts may make. A new call used by an employee screen must be added here, else it fails on his device only */
-const STAFF_CALLS=/^(acc_chat|acc_notify|rpc\/acc_(chat_seen|presence_ping|presence_sec|presence_ntf|att_mark4|att_me|att_places|now|fcm_cfg|push_reg|push_diag|push_off))$/;
+const STAFF_CALLS=/^(acc_chat|acc_notify|rpc\/acc_(chat_seen|presence_ping|presence_sec|presence_ntf|att_mark4|att_me|att_places|now|fcm_cfg|push_reg|push_diag|push_off|dev_hello))$/;
 /* «👁 مشاهدة فقط»: sees everything like the owner, can change nothing (blocked here and by the database rules) */
 const isView=()=>S.F.role==='view';
 function viewLock(){const d=S.db;if(!d||d._vw)return;d._vw=1;let last=0,tap=0;document.addEventListener('pointerdown',()=>{tap=Date.now()},true);
@@ -6309,7 +6378,7 @@ async function pendLoad(){if(!S.db||!isOwner()||isView()||isSeller())return;try{
   /* something new from the staff → tell the owner straight away */
   const N=(S.apq||[]).length+pendDrafts().length;if(S.apqN!=null&&N>S.apqN){toast('📥 وصلك شي جديد من الموظف، بانتظار تأكيدك');try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}}S.apqN=N}
 const pendDrafts=()=>(S.orders||[]).filter(o=>o.by&&o.st!=='d'&&!o.invNo);
-function pendPaint(){if(!isOwner()||isView()||isSeller())return;document.querySelectorAll('.pendcard').forEach(x=>x.remove());document.querySelectorAll('nav .nbadge').forEach(x=>x.remove());const P=S.apq||[],D=pendDrafts(),N=P.length+D.length;if(!N)return;
+function pendPaint(){if(!isOwner()||isView()||isSeller())return;try{dvPaint()}catch(e){}document.querySelectorAll('.pendcard').forEach(x=>x.remove());document.querySelectorAll('nav .nbadge').forEach(x=>x.remove());const P=S.apq||[],D=pendDrafts(),N=P.length+D.length;if(!N)return;
   document.querySelectorAll('nav [data-view=home],nav [data-view=cash]').forEach(bt=>{const g=document.createElement('span');g.className='nbadge';g.textContent=N;bt.appendChild(g)});
   ['#v-home','#v-cash'].forEach(sel=>{const el=$(sel);if(!el)return;
   const c=document.createElement('div');c.className='card duecard pendcard';c.innerHTML=`<div class="sechead"><b>📥 بانتظار تأكيدك</b><span class="chip c-due">${P.length+D.length}</span></div><span class="small muted">${P.length?`دفعات وحركات صندوق: <b class="num">${P.length}</b>`:''}${P.length&&D.length?' · ':''}${D.length?`فواتير مكتوبة من الموظفين: <b class="num">${D.length}</b>`:''}</span><button class="btn primary" type="button" data-act="f-pend">مراجعة وتأكيد</button>`;el.prepend(c)})}
@@ -6324,12 +6393,13 @@ function roleApply(){setTimeout(pendLoad,1500);chatInit();nfInit();setTimeout(sc
 function atUserHTML(u){const E=(S.staff||[]).filter(e=>empActive(e)&&!ownerRole(e));const on=u.att===true;
   return`<small style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px"><select data-uemp="${esc(u.id)}" style="border:1px solid var(--edge);border-radius:8px;padding:4px;background:var(--bg)"><option value="">الموظف: اختار…</option>${E.map(e=>`<option value="${esc(e.id)}" ${u.emp===e.id?'selected':''}>${esc(e.name)}</option>`).join('')}</select>
    <button class="btn sm${on?' primary':''}" type="button" data-act="at-u" data-id="${esc(u.id)}" data-v="${on?0:1}">${on?'👆 الدوام بالبصمة: مفروض ✅':'👆 فرض الدوام بالبصمة'}</button>${on&&!u.emp?'<span class="chip c-debt">اختار الموظف لحتى ينكتب بدفتر الدوام</span>':''}</small>`}
-async function usersSheet(){openSheet('<h2>👥 المستخدمين والصلاحيات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('roles').get();L=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){}
+async function usersSheet(){openSheet('<h2>👥 المستخدمين والصلاحيات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('roles').get();L=s.docs.map(d=>({id:d.id,...d.data()}));AT.roles=L;AT.rolesAt=Date.now()}catch(e){}
   let SEC={},NT={};try{for(const r of (await S.db.table('acc_presence','?select=email,sec,ntf',{quiet:true})||[])){const k=String(r.email||'').toLowerCase();SEC[k]=r.sec;NT[k]=r.ntf}}catch(e){}
   const secH=e=>{const v=SEC[String(e).toLowerCase()];return v==='on'?'<span class="chip c-credit">🔒 جهازو محمي</span>':v==='none'?'<span class="chip c-debt">⚠️ جوالو بلا قفل (البرنامج مسكّر عليه)</span>':v==='old'?'<span class="chip c-debt">⚠️ تطبيق أندرويد قديم</span>':v==='web'?'<span class="chip c-zero">💻 بيفوت من المتصفح أو اللابتوب بلا بصمة</span>':v==='pin'?'<span class="chip c-credit">🔢 جهازو محمي برمز سرّي</span>':''};
   const ntfH=e=>{const v=NT[String(e).toLowerCase()];return v==='on'?'<span class="chip c-credit">🔔 إشعاراتو شغّالة</span>':v==='off'?'<span class="chip c-debt">🔕 مسكّر الإشعارات (البرنامج مسكّر عليه)</span>':v==='nogoogle'?'<span class="chip c-due">⚠️ غوغل ما عم يوصّل إشعارات لجوالو</span>':v==='web'?'<span class="chip c-zero">🔔 جرس بس (بيفوت من اللابتوب)</span>':'<span class="chip c-zero">🔔 لسا ما فتح النسخة الجديدة</span>'};
-  openSheet(`<h2>👥 المستخدمين والصلاحيات</h2><div class="note small" style="line-height:1.9"><b>طريقة إضافة موظف:</b><br>١. من Supabase ← Authentication ← Add user: اكتب إيميله وكلمة سر وفعّل Auto Confirm. لاسم مستخدم بدل إيميل (مثلاً ASB70) اكتب بـ Supabase: <span dir="ltr">asb70@thiqa.local</span>.<br>٢. اكتب هون الإيميل أو اسم المستخدم (ASB70) واكبس «إضافة».<br>٣. بيفتح البرنامج وبيدخل بإيميله. «بيّاع» بيكتب فواتير (ما بتنزل إلا بعد تأكيدك)، بيسجّل مقبوضات ومصاريف، وبيسجّل دفعات زبائن (ما بتنحسب إلا بعد تأكيدك)، وبيشوف الكميات بس، وما بيشوف أرصدة ولا أرباح ولا الإعدادات، و«👁 مشاهدة فقط» بيشوف كل شي متلك وما بيقدر يغيّر ولا شي (محمي من السيرفر كمان).<br><b>مرة وحدة بس:</b> شغّل ملف <span dir="ltr">roles.sql</span> بـ Supabase ← SQL Editor حتى تنحمى البيانات من السيرفر كمان.</div>
-   ${L.length?`<div class="list">${L.map(u=>`<div class="row"><span class="who"><b dir="ltr" style="text-align:right">${esc(String(u.id).replace(/@thiqa\.local$/,''))}</b><small><span class="chip c-zero">${u.role==='sales'?'بيّاع':u.role==='view'?'👁 مشاهدة فقط':esc(u.role)}</span>${u.name?`<span>${esc(u.name)}</span>`:''}${secH(u.id)}${ntfH(u.id)}</small>${atUserHTML(u)}</span><button class="btn sm danger" type="button" data-act="f-user-del" data-id="${esc(u.id)}">${S.armed==='ud'+u.id?'تأكيد':'إزالة'}</button></div>`).join('')}</div>`:'<span class="small muted">ما في موظفين بحسابات بعد.</span>'}
+  openSheet(`<h2>👥 المستخدمين والصلاحيات</h2><div class="note small" style="line-height:1.9"><b>طريقة إضافة موظف:</b><br>١. من Supabase ← Authentication ← Add user: اكتب إيميله وكلمة سر وفعّل Auto Confirm. لاسم مستخدم بدل إيميل (مثلاً ASB70) اكتب بـ Supabase: <span dir="ltr">asb70@thiqa.local</span>.<br>٢. اكتب هون الإيميل أو اسم المستخدم (ASB70) واكبس «إضافة».<br>٣. بيفتح البرنامج وبيدخل بإيميله، وبيوصلك إشعار لتوافق على جهازه أول مرة. «بيّاع» بيكتب فواتير (ما بتنزل إلا بعد تأكيدك)، بيسجّل مقبوضات ومصاريف، وبيسجّل دفعات زبائن (ما بتنحسب إلا بعد تأكيدك)، وبيشوف الكميات بس، وما بيشوف أرصدة ولا أرباح ولا الإعدادات، و«👁 مشاهدة فقط» بيشوف كل شي متلك وما بيقدر يغيّر ولا شي (محمي من السيرفر كمان).</div>
+   ${L.some(u=>u.role!=='off')?`<div class="list">${L.filter(u=>u.role!=='off').map(u=>`<div class="row"><span class="who"><b dir="ltr" style="text-align:right">${esc(String(u.id).replace(/@thiqa\.local$/,''))}</b><small><span class="chip c-zero">${u.role==='sales'?'بيّاع':u.role==='view'?'👁 مشاهدة فقط':esc(u.role)}</span>${u.name?`<span>${esc(u.name)}</span>`:''}${secH(u.id)}${ntfH(u.id)}</small>${atUserHTML(u)}</span>${isView()?'':`<button class="btn sm danger" type="button" data-act="dv-stop" data-id="${esc(u.id)}" data-n="${esc(u.name||String(u.id).split('@')[0])}">⛔ إيقاف`}${isView()?'':'</button>'}</div>`).join('')}</div>`:'<span class="small muted">ما في موظفين بحسابات بعد.</span>'}
+   ${L.some(u=>u.role==='off')?`<div class="card" style="background:var(--sunk)"><b>موقوفين</b><span class="small muted">تركوا الشغل. ما بيقدروا يفوتوا، وسجلاتهم محفوظة.</span><div class="list">${L.filter(u=>u.role==='off').map(u=>`<div class="row"><span class="who"><b>${esc(u.name||String(u.id).split('@')[0])}</b><small><span class="chip c-debt">موقوف</span>${u.offAt?`<span class="num">${dmy(String(u.offAt).slice(0,10))}</span>`:''}</small></span>${isView()?'':`<button class="btn sm" type="button" data-act="dv-back" data-id="${esc(u.id)}">↩️ رجّعو للشغل</button>`}</div>`).join('')}</div></div>`:''}
    <form id="userform" class="card"><b>إضافة مستخدم</b><div class="grid2"><div class="field"><label for="us-e">الإيميل أو اسم المستخدم</label><input id="us-e" type="text" autocapitalize="none" dir="ltr" required></div><div class="field"><label for="us-n">الاسم</label><input id="us-n"></div></div>
     <div class="field"><label>الصلاحية</label><div class="seg"><button type="button" data-act="f-urole" data-v="sales" aria-pressed="${(S.F.urole||'sales')==='sales'}">بيّاع: يكتب وإنت بتأكد</button><button type="button" data-act="f-urole" data-v="view" aria-pressed="${S.F.urole==='view'}">👁 مشاهدة فقط: بيشوف كل شي وما بيعدّل</button></div></div><button class="btn primary" type="submit">إضافة</button></form>
    <button class="btn" type="button" data-act="close">إغلاق</button>`)}
@@ -6587,7 +6657,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]
   if(a==='f-sfx-ok'||a==='f-sfx-bio'){guard(()=>sfxOk(a==='f-sfx-bio'));return}
   if(a==='f-alf'){S.F.alf=D.v;auditRender();return}
   if(a==='f-users'){usersSheet();return}
-  if(a==='f-user-del'){if(S.armed!=='ud'+D.id){S.armed='ud'+D.id;b.textContent='تأكيد';return}fguard(async()=>{await S.db.doc('roles/'+D.id).delete();audit('role','إزالة مستخدم',{email:D.id});S.armed=null;usersSheet()});return}
 });
 async function unlockAsk(){const bio=BIO.on&&bioKind();if(bio){let ok=false;try{ok=await bioAuth()}catch(e){}if(ok){doUnlock();return}}
   if(!LK.pin){doUnlock();return}openSheet(`<h2>فتح الإقفال</h2><form id="unlockform"><div class="field"><label for="ul-pin">رمز الدخول</label><input id="ul-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></div><div class="grid2"><button class="btn primary" type="submit">فتح</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`)}
@@ -6616,6 +6685,7 @@ document.addEventListener('submit',e=>{const f=e.target,id=f.id;if(!['whyform','
   if(id==='fyform'){(async()=>{if(await pinCheck($('#fy-pin').value))fyClose();else toast('الرمز غير صحيح')})()}
   if(id==='unlockform'){(async()=>{if(await pinCheck($('#ul-pin').value))doUnlock();else toast('الرمز غير صحيح')})()}
   if(id==='userform'){const em=uName($('#us-e').value).toLowerCase(),nm=$('#us-n').value.trim();if(!/^[^@\s]+@[^@\s]+$/.test(em)){toast('اكتب إيميل صحيح');return}if(em===(LS.get('thiqa-email')||'').toLowerCase()){toast('هذا إيميلك أنت');return}
+    if((AT.roles||[]).some(u=>u.id===em&&u.role==='off')){toast('هالموظف موقوف. اكبس «رجّعو للشغل» فوق');return}
     const rl=S.F.urole==='view'?'view':'sales';fguard(async()=>{await S.db.doc('roles/'+em).set({role:rl,name:nm,at:new Date().toISOString()});audit('role',rl==='view'?'إضافة مستخدم مشاهدة فقط':'إضافة مستخدم بيّاع',{email:em,name:nm});usersSheet();toast('انضاف '+em+(rl==='view'?' بصلاحية مشاهدة فقط':' كبيّاع'))})}
 },true);
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset)return;
@@ -7602,7 +7672,7 @@ function chBadge(){const n=Object.values(CH.unread).reduce((a,b)=>a+b,0),b=$('#c
 async function chUnread(){if(!CH.ok||!S.db||document.hidden)return;if(!chOwner()&&!chMe())return;
   try{const a=await S.db.table('acc_chat','?select=room,by&seen=is.null&limit=1000')||[];const u={};for(const m of a)if(!chMine(m))u[m.room]=(u[m.room]||0)+1;CH.unread=u;chBadge();if(S.view==='chat'&&!CH.cur&&chOwner())renderChat()}
   catch(e){if(e&&e.status===404)CH.ok=false}}
-async function chRooms(){if(!chOwner())return;try{const s=await S.db.collection('roles').get();CH.rooms=s.docs.map(d=>({id:d.id.replace(/^roles\//,'').toLowerCase(),name:(d.data()||{}).name||''})).filter(r=>r.id.includes('@'))}catch(e){}
+async function chRooms(){if(!chOwner())return;try{const s=await S.db.collection('roles').get();CH.rooms=s.docs.map(d=>({id:d.id.replace(/^roles\//,'').toLowerCase(),name:((d.data()||{}).name||d.id.split('@')[0])+((d.data()||{}).role==='off'?' (موقوف)':''),off:(d.data()||{}).role==='off'})).filter(r=>r.id.includes('@'))}catch(e){}
   try{const a=await S.db.table('acc_chat','?select=room,by,body,at&order=id.desc&limit=300')||[];for(const m of a)if(!CH.last[m.room]||CH.last[m.room].at<m.at)CH.last[m.room]=m}catch(e){}}
 async function chLoad(room){try{const a=await S.db.table('acc_chat','?room=eq.'+encodeURIComponent(room)+'&select=id,room,by,body,at,seen,bc&order=id.desc&limit=80')||[];
   const old=CH.msgs[room]||[],seen=new Map(old.map(m=>[m.id,m]));for(const m of a)seen.set(m.id,m);
@@ -7640,12 +7710,12 @@ async function chSubmit(){if(CH.busy)return;const i=$('#chin'),body=(i.value||''
   try{const a=await chSend(room,body);if(a&&a[0]){CH.msgs[room]=[...(CH.msgs[room]||[]),a[0]];CH.last[room]=a[0]}i.value='';renderChat();}
   catch(e){toast(e&&e.code==='unavailable'?'ما في إنترنت، الرسالة ما انبعتت. جرّب كمان شوي.':'ما انبعتت الرسالة، جرّب مرة تانية.')}
   finally{CH.busy=false}}
-function chAllSheet(){openSheet(`<h2>📢 رسالة جماعية</h2><form id="challform"><div class="field"><label>لمين؟</label><div class="chpk" id="chpk"><label><input type="checkbox" id="chpk-all">الكل (${CH.rooms.length})</label>${CH.rooms.map(r=>`<label><input type="checkbox" class="chpk-1" value="${esc(r.id)}">${esc(chName(r.id))}</label>`).join('')}</div></div><div class="field"><label for="chall">الرسالة</label><textarea id="chall" rows="3" maxlength="1000"></textarea></div><div class="grid2"><button class="btn primary" type="submit" id="chall-go" disabled>اختار لمين</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`)}
+function chAllSheet(){openSheet(`<h2>📢 رسالة جماعية</h2><form id="challform"><div class="field"><label>لمين؟</label><div class="chpk" id="chpk"><label><input type="checkbox" id="chpk-all">الكل (${CH.rooms.filter(r=>!r.off).length})</label>${CH.rooms.filter(r=>!r.off).map(r=>`<label><input type="checkbox" class="chpk-1" value="${esc(r.id)}">${esc(chName(r.id))}</label>`).join('')}</div></div><div class="field"><label for="chall">الرسالة</label><textarea id="chall" rows="3" maxlength="1000"></textarea></div><div class="grid2"><button class="btn primary" type="submit" id="chall-go" disabled>اختار لمين</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`)}
 const chPicked=()=>[...document.querySelectorAll('.chpk-1:checked')].map(x=>x.value);
 function chPickSync(t){const L=[...document.querySelectorAll('.chpk-1')],all=$('#chpk-all'),go=$('#chall-go');if(!all||!go)return;if(t===all)L.forEach(x=>x.checked=all.checked);const n=chPicked().length;all.checked=!!n&&n===L.length;go.disabled=!n;go.textContent=!n?'اختار لمين':all.checked?'إرسال للكل':'إرسال لـ '+n}
 async function chAllSubmit(){const body=($('#chall').value||'').trim(),to=chPicked();if(CH.busy)return;if(!to.length){toast('اختار لمين بدك تبعت');return}if(!body){toast('اكتب الرسالة أول');$('#chall').focus();return}
   /* «للكل» بس إذا انبعتت للكل عن جد؛ غير هيك بتوصل للموظف كرسالة عادية */
-  const bc=to.length===CH.rooms.length,no=CH.rooms.filter(r=>!to.includes(r.id)),go=$('#chall-go');CH.busy=true;if(go)go.disabled=true;
+  const RL=CH.rooms.filter(r=>!r.off),bc=to.length===RL.length,no=RL.filter(r=>!to.includes(r.id)),go=$('#chall-go');CH.busy=true;if(go)go.disabled=true;
   try{await S.db.table('acc_chat','',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(to.map(room=>({room,by:'',body,bc})))});
     openSheet(`<h2>✅ انبعتت الرسالة</h2><p class="small muted">${bc?'راحت للكل:':'راحت لهدول بس:'}</p><div class="list" style="max-height:45vh;overflow-y:auto">${to.map(r=>`<div class="row"><span class="who"><b>${esc(chName(r))}</b></span><span>✓</span></div>`).join('')}</div>${no.length?`<p class="small muted">ما انبعتت لـ: ${esc(no.map(r=>chName(r.id)).join('، '))}</p>`:''}<button class="btn primary" type="button" data-act="close">تمام</button>`);
     await chRooms();if(S.view==='chat')renderChat()}
@@ -7676,7 +7746,7 @@ function nfGo(l){l=String(l||'');closeSheet();
   else if(l.startsWith('i:')){const[,cid,iv]=l.split(':');wc(cid,()=>{show('detail',cid);setTimeout(()=>{if(S.view==='detail'&&S.cid===cid&&iv)invView(iv)},300)})}
   else if(l==='ord'){if(typeof webSheet==='function'){if(isView())webLoad().then(webSheet);else webSheet()}}
   else if(l==='scout'||l==='scout:ar'||l==='scout:yw'){SC.tab=l==='scout'?'new':l.slice(6);show('scout')}
-  else if(l==='upd')nfUpd();else if(l==='apk')nfApk()
+  else if(l==='dev')devSheet();else if(l==='upd')nfUpd();else if(l==='apk')nfApk()
   else if(l.startsWith('c:')){const id=l.slice(2);wc(id,()=>show('detail',id))}
   else nfSheet()}
 /* إشعار «نزلت نسخة جديدة»: بيحدّث التطبيق فوراً، أو بيفتح تنزيل الـAPK */
@@ -8206,7 +8276,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261225-0900';
+const BUILD='20261225-2200';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -8276,7 +8346,7 @@ function updBusy(){if((S.sel&&S.sel.size||S.csel&&S.csel.size)&&!updIdle(6e5))re
   if(!$('#prfull').hidden||!$('#prpanel').hidden)return true;
   for(const t of UT.typed){if(!t.isConnected){UT.typed.delete(t);continue}if(String(t.value).trim()&&t.value!==t.defaultValue&&(t.id==='chin'||t.getClientRects().length))return true}
   /* any full-screen window that is not one of the fixed screens (photo, camera, item card, crop…) */
-  for(const el of document.body.children){if(/^(app|updgate|attgate|ntfgate)$/.test(el.id)||/^(SCRIPT|STYLE)$/.test(el.tagName))continue;const r=el.getBoundingClientRect();if(r.width*r.height>innerWidth*innerHeight*.25)return true}
+  for(const el of document.body.children){if(/^(app|updgate|attgate|ntfgate|devgate)$/.test(el.id)||/^(SCRIPT|STYLE)$/.test(el.tagName))continue;const r=el.getBoundingClientRect();if(r.width*r.height>innerWidth*innerHeight*.25)return true}
   return false}
 /* open version t from the copy on this device. At most 3 tries, then one every half hour, so it can never loop */
 function updApply(t){let r={};try{r=JSON.parse(LS.get('thiqa-upd-try')||'{}')||{}}catch(e){}const n=r.v===t?+r.n||0:0;if(n>=3&&Date.now()-(+r.at||0)<18e5)return false;
@@ -8488,7 +8558,7 @@ async function kpBoot(){const em=kpKey();KP.view0=S.view;let r=await KEEP.get('w
   const D=864e5;if(r&&Date.now()-r.at>7*D)r=null;if(old&&Date.now()-old.at>7*D)old=null;
   {const d=today()+BUILD;if(LS.get('thiqa-keep-pd')!==d){LS.set('thiqa-keep-pd',d);kpPic.clear()}}
   if(!r&&!old){LS.set(KPB,null);KP.on=true;return}
-  const gone=()=>['lock','attgate','ntfgate','updgate'].every(i=>$('#'+i).hidden)&&$('#loginform').hidden!==false;
+  const gone=()=>['lock','attgate','ntfgate','updgate','devgate'].every(i=>$('#'+i).hidden)&&$('#loginform').hidden!==false;
   await kpWait(()=>S.db&&S.setOK&&S.loaded&&S.F&&S.F.roleOK&&S.products&&Object.keys(S.products).length&&gone(),6*36e5);await kpWait(()=>S.stockLoaded&&S.orders,8000);
   if(kpKey()!==em){KP.on=true;return}
   if(r&&r.wl){S.wlDirty={...r.wl,...(S.wlDirty||{})};S.wlNew={...r.wl,...(S.wlNew||{})};if(S.wlc)Object.assign(S.wlc,r.wl);wlFlush().then(ok=>{if(ok)kpSoon()})}
@@ -8523,11 +8593,12 @@ if(!navRestore())show('cash');document.addEventListener('visibilitychange',()=>{
 (async()=>{
   const use=n=>window.claude&&window.claude.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
   let db,dl;const notice=$('#notice');
-  if(EXT){db=makeSbDb(netStat);window.addEventListener('offline',()=>netStat('off'));window.addEventListener('online',()=>{db.doc('settings/main').get().catch(()=>{})});dl=browserDl;S.db=db;S.dl=dl;
-    for(;;){if(!db.signedIn())await loginShow();
+  if(EXT){if(LS.get(DV.MSG))dvClean();db=makeSbDb(netStat);window.addEventListener('offline',()=>netStat('off'));window.addEventListener('online',()=>{db.doc('settings/main').get().catch(()=>{})});dl=browserDl;S.db=db;S.dl=dl;
+    for(;;){if(!db.signedIn()){const lg=loginShow();dvSay();await lg;LS.set(DV.MSG,null)}
+      if(await dvGate()==='login'){db.logout(true);continue}
       const slow=setTimeout(()=>{const m=$('#lockmsg');if(m&&!$('#lock').hidden&&$('#loginform').hidden)m.textContent='النت ضعيف، عم حاول… 📶'},6000);
       try{await db.doc('settings/main').get();clearTimeout(slow);break}
-      catch(e){clearTimeout(slow);if(e.code==='auth'){db.logout(true);continue}
+      catch(e){clearTimeout(slow);if(e.code==='auth'){const g=await dvGone();if(g)return dvWipe(g);db.logout(true);continue}
         /* النت مقطوع وما في نسخة محفوظة: منضل نحاول لحالنا بدل ما يوقف البرنامج */
         if(e.code==='unavailable'){const m=$('#lockmsg');if(m&&!$('#lock').hidden)m.textContent='ما في اتصال بالنت، عم حاول كل شوي… 📶';await new Promise(r=>setTimeout(r,8000));continue}
         notice.textContent=e.code==='no_table'?'قاعدة البيانات غير مجهزة بعد. شغّل كود الإعداد في Supabase مرة واحدة ثم أعد فتح الصفحة.':'تعذّر الاتصال بقاعدة البيانات. تحقق من الإنترنت ثم أعد فتح الصفحة.';notice.hidden=false;S.loaded=true;lockHide();refresh();return}}}
