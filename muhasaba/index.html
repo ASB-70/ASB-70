@@ -8196,7 +8196,7 @@ function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='ho
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
 function navSync(){if(!EXT)return;const need=backNeed();if(!need&&BK.d>0){const n=BK.d;BK.d=0;BK.ignore++;history.go(-n)}else if(need&&BK.d===0)history.pushState({d:++BK.d},'')}
 function doBack(){
-  {const z=document.getElementById('tripzoom');if(z){z.remove();return}const pv=document.getElementById('tripprod');if(pv){pv.remove();return}const gv=document.getElementById('tripgrp');if(gv){gv.remove();return}}
+  {const bz=document.querySelector('#bltzoom [data-z="x"]');if(bz){bz.click();return}const z=document.getElementById('tripzoom');if(z){z.remove();return}const pv=document.getElementById('tripprod');if(pv){pv.remove();return}const gv=document.getElementById('tripgrp');if(gv){gv.remove();return}}
   if(!$('#scrim').hidden){
     if(S.picking&&S.draft){S.picking=false;renderInv();return}
     if(S.draft||S.count||(S.imp&&S.imp.items)){if(Date.now()-BK.at<2500){BK.at=0;const dd=draftDirty();if(dd)wipSaveNow();closeSheet();if(dd)toast('💾 الفاتورة انحفظت مؤقتاً، بترجعلها لما تفتح فاتورة لنفس الزبون')}else{BK.at=Date.now();toast('اضغط رجوع مرة ثانية لإلغاء هذه الشاشة')}return}
@@ -8296,7 +8296,8 @@ function checkUpdate(){if(!EXT||BUILD==='dev'||Date.now()-(S.updAt||0)<15000)ret
 /* the button, or a tap on the «new version» notification */
 function updNow(){const t=S.newVer||'';if(!(t>BUILD)){location.replace(location.pathname+'?v='+Date.now());return}
   toast('عم حدّث البرنامج…');updDl(t).then(()=>{if(S.updGo)return;if(updBusy()){toast('نزلت النسخة الجديدة، رح تشتغل أول ما تخلص اللي بإيدك');return}if(!updApply(t))location.replace(location.pathname+'?v='+encodeURIComponent(t))}).catch(()=>toast('ما كمل تنزيل النسخة الجديدة، رح نجرّب مرة تانية لحالنا'))}
-if(EXT){window.addEventListener('popstate',onPop);
+/* زر الرجوع بيسكّر الصورة أو النافذة بس: المتصفح ما بيحرّك الصفحة من عنده، والرجوع بين الشاشات مكانه محفوظ بـ S.vh */
+if(EXT){try{history.scrollRestoration='manual'}catch(e){}window.addEventListener('popstate',onPop);
   new MutationObserver(()=>{if(!$('#scrim').hidden)navPush();navSync()}).observe($('#scrim'),{attributes:true,attributeFilter:['hidden']});
   new MutationObserver(navSync).observe($('#lock'),{attributes:true,attributeFilter:['hidden']});
   checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
