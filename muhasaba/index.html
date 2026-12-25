@@ -171,7 +171,7 @@ span.bpic{display:flex;align-items:center;justify-content:center;font-size:44px;
 #plw .plg .h{font-size:var(--fs-1);color:var(--muted);text-align:center}#plw .plg .l{font-weight:700;font-size:var(--fs-2)}#plw .plg .v{text-align:center;font-weight:700;direction:ltr;background:var(--sunk);border-radius:8px;padding:4px;font-size:var(--fs-2)}
 #plw .hw{color:var(--brand)}#plw .rt{color:var(--credit)}#plw .plpc{font-size:var(--fs-1);color:var(--muted);margin-top:4px}
 #pl-q{font-size:var(--fs-4);padding:12px;border:2px solid var(--brand);border-radius:12px;width:100%;box-sizing:border-box}
-.pstl{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 0 6px}.pstc{position:relative;flex:none;width:132px;height:171px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}.pstc>button:first-child{all:unset;display:block;cursor:zoom-in;width:100%;height:100%}.pstc img{width:100%;height:100%;object-fit:contain;display:block}.pstc .x{all:unset;position:absolute;top:0;inset-inline-end:0;width:44px;height:44px;display:flex;align-items:flex-start;justify-content:flex-end;cursor:pointer}.pstc .x i{margin:6px;width:26px;height:26px;border-radius:50%;background:#101b33d9;color:#fff;font-style:normal;font-size:var(--fs-1);display:flex;align-items:center;justify-content:center}.pstc button:focus-visible{outline:3px solid var(--brand);outline-offset:-3px}#pstgo{display:flex;flex-direction:column;gap:8px}
+.pstl{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:3px 3px 6px}.pstc{all:unset;position:relative;box-sizing:border-box;flex:none;width:68px;height:68px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;cursor:pointer}.pstc[aria-pressed=true]{outline:3px solid var(--brand)}.pstc:focus-visible{outline:3px dashed var(--brand)}.pstc img{width:100%;height:100%;object-fit:contain;display:block}.pstc i{position:absolute;inset:0;background:#101b3399;color:#fff;font-style:normal;font-size:var(--fs-5);display:flex;align-items:center;justify-content:center}.pstb{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:10px}.pstb img{flex:none;width:44%;max-width:260px;height:190px;object-fit:contain;background:#fff;border-radius:8px}.pstb div{flex:1;min-width:0;white-space:pre-line;overflow-wrap:anywhere;font-size:var(--fs-3);line-height:1.7}#pstgo{display:flex;flex-direction:column;gap:8px}
 .selbar{position:sticky;top:calc(6px + var(--prh,0px));z-index:4;display:grid;grid-template-columns:auto 1fr auto auto;gap:6px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px}.selbox{width:22px;height:22px;border:2px solid var(--edge);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:var(--fs-2);font-weight:700}.selbox.on{background:var(--brand);border-color:var(--brand);color:var(--surface)}
 .fab{position:fixed;bottom:calc(74px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));z-index:6;border-radius:99px;box-shadow:0 6px 18px rgba(0,0,0,.25);padding:12px 18px}
 .scrim{position:fixed;inset:0;background:rgba(5,10,25,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
@@ -2702,7 +2702,7 @@ async function drawCards(o){try{await Promise.race([Promise.all([document.fonts.
   const T=SHC_TPL.some(t=>t[0]===o.tpl)?o.tpl:'classic';
   for(let i=0;i<AH&&i<codes.length;i++)getP(codes[i]);
   const LMo=LM();if(LMo)o={...o,cur:'syp',phone:'',addr:'',wm:false};const LG=(...a)=>!LMo&&drawLogo(...a),CO=d=>LMo?'':(S.settings.company||d||'');
-  const SP=o.px!==false,SR=LMo?ORate():o.cur==='syp'?nlr(curRate()):0,PX=v=>LMo?lmM(v):SR>0?syT(v,SR):pr(v),W=1080,H=T==='story'?1920:T==='post'?1400:1350,P=40,DF='"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif',BF='"IBM Plex Sans Arabic",Tahoma,sans-serif',NV='#13265C',OR='#F28C1E',OR2='#F05A0A',GD='#E2B857',pages=[];
+  const SP=o.px!==false,SR=LMo?ORate():o.cur==='syp'?nlr(curRate()):0,PX=v=>LMo?lmM(v):SR>0?syT(v,SR):pr(v),W=1080,H=T==='story'?1920:T==='post'?1080:1350,P=40,DF='"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif',BF='"IBM Plex Sans Arabic",Tahoma,sans-serif',NV='#13265C',OR='#F28C1E',OR2='#F05A0A',GD='#E2B857',pages=[];
   const ph=(o.phone||'').trim(),ad=(o.addr||'').trim();
   const rr=(x,X,Y,w,h,r)=>{x.beginPath();if(x.roundRect)x.roundRect(X,Y,w,h,r);else x.rect(X,Y,w,h)};
   const SC=o.sc>1?o.sc:1,cv=document.createElement('canvas');cv.width=Math.round(W*SC);cv.height=Math.round(H*SC);const x=cv.getContext('2d');
@@ -2799,17 +2799,17 @@ async function drawCards(o){try{await Promise.race([Promise.all([document.fonts.
         tx('التعبئة بالطرد',rx+rw*.25,ry+40,'500 26px '+BF,'#C9D3EE','center');tx(pkT,rx+rw*.25,ry+94,fsz(pkT,rw/2-40,'700',DF,[48,40,34]),'#FFFFFF','center')}
       else{tx('التعبئة بالطرد',W/2,ry+40,'500 26px '+BF,'#C9D3EE','center');tx(pkT,W/2,ry+94,'700 48px '+DF,'#FFFFFF','center')}
       tx(fit(phoneT()+(ph?'⁦'+ph+'⁩':'')+(ad?' · '+ad:'')+(SR>0&&SP&&!LMo?' · الصرف '+SR.toLocaleString('en-US')+' ل.س':''),W-2*P-210,'500 22px '+BF),W-64,H-28,'500 22px '+BF,'#9FB0D9');tx(dt,64,H-28,'500 22px '+DF,'#9FB0D9','left','ltr')}
-    else if(T==='post'){const PH=950,M=48,INK='#111111',im=pics[k];x.fillStyle='#FFFFFF';x.fillRect(0,0,W,H);
+    else if(T==='post'){/* مربّع: الواتس بيقص صور الألبوم لمربعات، فهيك بيضل السعر مبيّن بالمجموعة بلا ما حدا يفتح الصورة */const PH=700,M=48,INK='#111111',im=pics[k];x.fillStyle='#FFFFFF';x.fillRect(0,0,W,H);
       if(im){/* الفراغ حول الصورة بينملى منها هي (مغبّش)، والصورة بتضل كاملة */
         const nw=im.naturalWidth||im.width,nh=im.naturalHeight||im.height;x.save();x.beginPath();x.rect(0,0,W,PH);x.clip();
-        if(Math.abs(nw/nh-W/PH)>.01){const s=document.createElement('canvas');s.width=27;s.height=24;const c=s.getContext('2d'),q=Math.max(27/nw,24/nh);c.drawImage(im,(27-nw*q)/2,(24-nh*q)/2,nw*q,nh*q);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(s,-60,-60,W+120,PH+120)}
+        if(Math.abs(nw/nh-W/PH)>.01){const s=document.createElement('canvas');s.width=27;s.height=18;const c=s.getContext('2d'),q=Math.max(27/nw,18/nh);c.drawImage(im,(27-nw*q)/2,(18-nh*q)/2,nw*q,nh*q);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(s,-60,-60,W+120,PH+120)}
         drawFit(x,im,0,0,W,PH);x.restore()}
       else{x.fillStyle='#EEF1F6';x.fillRect(0,0,W,PH);tx('📦 بدون صورة',W/2,PH/2,'500 40px '+BF,'#8A94AE','center')}
       x.fillStyle=NV;x.fillRect(0,PH,W,6);
       const px=SP&&v>0,mx=W-2*M;let sz=62,L=wrap(p.name||'',mx,'700 62px '+DF);if(L.length>1){sz=50;L=wrap(p.name||'',mx,'700 50px '+DF)}const f='700 '+sz+'px '+DF;if(L.length>2){L=L.slice(0,2);L[1]=fit(L[1]+' …',mx,f)}
-      const top=PH+(px?(L.length>1?72:88):(L.length>1?100:130));L.forEach((l,j)=>tx(l,W-M,top+j*68,f,INK));
-      const y2=PH+(px?258:310),lf='500 50px '+DF;tx('كود',W-M,y2,lf,INK);x.font=lf;const cw=x.measureText('كود ').width,pkW=pk>0?x.measureText('التعبئة '+pkT).width:0,cm=mx-cw-pkW-(pk>0?40:0);tx(k,W-M-cw,y2,fsz(k,cm,'500',DF,[50,42,36,30,26]),INK,'right','ltr');if(pk>0)tx('التعبئة '+pkT,M,y2,lf,INK,'left');
-      if(px){const un='لل'+(/^ال/.test(u)?u.slice(2):u),pf=fsz(pT,mx-300,'700',DF,[88,76,64,54]);tx(pT,W-M,PH+394,pf,NV,'right',/^[\x00-\x7F]+$/.test(pT)?'ltr':'rtl');x.font=pf;const pw=x.measureText(pT).width;tx(un,W-M-pw-22,PH+394,'500 46px '+DF,NV)}}
+      const top=PH+(px?(L.length>1?66:92):(L.length>1?100:130));L.forEach((l,j)=>tx(l,W-M,top+j*62,f,INK));
+      const y2=PH+(px?214:300),lf='500 50px '+DF;tx('كود',W-M,y2,lf,INK);x.font=lf;const cw=x.measureText('كود ').width,pkW=pk>0?x.measureText('التعبئة '+pkT).width:0,cm=mx-cw-pkW-(pk>0?40:0);tx(k,W-M-cw,y2,fsz(k,cm,'500',DF,[50,42,36,30,26]),INK,'right','ltr');if(pk>0)tx('التعبئة '+pkT,M,y2,lf,INK,'left');
+      if(px){const un='لل'+(/^ال/.test(u)?u.slice(2):u),pf=fsz(pT,mx-300,'700',DF,[88,76,64,54]);tx(pT,W-M,PH+332,pf,NV,'right',/^[\x00-\x7F]+$/.test(pT)?'ltr':'rtl');x.font=pf;const pw=x.measureText(pT).width;tx(un,W-M-pw-22,PH+332,'500 46px '+DF,NV)}}
     else if(T==='white'){
       x.fillStyle='#FFFFFF';x.fillRect(0,0,W,H);if(pics[k])drawFit(x,pics[k],60,170,W-120,820);else tx('📦 بدون صورة',W/2,560,'500 36px '+BF,'#8A94AE','center');
       if(!LMo){shadow('#0003',14,4);x.fillStyle='#FFFFFF';rr(x,P,30,120,120,26);x.fill();noSh();LG(x,P,30,120);}
@@ -2846,7 +2846,8 @@ async function shcGo(){const O=S.shc,box=$('#bltbox');if(!O||!box)return;if(O.cu
     const nm=(TR?'Items ':'Altheqa Items ')+today(),pdf=pagesPDF(R.pages,lock);
     await pvShow(box,R.pages,pdf,{name:nm,label:card?`جاهزين: ${R.n} صورة`:`الصفحة جاهزة: ${R.n} مادة`,lock,imgFirst:card,names:card?(TR?setCollapse(O.codes).map((k,i)=>String(i+1).padStart(3,'0')+(O.cd==='off'?'':' '+k)):setCollapse(O.codes).map((k,i)=>String(i+1).padStart(3,'0')+' Altheqa '+k)):R.pages.map((_,i)=>nm+' p'+(i+1))})}
   catch(e){console.error(e);box.innerHTML='<div class="note">تعذّر التجهيز. جرّب مرة تانية.</div>'}}
-/* ---------- «📣 منشورات للمجموعة» (سام 2026-12-26): 20 مادة عالدور كمنشورات جاهزة لمجموعات الواتس، بلا كتابة.
+/* ---------- «📣 منشورات للمجموعة» (سام 2026-12-26): 20 مادة عالدور لمجموعات الواتس، كل صورة لحالها وتحتها وصفها الجاهز، بلا كتابة.
+   الواتس بيشيل الأوصاف إذا انبعتت كذا صورة سوا بأوصاف مختلفة (تجربة على موبايل سام)، فمنبعتهن وحدة وحدة.
    الدور: fin/gpost {m:{code:يوم آخر إرسال}} مشترك بين الموبايل واللابتوب. S.pst = الشاشة المفتوحة ---------- */
 const PST_N=20,PSTK='thiqa-gpost';
 const pstMap=()=>{if(!S.pstM){try{S.pstM=JSON.parse(LS.get(PSTK)||'{}')||{}}catch(e){S.pstM={}}}return S.pstM};
@@ -2867,45 +2868,54 @@ function pstOpen(m){if(!S.stockLoaded||!S.stock){toast('لحظة، عم يحمّ
   const P=S.pst||{},O=S.pst={m,codes:[],skip:[],px:P.px||'on',cur:P.cur||'usd',tier:P.tier||'price',sent:null};if(m==='sel')O.pick=setCollapse([...S.sel]);pstPaint();
   /* الصور والدور: منستناهن شوي بس، وإذا ما في نت منكمّل باللي عالجهاز */
   Promise.race([Promise.all([loadImgs(),pstLoad()]),sleep(4000)]).catch(()=>{}).then(()=>{if(S.pst===O&&$('#pstgo'))pstNew()})}
-function pstNew(){const O=S.pst;O.sent=O.done=null;if(O.m==='sel')O.codes=(O.pick||[]).filter(k=>pstP(k)&&!O.skip.includes(k)&&prodImg(k));else{O.codes=pstPick(O);if(!O.codes.length&&O.skip.length){O.skip=[];O.codes=pstPick(O);toast('خلصت القائمة، رجعنا من الأول')}}O.ready=1;pstPaint();pstPrep()}
-function pstPaint(){const O=S.pst;if(!O)return;const st=$('#pstgo')?$('#sheet').scrollTop:0,sg=(k,v,l)=>`<button type="button" data-act="f-pst" data-k="${k}" data-v="${v}" aria-pressed="${O[k]===v}">${l}</button>`,rt=nlr(curRate()),no=O.m==='sel'?(O.pick||[]).filter(k=>!prodImg(k)).length:0,np=O.px==='off'?0:O.codes.filter(k=>!(pstPx(k,O.tier)>0)).length;
+function pstNew(){const O=S.pst;O.sent=O.last=null;O.i=0;if(O.m==='sel')O.codes=(O.pick||[]).filter(k=>pstP(k)&&!O.skip.includes(k)&&prodImg(k));else{O.codes=pstPick(O);if(!O.codes.length&&O.skip.length){O.skip=[];O.codes=pstPick(O);toast('خلصت القائمة، رجعنا من الأول')}}O.ready=1;pstPaint()}
+function pstPaint(){const O=S.pst;if(!O)return;const st=$('#pstgo')?$('#sheet').scrollTop:0,sg=(k,v,l)=>`<button type="button" data-act="f-pst" data-k="${k}" data-v="${v}" aria-pressed="${O[k]===v}">${l}</button>`,rt=nlr(curRate()),no=O.m==='sel'?(O.pick||[]).filter(k=>!prodImg(k)).length:0;
   openSheet(`<h2>📣 منشورات للمجموعة</h2>
    <div class="field"><label>شو نبعت؟</label><div class="seg">${sg('m','rot','🔄 '+PST_N+' عالدور')}${sg('m','new','🆕 آخر ما وصل')}${O.pick?sg('m','sel','☑️ اللي حددته'):''}</div><span class="small muted">${{rot:'مواد متوفرة، إلها صورة وسعر، وما انبعتت من زمان. كل مرة بيطلعوا غيرهن.',new:'آخر بضاعة دخلت عالمخزون، ولساتها متوفرة.',sel:'المواد اللي حددتها بالمخزون.'}[O.m]}</span></div>
-   <div id="pstgo"></div><div id="bltpv" class="pstl"></div>
-   ${no?`<div class="note small">📷 ${no} مادة بلا صورة، ما رح تنبعت.</div>`:''}${np?`<div class="note small">⚠️ ${np} مادة بلا سعر، رح تنبعت بلا سعر.</div>`:''}
+   <div id="pstgo"></div><div id="pstl" class="pstl"></div>
+   ${no?`<div class="note small">📷 ${no} مادة بلا صورة، ما رح تنبعت.</div>`:''}
    <div class="field"><label>السعر</label><div class="seg">${sg('px','on','💲 مع السعر')}${sg('px','off','🚫 بدون سعر')}</div></div>
    ${O.px==='off'?'':`${LM()?'':`<div class="field"><label>العملة</label><div class="seg">${sg('cur','usd','دولار $')}${sg('cur','syp','ليرة سورية')}</div>${O.cur==='syp'&&rt>0?`<span class="small muted">على سعر ${rt.toLocaleString('en-US')} (ليرة جديدة)</span>`:''}</div>`}
    <div class="field"><label>السعر اللي بيطلع</label><div class="seg">${sg('tier','price','نصف جملة')}${sg('tier','pt','مفرق')}</div></div>`}
    <button class="btn" type="button" data-act="close">إغلاق</button>`);$('#sheet').scrollTop=st;pstStat()}
-/* الزر والكروت بيتحدّثوا لحالهن بلا ما تنعاد الشاشة */
-function pstStat(i){const O=S.pst,g=$('#pstgo'),l=$('#bltpv');if(!O||!g||!l)return;const D=S.pstD&&S.pstD.O===O&&S.pstD.sig===pstSig(O)?S.pstD:null,n=O.codes.length;
+/* الوصف اللي بينكتب تحت الصورة بالواتس */
+function pstTxt(k){const O=S.pst,p=pstP(k),u=String(p.unit||'قطعة').trim(),pk=nv(p.pack),v=O.px==='off'?0:pstPx(k,O.tier),R=O.cur==='syp'?nlr(curRate()):0;
+  return[String(p.name||'').trim(),'كود '+k,pk>0?'التعبئة '+f1(pk)+' '+u:'',v>0?'السعر '+(LM()?lmM(v):R>0?syT(v,R):pr(v))+' لل'+(/^ال/.test(u)?u.slice(2):u):'',LM()?'للطلب ابعتلي عالخاص':'للطلب: '+((S.settings||{}).blPhone||'0945 215 551').trim()].filter(Boolean).join('\n')}
+/* الصورة الكاملة كملف. منجهّز الحالية واللي بعدها سلف، فالإرسال فوري */
+function pstFile(k){const C=S.pstF=S.pstF||{},u=prodImg(k);if(C[k]&&C[k].u===u)return C[k].p;
+  const p=loadPic(k,15000).then(im=>new Promise(res=>{if(!im){res(null);return}const w=im.naturalWidth,h=im.naturalHeight,q=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*q));c.height=Math.max(1,Math.round(h*q));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>res(b?new File([b],fileName(k,'jpg'),{type:'image/jpeg'}):null),'image/jpeg',.92)})).catch(()=>null);
+  C[k]={u,p};p.then(f=>{if(!f&&C[k]&&C[k].p===p)delete C[k]});const K=Object.keys(C);if(K.length>6)for(const z of K.slice(0,K.length-6))delete C[z];return p}
+function pstStat(){const O=S.pst,g=$('#pstgo'),l=$('#pstl');if(!O||!g||!l)return;const n=O.codes.length,Z=O.sent||{},ns=O.codes.filter(k=>k in Z).length;
   if(!O.ready){g.innerHTML='<button class="btn wa" type="button" disabled>⏳ عم نختار المواد…</button>';return}
   if(!n){g.innerHTML=`<div class="empty">${O.m==='new'?'ما في إدخالات بضاعة مسجّلة لمواد إلها صورة وسعر.':O.m==='sel'?'ما ضل شي من اللي حددته.':'ما في مواد متوفرة إلها صورة وسعر.'}</div>`;l.innerHTML='';return}
-  if(D&&D.err){g.innerHTML='<div class="note">ما نزلت الصور. تأكد من النت.</div><button class="btn primary" type="button" data-act="f-pst-re">🔁 جرّب مرة تانية</button>';return}
-  if(!D){g.innerHTML=`<button class="btn wa" type="button" disabled>⏳ عم نجهّز المنشورات… ${i||0} من ${n}</button>`;l.innerHTML=O.codes.map(k=>`<div class="pstc"><img src="${esc(thumbImg(k))}" alt="${esc(pstP(k).name)}" loading="lazy"></div>`).join('');return}
-  const N=D.codes.length,BS=S.pvBS,NB=Math.ceil(N/BS),t=n=>n===1?'منشور واحد':n===2?'منشورين':n<11?n+' منشورات':n+' منشور';
-  g.innerHTML=(NB<=1?`<button class="btn wa" type="button" data-act="f-img-share" data-b="0">📤 إرسال ${t(N)} للواتس</button>`:`<div class="grid2">${Array.from({length:NB},(_,b)=>`<button class="btn wa" type="button" data-act="f-img-share" data-b="${b}">${(O.done||[]).includes(b*BS)?'✓':'📤'} الدفعة ${b+1} <span class="num small">(${b*BS+1}–${Math.min(N,(b+1)*BS)})</span></button>`).join('')}</div>${pvMob()?'':'<span class="small muted">ويندوز بيقبل 10 صور بالمرة.</span>'}`)
-    +(!pvMob()&&window.showDirectoryPicker?'<button class="btn" type="button" data-act="f-img-dir">💾 احفظهن بمجلد</button>':'')
-    +(D.miss?`<div class="note small">📷 ${D.miss} صورة ما نزلت من النت، فانشالت من الدفعة. <button class="btn sm" type="button" data-act="f-pst-re">🔁 جرّب تنزّلها</button></div>`:'')
-    +(O.sent?`<div class="note small">✓ انحسبوا مبعوتين. لمجموعة تانية اكبس نفس الزر.<div class="grid2" style="margin-top:8px"><button class="btn sm" type="button" data-act="f-pst-undo">↩️ ما بعتهن</button>${O.m==='sel'?'':`<button class="btn sm" type="button" data-act="f-pst-more">🔄 ${PST_N} غيرهن</button>`}</div></div>`:O.m==='sel'?'':`<button class="btn sm" type="button" data-act="f-pst-more">🔄 غيرهن</button>`);
-  l.innerHTML=D.codes.map((k,j)=>`<div class="pstc"><button type="button" data-act="f-blt-zoom" data-i="${j}" aria-label="تكبير ${esc(pstP(k).name)}"><img src="${D.urls[j]}" alt="${esc(pstP(k).name)}"></button><button class="x" type="button" data-act="f-pst-x" data-code="${esc(k)}" aria-label="شيل ${esc(pstP(k).name)}"><i aria-hidden="true">✕</i></button></div>`).join('')}
-const pstSig=O=>JSON.stringify([O.codes,O.px,O.cur,O.tier]);
-/* الكروت بتنعمل من أول ما تنفتح الشاشة، فالإرسال كبسة وحدة بلا انتظار */
-async function pstPrep(){const O=S.pst;if(!O||!O.codes.length)return;const sig=pstSig(O),live=()=>S.pst===O&&pstSig(O)===sig&&!!$('#pstgo'),st=S.settings||{},codes=[...O.codes];
-  try{const R=await drawCards({kind:'cust',codes,tpl:'post',px:O.px!=='off',cur:O.cur,tier:O.tier,wm:false,prog:i=>{if(live())pstStat(i)},keep:1});if(!live())return;
-    const K=[],P=[];R.pages.forEach((p,i)=>{if(!p._np){K.push(codes[i]);P.push(p)}});if(!K.length){S.pstD={O,sig,err:1};pstStat();return}
-    ((S.pstD&&S.pstD.urls)||[]).forEach(u=>URL.revokeObjectURL(u));S.pstD={O,sig,codes:K,miss:codes.length-K.length,urls:P.map(p=>URL.createObjectURL(p._b))};S.bltUrls=S.pstD.urls;
-    const ph=(st.blPhone||'0945 215 551').trim();S.pvPages=P;S.pvNames=K.map((k,i)=>String(i+1).padStart(3,'0')+' '+k);S.bltName='Items '+today();S.pvFilesP=null;S.pvBS=pvMob()?99:10;S.pvText=LM()?'للطلب ابعتلي عالخاص':'للطلب: '+ph;
-    S.pvSent=(a,n)=>{if(S.pst!==O)return;const M=pstMap(),set={};O.sent=O.sent||{};for(const k of K.slice(a,a+n)){if(!(k in O.sent))O.sent[k]=M[k]||'';set[k]=today()}pstSave(set);O.done=[...(O.done||[]),a];pstStat()};
-    await pvFiles();if(live())pstStat()}
-  catch(e){console.error(e);if(live()){S.pstD={O,sig,err:1};pstStat()}}}
+  if(!(O.i>=0&&O.i<n))O.i=0;const k=O.codes[O.i],nm=esc(pstP(k).name),mob=pvMob(),end=ns===n,more=O.m==='sel'?'':`<button class="btn sm" type="button" data-act="f-pst-more">🔄 ${PST_N} غيرهن</button>`;
+  g.innerHTML=`<div class="pstb"><img src="${esc(prodImg(k)||thumbImg(k))}" alt="${nm}"><div>${esc(pstTxt(k))}</div></div>
+   <button class="btn wa" type="button" data-act="f-pst-go" ${S.pstBusy?'disabled':''}>${S.pstBusy?'⏳ لحظة…':(k in Z?'📤 إرسالها كمان مرة':'📤 إرسال للواتس')+` <span class="small">(${O.i+1} من ${n})</span>`}</button>
+   ${mob?'':'<span class="small muted">عاللابتوب: الوصف بينتسخ لحاله، الصقه تحت الصورة بـ Ctrl+V.</span>'}
+   ${O.last?`<div class="note small">${end?'✓ خلصوا كلهن':'✓ انحسبت مبعوتة، وهي اللي بعدها جاهزة'} (${ns} من ${n}).<div class="grid2" style="margin-top:8px"><button class="btn sm" type="button" data-act="f-pst-undo">↩️ ما بعتها</button>${more}</div></div>`:''}
+   <div class="grid2">${k in Z?'':'<button class="btn sm" type="button" data-act="f-pst-x">⏭ شيل هالمادة</button>'}${O.last?'':more}</div>`;
+  l.innerHTML=O.codes.map((c,j)=>`<button class="pstc" type="button" data-act="f-pst-i" data-i="${j}" aria-pressed="${j===O.i}" aria-label="${esc(pstP(c).name)}${c in Z?' (مبعوتة)':''}"><img src="${esc(thumbImg(c))}" alt="" loading="lazy">${c in Z?'<i aria-hidden="true">✓</i>':''}</button>`).join('');
+  const c=l.children[O.i].getBoundingClientRect(),L=l.getBoundingClientRect();l.scrollLeft+=c.left+c.width/2-L.left-L.width/2;
+  pstFile(k);if(O.codes[O.i+1])pstFile(O.codes[O.i+1])}
+async function pstGo(){const O=S.pst,k=O.codes[O.i];if(!k||S.pstBusy)return;S.pstBusy=1;pstStat();let ok=false;
+  try{const f=await pstFile(k),text=pstTxt(k);
+    if(!f)toast('ما نزلت الصورة. تأكد من النت وجرّب مرة تانية');
+    else if(pvMob()&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text});ok=true}
+    else{let cp=false;try{await navigator.clipboard.writeText(text);cp=true}catch(e){}
+      if(navigator.canShare&&navigator.canShare({files:[f]})){toast(cp?'انتسخ الوصف: الصقه تحت الصورة بـ Ctrl+V':'تعذّر نسخ الوصف');await navigator.share({files:[f]})}
+      else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast(cp?'نزلت الصورة وانتسخ الوصف: أرفقها بالواتس والصقه تحتها':'نزلت الصورة، أرفقها بالواتس')}ok=true}}
+  catch(e){if(!e||e.name!=='AbortError')toast('تعذّر الإرسال، اكبس مرة تانية')}
+  S.pstBusy=0;if(ok){O.sent=O.sent||{};if(!(k in O.sent))O.sent[k]=pstMap()[k]||'';O.last=k;pstSave({[k]:today()});const n=O.codes.length;for(let j=1;j<=n;j++){const z=(O.i+j)%n;if(!(O.codes[z] in O.sent)){O.i=z;break}}}
+  if(S.pst===O)pstStat()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-pst"]');if(!b)return;const a=b.dataset.act,O=S.pst,D=b.dataset;
   if(a==='f-pst-open'){pstOpen(D.m||'rot');return}if(!O)return;
-  if(a==='f-pst'){if(O[D.k]===D.v||!O.ready)return;if(D.k==='cur'&&D.v==='syp'&&!(nlr(curRate())>0)){toast('ما في سعر صرف مسجّل');return}O[D.k]=D.v;if(D.k==='m'){O.skip=[];pstNew()}else if(D.k==='tier'&&O.m!=='sel')pstNew();else{pstPaint();pstPrep()}return}
+  if(a==='f-pst'){if(O[D.k]===D.v||!O.ready)return;if(D.k==='cur'&&D.v==='syp'&&!(nlr(curRate())>0)){toast('ما في سعر صرف مسجّل');return}O[D.k]=D.v;if(D.k==='m'){O.skip=[];pstNew()}else if(D.k==='tier'&&O.m!=='sel'&&!O.sent)pstNew();else pstPaint();return}
+  if(S.pstBusy)return;
+  if(a==='f-pst-go'){pstGo();return}
+  if(a==='f-pst-i'){O.i=+D.i;pstStat();return}
   if(a==='f-pst-more'){O.skip=[...O.skip,...O.codes];pstNew();return}
-  if(a==='f-pst-x'){const i=O.codes.indexOf(D.code);if(i<0)return;const h=new Set(O.codes);O.skip.push(D.code);O.codes.splice(i,1);if(O.m!=='sel'&&!O.sent){const r=pstPick(O).find(k=>!h.has(k));if(r)O.codes.push(r)}pstPaint();pstPrep();return}
-  if(a==='f-pst-undo'){pstSave(O.sent||{});O.sent=O.done=null;pstStat();toast('رجعوا عالدور');return}
-  if(a==='f-pst-re'){S.pstD=null;pstStat();pstPrep()}});
+  if(a==='f-pst-x'){const k=O.codes[O.i],h=new Set(O.codes);if(!k)return;O.skip.push(k);const z=O.m==='rot'?pstPick(O).find(c=>!h.has(c)):null;if(z)O.codes.splice(O.i,1,z);else O.codes.splice(O.i,1);pstStat();return}
+  if(a==='f-pst-undo'){const k=O.last;if(!k)return;pstSave({[k]:O.sent[k]||''});delete O.sent[k];O.last=null;if(!Object.keys(O.sent).length)O.sent=null;O.i=Math.max(0,O.codes.indexOf(k));pstStat();toast('رجعت عالدور')}});
 /* ---------- «صور المتوفر مع الأسعار»: كل مادة متوفرة = كرت (صورة كاملة + الكود + السعر + التعبئة) بملف مضغوط واحد + إكسل بالأسعار، للحفظ على الموبايل (Sam 2026-12-15) ---------- */
 const szAv=(k,w)=>w==='all'?tripAv(k):(S.stock&&S.stock[k]?r2(wq(k,w)-resvAll(k,w)):null);
 function szCodes(w){return Object.keys(S.products).filter(k=>{const p=S.products[k];return p&&!p.off&&nv(szAv(k,w))>0}).sort((a,b)=>String(a).localeCompare(String(b),'en',{numeric:true}))}
@@ -2959,7 +2969,7 @@ async function szipGo(){const O=S.szip,box=$('#szbox');if(!O||!box)return;if(O.c
     box.innerHTML=done((blob.size/1048576).toFixed(1))}
   catch(e){console.error(e);if(ST)try{A.zipAbort()}catch(_){}box.innerHTML='<div class="note">تعذّر تجهيز الملف. إذا الموبايل ذاكرته قليلة، اختار مستودع واحد بدل «كل المستودعات» وجرّب.</div>'}}
 /* ---------- bulk preparation pack: pick list + one page per draft order (no prices) ---------- */
-function pvShow(box,pages,pdf,o){(S.bltUrls||[]).forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});const N=pages.length;S.pvText='';S.pvSent=null;S.bltPdf=pdf;S.bltName=o.name;S.pvPages=pages;S.pvNames=o.names||pages.map((_,i)=>o.name+' - '+(i+1));S.pvFilesP=null;const BS=S.pvBS=pvMob()?99:10,NB=Math.ceil(N/BS),DIR=!pvMob()&&N>1&&!!window.showDirectoryPicker;
+function pvShow(box,pages,pdf,o){(S.bltUrls||[]).forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});const N=pages.length;S.bltPdf=pdf;S.bltName=o.name;S.pvPages=pages;S.pvNames=o.names||pages.map((_,i)=>o.name+' - '+(i+1));S.pvFilesP=null;const BS=S.pvBS=pvMob()?99:10,NB=Math.ceil(N/BS),DIR=!pvMob()&&N>1&&!!window.showDirectoryPicker;
   return Promise.all(pages.map(cv=>new Promise(r=>{try{cv.toBlob(bl=>r(bl?URL.createObjectURL(bl):cv.toDataURL('image/jpeg',0.7)),'image/jpeg',0.7)}catch(e){r(cv.toDataURL('image/jpeg',0.7))}}))).then(urls=>{S.bltUrls=urls;
     const g2=`<div class="grid2"><button class="btn wa" type="button" data-act="f-blt-share">📤 إرسال PDF (واتساب…)</button><button class="btn primary" type="button" data-act="f-blt-save">💾 حفظ PDF</button></div>`+(o.imgFirst?'':`<button class="btn" type="button" data-act="f-pv-print" style="width:100%">🖨 طباعة${N>1?' ('+N+' صفحات)':''}</button>`),dirB=DIR?`<button class="btn primary" type="button" data-act="f-img-dir" style="width:100%">💾 احفظهن بمجلد (${N>99?'كل 99 صورة بمجلد لحالها':N+' صورة'})</button><span class="small muted">بعدها بالواتس: 📎 إرفاق ← صور وفيديو ← افتح المجلد ← Ctrl+A ← إرسال. الواتس بياخد 99 صورة بالمرة.</span>`:'',ib=(NB>1?dirB:'')+(NB<=1?`<button class="btn wa" type="button" data-act="f-img-share" data-b="0" style="width:100%">🖼 إرسال كصور دفعة وحدة (${N} صورة)</button>`
       :`<div class="note small">📦 ${N} صورة: ${pvMob()?'الواتس بياخد لحد 99 صورة بالرسالة الوحدة':'مشاركة ويندوز بتقبل 10 صور بالمرة'}، فقسمتهن ${NB} دفعات. اكبس الدفعات بالترتيب، كل دفعة لنفس الزبون.</div><div class="grid2">${Array.from({length:NB},(_,i)=>`<button class="btn wa" type="button" data-act="f-img-share" data-b="${i}">🖼 الدفعة ${i+1} <span class="num small">(${i*BS+1}–${Math.min(N,(i+1)*BS)})</span></button>`).join('')}</div>`)
@@ -3905,17 +3915,17 @@ async function imgSaveDir(btn){let root;try{root=await window.showDirectoryPicke
   try{const F=await pvFiles(),nb=Math.ceil(F.length/99);
     for(let b=0;b<nb;b++){const dir=nb>1?await root.getDirectoryHandle('دفعة '+(b+1),{create:true}):root;
       for(const f of F.slice(b*99,(b+1)*99)){const fh=await dir.getFileHandle(f.name,{create:true}),w=await fh.createWritable();await w.write(f);await w.close();n++;if(n%10===0)btn.textContent=`⏳ ${n} من ${F.length}`}}
-    btn.textContent='✓ انحفظت '+n+' صورة';if(S.pvSent)S.pvSent(0,F.length);toast(nb>1?`انحفظت ${n} صورة بـ ${nb} مجلدات (دفعة 1، دفعة 2…). ابعت كل مجلد برسالة.`:`انحفظت ${n} صورة. هلق من الواتس: إرفاق ← افتح المجلد ← Ctrl+A ← إرسال`)}
+    btn.textContent='✓ انحفظت '+n+' صورة';toast(nb>1?`انحفظت ${n} صورة بـ ${nb} مجلدات (دفعة 1، دفعة 2…). ابعت كل مجلد برسالة.`:`انحفظت ${n} صورة. هلق من الواتس: إرفاق ← افتح المجلد ← Ctrl+A ← إرسال`)}
   catch(e){console.error(e);btn.textContent=t0;toast(n?`انحفظت ${n} صورة بس، وبعدها وقف. جرّب مرة تانية`:'ما انحفظت الصور، جرّب مجلد تاني')}finally{btn.disabled=false}}
-async function imgShareAll(seq,bi,btn){const SO=()=>S.pvText?{...(pvMob()?{text:S.pvText}:{})}:{title:S.bltName};const P=S.pvPages||[];if(!P.length)return;if(!S.pvFilesP)toast('جارٍ تجهيز الصور…');
+async function imgShareAll(seq,bi,btn){const P=S.pvPages||[];if(!P.length)return;if(!S.pvFilesP)toast('جارٍ تجهيز الصور…');
   const BS=S.pvBS||P.length,all=await pvFiles(),files=bi==null?all:all.slice(bi*BS,(bi+1)*BS);if(!files.length)return;
-  const ok=()=>{if(S.pvSent)S.pvSent(bi==null?0:bi*BS,files.length);if(btn&&bi!=null&&Math.ceil(all.length/BS)>1){btn.innerHTML='✓ انبعتت الدفعة '+(bi+1);btn.style.opacity='.6'}};
+  const ok=()=>{if(btn&&bi!=null&&Math.ceil(all.length/BS)>1){btn.innerHTML='✓ انبعتت الدفعة '+(bi+1);btn.style.opacity='.6'}};
   if(window.Android){if(files.length>1&&typeof window.Android.shareMany!=='function'&&!seq){const bx=$('#bltpv');const n=document.createElement('div');n.className='note';n.style.border='2px solid var(--due,#b7791f)';
       n.innerHTML='<b>📲 نسخة التطبيق عندك قديمة</b><span class="small">لإرسال كل الصور دفعة وحدة لازم تنزّل النسخة الجديدة من التطبيق مرة وحدة: <b dir="ltr">asb-70.github.io/ASB-70/apk/muhasaba.apk</b></span><button class="btn sm" type="button" data-act="f-img-seq">بعتهن وحدة وحدة هلق</button>';if(bx)bx.before(n);return}
     if(seq){S.imgSeq={files,i:0};return imgSeqNext()}
-    try{await navigator.share({files,...SO()});ok()}catch(e){toast('تعذّر الإرسال')}return}
+    try{await navigator.share({files,title:S.bltName});ok()}catch(e){toast('تعذّر الإرسال')}return}
   const cp=files.length===1&&!/Android|iPhone|iPad/i.test(navigator.userAgent)?await clipImg(files[0]):false;
-  if(navigator.canShare&&navigator.canShare({files})){if(cp)toast('انسخت الصورة كمان: فيك تلصقها بالواتس بـ Ctrl+V');try{await navigator.share({files,...SO()});ok();return}catch(e){if(e&&e.name==='AbortError')return;if(files.length>1&&!pvMob()&&window.showDirectoryPicker){toast('ويندوز ما قبل يفتح المشاركة. استعمل «💾 احفظهن بمجلد»');return}}}
+  if(navigator.canShare&&navigator.canShare({files})){if(cp)toast('انسخت الصورة كمان: فيك تلصقها بالواتس بـ Ctrl+V');try{await navigator.share({files,title:S.bltName});ok();return}catch(e){if(e&&e.name==='AbortError')return;if(files.length>1&&!pvMob()&&window.showDirectoryPicker){toast('ويندوز ما قبل يفتح المشاركة. استعمل «💾 احفظهن بمجلد»');return}}}
   if(cp){toast('انسخت الصورة: افتح محادثة الواتس واكبس Ctrl+V');return}
   if(S.dl){let k=0;for(const f of files){try{await S.dl.save({filename:f.name,data:f});k++}catch(e){if(e&&e.code==='declined')break}}if(k)toast('انحفظت '+k+' صورة، أرفقهن بالواتساب');return}
   for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,350))}toast('انحفظت الصور، أرفقهن بالواتساب')}
@@ -8667,7 +8677,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261226-0430';
+const BUILD='20261226-0500';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -8823,7 +8833,7 @@ const KT=[
   /* شاشات الصور */
   {k:'shc',q:'[data-act="f-shc-go"]',n:'صور المواد للزبون',s:['shc'],o:async w=>{const O=w.s.shc;O.codes=(O.codes||[]).filter(k=>S.products[k]);if(!O.codes.length)return false;w.run=O.run;S.shc=O;shcPaint();if(wlOn(O)){await wlLoad();wlRefresh()}},
     a:w=>{if(!w.run)return;const n=wlOn(S.shc)&&S.wlc?wlList(wlCodes(),1).length:0;if(n)S.armed='wl'+n;const b=$('[data-act="f-shc-go"]');b.disabled=true;shcGo().finally(()=>{b.disabled=false})}},
-  {k:'pst',q:'#pstgo',n:'منشورات المجموعة',s:['pst'],o:w=>{const O=S.pst=w.s.pst;O.codes=O.codes.filter(pstP);if(!O.ready){pstOpen(O.m);return}pstPaint();Promise.race([loadImgs(),sleep(4000)]).catch(()=>{}).then(()=>{if(S.pst===O)pstPrep()})}},
+  {k:'pst',q:'#pstgo',n:'منشورات المجموعة',s:['pst'],o:w=>{const O=S.pst=w.s.pst;O.codes=O.codes.filter(pstP);if(!O.ready){pstOpen(O.m);return}pstPaint();Promise.race([loadImgs(),sleep(4000)]).catch(()=>{}).then(()=>{if(S.pst===O&&$('#pstgo'))pstStat()})}},
   {k:'szip',q:'#szbox',n:'ملف صور البضاعة',s:['szip'],o:async w=>{const O=w.s.szip;w.run=O.run;S.szip=O;szipPaint();if(wlOn(O)){await wlLoad();wlRefresh()}},a:w=>{if(w.run)w.msg='بس الملف ما كان خلص، اكبس «تجهيز» مرة تانية'}},
   {k:'bphoto',q:'[data-act="f-bulk-photo"]',n:'صورة وحدة لعدة مواد',s:['bulkFile'],o:w=>{if(!w.s.bulkFile||!(S.sel&&S.sel.size))return false;S.bulkFile=w.s.bulkFile;bulkPhotoSheet()}},
   {k:'mform',q:'#mform',n:'بيانات المادة',s:['pphoto','pfull'],c:w=>!w.d.code&&S.products[kpF(w,'m-code').trim()]?'done':'ok',o:w=>{if(w.d.code&&!S.products[w.d.code])return false;prodForm(w.d.code||undefined)},
