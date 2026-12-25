@@ -477,7 +477,7 @@ button.limb{cursor:pointer}.limt{display:flex;flex-wrap:wrap;justify-content:spa
 .stopts,.sttools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stopts .btn[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}.sttools .btn{font-size:var(--fs-2);padding-inline:8px}
 .secr .who b{font-size:var(--fs-3)}.sect{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px 12px;border-bottom:1px solid var(--line);background:var(--sunk)}
 .stsd{display:none}.stg,.stm{min-width:0}.qsl.in{max-height:44vh;overflow:auto}
-@media (max-width:1023.9px){.stbar.in{display:none}.stbar,.stctl>.sxb{gap:6px}:is(.stbar,.stctl) .stc{padding-inline:10px}}
+@media (max-width:600px){.selbar{grid-template-columns:repeat(4,1fr)}.selbar .btn{padding-inline:4px}}@media (max-width:1023.9px){.stbar.in{display:none}.stbar,.stctl>.sxb{gap:6px}:is(.stbar,.stctl) .stc{padding-inline:10px}}
 @media (min-width:700px){.sttiles{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.stopts,.sttools{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:1024px){
  .sttop{flex-direction:row;align-items:center}.sttop>div:first-child{flex:1;min-width:0}.stcirs{display:none}
@@ -2137,6 +2137,7 @@ const TAXT=[
  ['home','🏠','ديكور وأجهزة صغيرة',['ساعات','إضاءة','شجر وزينة','مباخر','فلاتر المي','متفرقات']]];
 const TAXR=[
  ['cook','كفوف فرن',/كف مع مساك|كفوف فرن/],
+ ['tools','أدوات التقطيع والتحضير',/عصاره (ليمون|حمض|برتقال|فواكه)|فتاحه (علب|قناني)/],
  ['bath','غسيل',/ (ملاقط|حبل|حبال) غسيل/],
  ['tools','خفاقات وقداحات',/خفاقه|مضرب|قداحه/],
  ['table','ملاعق وشوك المائدة',/معالق عسل|(معلقه|معالق) (موك|شاي|اكل|تطلي|شوكولا)|معالق ام دي اف/],
@@ -2178,6 +2179,28 @@ const TAXR=[
  ['hang','تعاليق لزق',/لزق/],
  ['hang','تعاليق باب',/تعلوقه|تعاليق|علاقه/],
  ['home','ساعات',/ساعه/],['home','إضاءة',/كلوب|لمبدير/],['home','شجر وزينة',/شجره| تاج /],['home','مباخر',/مبخره|ترطيب/],['home','فلاتر المي',/فلتر|مضخه/],
+ /* مواد ما عنا متلها هلق، لحتى البضاعة الجديدة تنفرز لحالها (بتجي بالآخر، فما بتغيّر قسم مادة موجودة) */
+ ['bath','غسيل',/غسيل|منشر/],
+ ['table','ملاعق وشوك المائدة',/ملعقه/],
+ ['cook','طناجر الطبخ',/ قلايه| حله | حلل /],
+ ['coffee','أباريق الشاي والقهوة',/ دله | دلال | غلايه|براد شاي/],
+ ['coffee','ترامس وزجاجات مياه',/تيرمس|ترامس|تورمس|زجاجه مي|قنينه|قناني/],
+ ['coffee','مجات وأكواب',/ كاس | كاسه | كوب |اكواب| كوب|كبايه|كبايات/],
+ ['store','مرطبانات البهارات',/بهار|مملحه|ملاحه/],
+ ['store','مرطبانات التخزين',/برطمان|مرطبانات/],
+ ['tools','أدوات التقطيع والتحضير',/لوح تقطيع|خشبه تقطيع|فرامه|مدقه|هاون|منخل|ميزان مطبخ|شوايه| سيخ|اسياخ/],
+ ['tools','خفاقات وقداحات',/ولاعه/],
+ ['bath','ستائر ودعاسات الحمام',/ستاره حمام|ستائر حمام|سجاده حمام/],
+ ['bath','إكسسوارات ورفوف الحمام',/حمام|تواليت/],
+ ['store','علب وحافظات الطعام',/حافظه|حافظات| علبه (اكل|طعام)| علب (اكل|طعام)|لانش/],
+ ['store','منظمات ورفوف المطبخ',/ منظم| رف | رفوف /],
+ ['clean','مماسح ومساحات',/ممسحه|مماسح|قشاطه|مكنسه|مكانس/],
+ ['clean','فرش وأدوات تنظيف',/اسفنج|سفنجه|سيف جلي|كفوف|سطل|سطول|تنظيف|جلي/],
+ ['hang','تعاليق باب',/تعليقه|معلاق/],
+ ['hang','شماعات الملابس',/شماعه|شماعات/],
+ ['serve','صواني التقديم',/تقديم|ضيافه|مكسرات|حلويات/],
+ ['home','إضاءة',/لمبه|لمبات|مصباح|ابجوره|ثريا| ليد /],
+ ['home','شجر وزينة',/مزهريه|فازه|زينه|ورد|شمعه|شموع|تابلو|برواز|مرايه/],
  ['home','متفرقات',/طاوله|قاعده/]];
 /*TAX-END*/
 const TAXI={},TAXCO={},TAXD=TAXT.map(x=>x[1]+' '+x[2]),TAXM=new Map();TAXT.forEach((t,i)=>{TAXI[t[0]]=i;t[3].forEach((c,j)=>{TAXCO[c]=i*100+j})});
@@ -8447,7 +8470,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261226-0100';
+const BUILD='20261226-0200';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
