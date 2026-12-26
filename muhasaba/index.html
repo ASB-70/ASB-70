@@ -2925,8 +2925,8 @@ function pstPaint(){const O=S.pst;if(!O)return;const st=$('#pstgo')?$('#sheet').
    <button class="btn" type="button" data-act="close">إغلاق</button>`);{const i=document.activeElement;if(i&&(i.id==='pstme'||i.id==='pstsec'))i.blur()}$('#sheet').scrollTop=st;pstStat()}
 /* فتح محادثة محددة دغري: بس بتطبيق الأندرويد */
 const pstDir=()=>!!window.Android&&typeof window.Android.sendToCompany==='function';
-/* رقم الطلب آخر سطر، وبلا اسم القسم (سام 2026-12-26) */
-const pstOrd=()=>LM()?'للطلب ابعتلي عالخاص':'للطلب: '+phTx((S.settings||{}).blPhone||'0945 215 551');
+/* رقم الطلب آخر سطر، وبلا اسم القسم، والرقم بيضل حتى بوضع الليرة والنقاط (سام 2026-12-26) */
+const pstOrd=()=>'للطلب: '+phTx((S.settings||{}).blPhone||'0945 215 551');
 /* الوصف اللي بينكتب تحت الصورة بالواتس */
 function pstTxt(k){const O=S.pst,p=pstP(k),fm=pstFm(k),u=String(p.unit||'قطعة').trim(),pk=nv(p.pack),v=O.px==='off'?0:pstPx(k,O.tier),R=O.cur==='syp'?nlr(curRate()):0,PX=v=>LM()?lmM(v):R>0?syT(v,R):pr(v);
   if(fm)return[fm.t,O.px==='off'?'':'السعر لل'+(/^ال/.test(u)?u.slice(2):u)+':',...famRows(fm,O.tier,O.px!=='off').map(r=>[r.s,O.px==='off'||!(r.v>0)?'':PX(r.v)].filter(Boolean).join(': ')+(r.pk[0]?' · طرد '+r.pk.filter(Boolean).join('/'):'')+' · '+r.c.join('/')),pstOrd()].filter(Boolean).join('\n');
