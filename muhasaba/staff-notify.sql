@@ -144,7 +144,7 @@ create or replace function public.acc_notify_orders_staff() returns trigger
 language plpgsql security definer set search_path to '' as $$
 begin
   perform public.acc_notify_viewers('order', '🛒 طلبية جديدة من المتجر',
-    concat_ws(' · ', nullif(new.name, ''), nullif(new.city, ''), case when new.total is not null then new.total::text || '$' end), 'ord', 'ord:' || new.id::text);
+    concat_ws(' · ', nullif(new.name, ''), nullif(new.city, ''), public.acc_order_syp(new)), 'ord', 'ord:' || new.id::text);
   return null;
 exception when others then return null;
 end $$;
