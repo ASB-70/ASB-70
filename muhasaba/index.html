@@ -987,6 +987,10 @@ const whenTxt=iso=>new Date(iso).toLocaleString('ar-SY-u-nu-latn',{weekday:'long
 /* a reminder is only due when the customer actually owes money: a zero (or credit) balance never gets one */
 const isDue=c=>!!c.dueAt&&String(c.dueAt).slice(0,10)<=today()&&(Number(c.balance)||0)>0.005;
 const cust=id=>S.customers.find(c=>c.id===id);
+/* رقم الهاتف جوّا جملة عربية: لازم ينكتب ملزوق وبلا «+»، لأن الفراغات بتخلّي الواتس يقلب ترتيب مجموعات الأرقام (0945 215 551 بتطلع 551 215 0945).
+   للرسائل والنصوص اللي بتنتسخ. الأوراق والصور بترسم الرقم لحالو من الشمال لليمين، فالفراغات هنيك ما بتضر. */
+const phTx=p=>{const t=String(p||'').replace(/[٠-٩۰-۹]/g,x=>x.charCodeAt(0)&15).trim(),d=t.replace(/\D/g,'');if(d.length<6)return t;if(d.length>15)return'\u2066'+t+'\u2069';
+  if(/^(00)?9630?9\d{8}$/.test(d))return'0'+d.slice(-9);return t[0]==='+'?'00'+d:d};
 function waNum(p){let d=String(p||'').replace(/[٠-٩۰-۹]/g,x=>x.charCodeAt(0)&15).replace(/\D/g,'');if(!d)return'';if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='963'+d.slice(1);else if(d.length===9&&d[0]==='9')d='963'+d;if(d.startsWith('9630'))d='963'+d.slice(4);return d}
 function fillMsg(c){if(LM())return S.settings.template.replaceAll('{الاسم}',c.name).replaceAll('{المبلغ}',lmM(c.balance||0)).replace(/ ?(لصالح|ل) ?\{الشركة\}/g,'').replaceAll('{الشركة}','');return S.settings.template.replaceAll('{الاسم}',c.name).replaceAll('{المبلغ}',money(c.balance||0)).replaceAll('{الشركة}',S.settings.company)}
 function waLink(c,text){const n=waNum(c.phone);return n?'https://wa.me/'+n+'?text='+encodeURIComponent(text):''}
@@ -2918,7 +2922,7 @@ function pstPaint(){const O=S.pst;if(!O)return;const st=$('#pstgo')?$('#sheet').
 /* فتح محادثة محددة دغري: بس بتطبيق الأندرويد */
 const pstDir=()=>!!window.Android&&typeof window.Android.sendToCompany==='function';
 /* رقم الطلب آخر سطر، وبلا اسم القسم (سام 2026-12-26) */
-const pstOrd=()=>LM()?'للطلب ابعتلي عالخاص':'للطلب: '+((S.settings||{}).blPhone||'0945 215 551').trim();
+const pstOrd=()=>LM()?'للطلب ابعتلي عالخاص':'للطلب: '+phTx((S.settings||{}).blPhone||'0945 215 551');
 /* الوصف اللي بينكتب تحت الصورة بالواتس */
 function pstTxt(k){const O=S.pst,p=pstP(k),fm=pstFm(k),u=String(p.unit||'قطعة').trim(),pk=nv(p.pack),v=O.px==='off'?0:pstPx(k,O.tier),R=O.cur==='syp'?nlr(curRate()):0,PX=v=>LM()?lmM(v):R>0?syT(v,R):pr(v);
   if(fm)return[fm.t,O.px==='off'?'':'السعر لل'+(/^ال/.test(u)?u.slice(2):u)+':',...famRows(fm,O.tier,O.px!=='off').map(r=>[r.s,O.px==='off'||!(r.v>0)?'':PX(r.v)].filter(Boolean).join(': ')+(r.pk[0]?' · طرد '+r.pk.filter(Boolean).join('/'):'')+' · '+r.c.join('/')),pstOrd()].filter(Boolean).join('\n');
@@ -3105,7 +3109,7 @@ async function drawPrep(orders,o){try{await Promise.race([Promise.all([document.
   const pics={};await Promise.all([...new Set([].concat(...orders.map(od=>(ord.get(od.id)||[]).map(it=>codeOf(it)))).filter(k=>k&&prodImg(k)))].map(k=>loadPic(k).then(im=>{if(im)pics[k]=im})));
   const OC=cols(WC?[['☐',52],['الكود',110],['',74],['المادة',298],['التعبئة',76],['الكمية',88],['الوحدة',74],['الطرود',72],['من مستودع',156]]:[['☐',56],['الكود',110],['',76],['المادة',384],['التعبئة',84],['الكمية',104],['الوحدة',84],['الطرود',96]]),RH2=72;
   for(const od of orders){const its=ord.get(od.id)||[],dr=od.draft||{},c=cust(od.cid)||{},rows=WC?whRows(its,dr.wh||'?'):its;
-    const head=(cont)=>{newPage(`طلب #${od.no||'—'} · ${od.cname||c.name||''}`+(cont?' (تابع)':''),[dr.dest&&('📍 '+dr.dest),dr.shipper&&('🚚 '+dr.shipper),(dr.phone||c.phone)&&('📞 '+(dr.phone||c.phone)),od.due&&('التسليم '+dmy(od.due))].filter(Boolean).join('  ·  ')||'مسودة طلب','#'+(od.no||'—')+' '+(od.cname||''));thead(OC)};
+    const head=(cont)=>{newPage(`طلب #${od.no||'—'} · ${od.cname||c.name||''}`+(cont?' (تابع)':''),[dr.dest&&('📍 '+dr.dest),dr.shipper&&('🚚 '+dr.shipper),(dr.phone||c.phone)&&('📞 '+phTx(dr.phone||c.phone)),od.due&&('التسليم '+dmy(od.due))].filter(Boolean).join('  ·  ')||'مسودة طلب','#'+(od.no||'—')+' '+(od.cname||''));thead(OC)};
     head(false);rows.forEach((it,i)=>{if(room()<RH2)head(true);if((WC?it._n-1:i)%2){x.fillStyle='#F4F6FB';x.fillRect(0,y,W,RH2)}const ty=y+RH2/2+9,zq=!(nv(it.qty)>0);
       box(OC[0][2]-OC[0][1]/2-12,y+RH2/2-12,24);{const cd=codeOf(it)||it.code||'—',cf=codeFont(x,cd,OC[1][1]-12,21,DF);nu(fit(cd,OC[1][1]-12,cf),OC[1][2]-6,ty,cf,'#5A6684')}{const im=pics[codeOf(it)];if(im){drawFit(x,im,OC[2][2]-OC[2][1]+8,y+6,RH2-12,RH2-12)}}nameAt(String(it.name||'').trim()||((S.products[codeOf(it)]||{}).name)||'',OC[3][1]-12,OC[3][2]-6,y,RH2,true);
       nu(nv(it.pack)>0?f1(nv(it.pack)):'',OC[4][2]-10,ty,'500 21px '+DF,'#5A6684');nu(zq?'⚠️ 0':f1(nv(pzQ(it))),OC[5][2]-10,ty,'700 26px '+DF,zq?'#B3261E':'#13265C');ar(fit(pzU(it),OC[6][1]-8,'400 20px '+BF),OC[6][2]-6,ty,'400 20px '+BF,'#101B33');
@@ -3291,7 +3295,7 @@ function wkAsk(d,html){const f=$('#iform');if(!f)return;let w=$('#wkask');if(w)w
 async function walkinRoute(d,c){if(d.pay==='نثريات')return false;const nm=wkKey(d.wname);if(!nm||WK_GENERIC.test(nm))return false;const key=nm+'|'+waNum(d.phone),credit=!PAID.includes(d.pay);
   if(S.wkDec&&S.wkDec.key===key){const v=S.wkDec.v;S.wkDec=null;if(v==='keep')return false;if(v==='new'){const id=await custCreate({name:nm,phone:d.phone,city:d.dest});await walkinMoveTo(id);return true}if(v.startsWith('to:')){await walkinMoveTo(v.slice(3));return true}return false}
   const ex=wkMatch(nm,d.phone);
-  if(ex){wkAsk(d,`<b>👤 «${esc(nm)}» ${waNum(d.phone)&&waNum(ex.phone)===waNum(d.phone)?'رقمه':'اسمه'} موجود بالزبائن: <span>${esc(ex.name)}</span>${ex.phone?' · '+esc(ex.phone):''}</b><span class="small">بدك تنزل الفاتورة على حسابه؟</span><div style="display:grid;grid-template-columns:repeat(${credit?2:3},1fr);gap:6px"><button class="btn primary sm" type="button" data-act="f-wk" data-v="to:${esc(ex.id)}" data-k="${esc(key)}">✅ على حساب ${esc(ex.name)}</button><button class="btn sm" type="button" data-act="f-wk" data-v="new" data-k="${esc(key)}">زبون جديد</button>${credit?'':`<button class="btn sm" type="button" data-act="f-wk" data-v="keep" data-k="${esc(key)}">خليها مفرق</button>`}</div>`);return true}
+  if(ex){wkAsk(d,`<b>👤 «${esc(nm)}» ${waNum(d.phone)&&waNum(ex.phone)===waNum(d.phone)?'رقمه':'اسمه'} موجود بالزبائن: <span>${esc(ex.name)}</span>${ex.phone?' · <span class="num">'+esc(ex.phone)+'</span>':''}</b><span class="small">بدك تنزل الفاتورة على حسابه؟</span><div style="display:grid;grid-template-columns:repeat(${credit?2:3},1fr);gap:6px"><button class="btn primary sm" type="button" data-act="f-wk" data-v="to:${esc(ex.id)}" data-k="${esc(key)}">✅ على حساب ${esc(ex.name)}</button><button class="btn sm" type="button" data-act="f-wk" data-v="new" data-k="${esc(key)}">زبون جديد</button>${credit?'':`<button class="btn sm" type="button" data-act="f-wk" data-v="keep" data-k="${esc(key)}">خليها مفرق</button>`}</div>`);return true}
   if(credit){toast('👤 انعمل حساب جديد لـ '+nm+' ونزلت الفاتورة على ذمته');const id=await custCreate({name:nm,phone:d.phone,city:d.dest});await walkinMoveTo(id);return true}
   if(waNum(d.phone)){wkAsk(d,`<b>👤 ضيف «${esc(nm)}» للزبائن؟</b><span class="small">بيصير إلو حساب لحاله وبتنزل الفاتورة عليه، وبتلاقيه بقسم الزبائن.</span><div class="grid2"><button class="btn primary sm" type="button" data-act="f-wk" data-v="new" data-k="${esc(key)}">✅ نعم، ضيفه</button><button class="btn sm" type="button" data-act="f-wk" data-v="keep" data-k="${esc(key)}">لا، خليها مفرق</button></div>`);return true}
   return false}
@@ -8791,7 +8795,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261226-1230';
+const BUILD='20261226-1300';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
