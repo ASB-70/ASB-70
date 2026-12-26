@@ -127,7 +127,7 @@ language plpgsql security definer set search_path to '' as $$
 begin
   begin
     perform public.acc_notify_push('order', '🛒 طلبية جديدة من المتجر',
-      concat_ws(' · ', nullif(new.name, ''), nullif(new.city, ''), case when new.total is not null then new.total::text || '$' end),
+      concat_ws(' · ', nullif(new.name, ''), nullif(new.city, ''), public.acc_order_syp(new)),
       'ord', 'ord:' || new.id::text);
   exception when others then null; end;
   return null;
