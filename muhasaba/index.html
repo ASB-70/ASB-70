@@ -2877,7 +2877,7 @@ function pstPaint(){const O=S.pst;if(!O)return;const st=$('#pstgo')?$('#sheet').
   openSheet(`<h2>📣 منشورات للمجموعة</h2>
    <div class="field"><label>شو نبعت؟</label><div class="seg">${sg('m','rot','🔄 '+PST_N+' عالدور')}${sg('m','new','🆕 آخر ما وصل')}${O.pick?sg('m','sel','☑️ اللي حددته'):''}</div><span class="small muted">${{rot:'مواد متوفرة، إلها صورة وسعر، وما انبعتت من زمان. كل مرة بيطلعوا غيرهن.',new:'آخر بضاعة دخلت عالمخزون، ولساتها متوفرة.',sel:'المواد اللي حددتها بالمخزون.'}[O.m]}</span></div>
    ${O.m==='sel'?'':`<div class="field"><label for="pstsec">من أي قسم؟</label><select id="pstsec"><option value="-1">كل الأقسام</option>${(()=>{const n={};if(O.ready)for(const k of pstCand({tier:O.tier}))n[pstSd(k).d]=(n[pstSd(k).d]||0)+1;return TAXD.map((t,d)=>n[d]||O.sec===d?`<option value="${d}" ${O.sec===d?'selected':''}>${esc(t)} (${n[d]||0})</option>`:'').join('')})()}</select></div>`}
-   <div class="field"><label>كيف نبعت؟</label><div class="seg">${sg('way','all','⚡ كلهن سوا')}${sg('way','one','✍️ مادة مادة')}</div><span class="small muted">${O.way==='all'?'كبسة وحدة للكل، والوصف والسعر عالصورة نفسها.':'كل صورة لحالها، والوصف مكتوب تحتها.'}</span></div>
+   <div class="field"><label>كيف نبعت؟</label><div class="seg">${sg('way','all','⚡ كلهن سوا')}${sg('way','one','✍️ مادة مادة')}</div><span class="small muted">${O.way==='all'?'كبسة وحدة للكل، والوصف والسعر عالصورة نفسها.':'كل كرت لحاله، والوصف مكتوب تحته كمان.'}</span></div>
    ${O.way==='one'&&pstDir()?`<div class="field"><label>لوين؟</label><div class="seg">${sg('to','me','⚡ لمحادثتي')}${sg('to','pick','👥 بختار المجموعة')}</div>${O.to==='me'?'<span class="small muted">ابعتها وارجع، بتنفتح اللي بعدها لحالها. وبالآخر وجّههن كلهن سوا للمجموعات.</span>':''}</div>`:''}
    <div id="pstgo"></div><div id="pstl" class="pstl"></div>
    ${O.way==='one'&&O.to==='me'&&pstDir()?`<div class="field"><label for="pstme">رقم الواتس تبع هالموبايل</label><input id="pstme" type="tel" inputmode="tel" dir="ltr" autocomplete="off" value="${esc(O.me||'')}"></div>`:''}
@@ -2888,16 +2888,16 @@ function pstPaint(){const O=S.pst;if(!O)return;const st=$('#pstgo')?$('#sheet').
    <button class="btn" type="button" data-act="close">إغلاق</button>`);{const i=document.activeElement;if(i&&(i.id==='pstme'||i.id==='pstsec'))i.blur()}$('#sheet').scrollTop=st;pstStat()}
 /* فتح محادثة محددة دغري: بس بتطبيق الأندرويد */
 const pstDir=()=>!!window.Android&&typeof window.Android.sendToCompany==='function';
-/* اسم القسم تحت رقم الطلب */
+/* اسم القسم بآخر الرسالة. بلا رقم للطلب (سام 2026-12-26) */
 const pstSecs=K=>{const A=[...new Set(K.map(pstSec))];return A.length>4?'من كل الأقسام':(A.length>1?'الأقسام: ':'القسم: ')+A.join('، ')};
-const pstOrd=()=>LM()?'للطلب ابعتلي عالخاص':'للطلب: '+((S.settings||{}).blPhone||'0945 215 551').trim();
 /* الوصف اللي بينكتب تحت الصورة بالواتس */
 function pstTxt(k){const O=S.pst,p=pstP(k),u=String(p.unit||'قطعة').trim(),pk=nv(p.pack),v=O.px==='off'?0:pstPx(k,O.tier),R=O.cur==='syp'?nlr(curRate()):0;
-  return[String(p.name||'').trim(),'كود '+k,pk>0?'التعبئة '+f1(pk)+' '+u:'',v>0?'السعر '+(LM()?lmM(v):R>0?syT(v,R):pr(v))+' لل'+(/^ال/.test(u)?u.slice(2):u):'',pstOrd(),pstSecs([k])].filter(Boolean).join('\n')}
-/* الصورة الكاملة كملف. منجهّز الحالية واللي بعدها سلف، فالإرسال فوري */
-function pstFile(k){const C=S.pstF=S.pstF||{},u=prodImg(k);if(C[k]&&C[k].u===u)return C[k].p;
-  const p=loadPic(k,15000).then(im=>new Promise(res=>{if(!im){res(null);return}const w=im.naturalWidth,h=im.naturalHeight,q=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*q));c.height=Math.max(1,Math.round(h*q));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>res(b?new File([b],fileName(k,'jpg'),{type:'image/jpeg'}):null),'image/jpeg',.92)})).catch(()=>null);
-  C[k]={u,p};p.then(f=>{if(!f&&C[k]&&C[k].p===p)delete C[k]});const K=Object.keys(C);if(K.length>6)for(const z of K.slice(0,K.length-6))delete C[z];return p}
+  return[String(p.name||'').trim(),'كود '+k,pk>0?'التعبئة '+f1(pk)+' '+u:'',v>0?'السعر '+(LM()?lmM(v):R>0?syT(v,R):pr(v))+' لل'+(/^ال/.test(u)?u.slice(2):u):'',pstSecs([k])].filter(Boolean).join('\n')}
+/* نفس كرت «كلهن سوا» المربّع: الواتس بيقص الصور الطويلة، والكرت بيبيّن كامل. منجهّز الحالي واللي بعده سلف، فالإرسال فوري */
+function pstFile(k){const O=S.pst,C=S.pstF=S.pstF||{},u=JSON.stringify([prodImg(k),pstP(k),O.px,O.cur,O.tier,LM(),PTM()]);if(C[k]&&C[k].u===u)return C[k].p;
+  const c={u};c.p=drawCards({kind:'cust',codes:[k],tpl:'post',px:O.px!=='off',cur:O.cur,tier:O.tier,wm:false,keep:1}).then(R=>{const g=R.pages[0];if(!g||g._np)return null;c.b=g._b;return new File([g._b],fileName(k,'jpg'),{type:'image/jpeg'})}).catch(e=>{console.error(e);return null});
+  if(C[k]&&C[k].url)URL.revokeObjectURL(C[k].url);delete C[k];C[k]=c;c.p.then(f=>{if(C[k]!==c)return;if(!f){delete C[k];return}c.url=URL.createObjectURL(c.b);const i=$('#pstimg');if(i&&i.dataset.k===k)i.src=c.url});
+  const K=Object.keys(C);if(K.length>6)for(const z of K.slice(0,K.length-6)){if(C[z].url)URL.revokeObjectURL(C[z].url);delete C[z]}return c.p}
 /* «كلهن سوا»: كروت مربّعة (الوصف عالصورة) بتتجهّز من أول ما تنفتح الشاشة، فالإرسال كبسة بلا انتظار */
 const pstSig=O=>JSON.stringify([O.codes,O.px,O.cur,O.tier,LM(),PTM()]),pstDn=O=>S.pstD&&S.pstD.O===O&&S.pstD.sig===pstSig(O)?S.pstD:null;
 async function pstPrep(){const O=S.pst,sig=pstSig(O),codes=[...O.codes];if(S.pstP===sig)return;S.pstP=sig;const live=()=>S.pst===O&&pstSig(O)===sig&&O.way==='all'&&!!$('#pstgo');
@@ -2910,7 +2910,7 @@ function pstMark(K){const O=S.pst,M=pstMap(),set={};O.sent=O.sent||{};for(const 
 async function pstAll(b){const O=S.pst,D=pstDn(O);if(!D||D.err||S.pstBusy)return;const N=pvMob()?99:10,files=D.files.slice(b*N,(b+1)*N),K=D.codes.slice(b*N,(b+1)*N);if(!files.length)return;
   if(window.Android&&files.length>1&&typeof window.Android.shareMany!=='function'){toast('نسخة التطبيق قديمة. نزّل الجديدة من الإعدادات');return}
   if(!(navigator.canShare&&navigator.canShare({files}))){toast('المتصفح ما بيفتح المشاركة. استعمل «💾 احفظهن بمجلد»');return}
-  try{await navigator.share(pvMob()?{files,text:pstOrd()+'\n'+pstSecs(K)}:{files});if(S.pst!==O)return;pstMark(K);O.done=[...new Set([...(O.done||[]),b])];pstStat()}catch(e){if(!e||e.name!=='AbortError')toast(pvMob()?'تعذّر الإرسال، اكبس مرة تانية':'ويندوز ما قبل يفتح المشاركة. استعمل «💾 احفظهن بمجلد»')}}
+  try{await navigator.share(pvMob()?{files,text:pstSecs(K)}:{files});if(S.pst!==O)return;pstMark(K);O.done=[...new Set([...(O.done||[]),b])];pstStat()}catch(e){if(!e||e.name!=='AbortError')toast(pvMob()?'تعذّر الإرسال، اكبس مرة تانية':'ويندوز ما قبل يفتح المشاركة. استعمل «💾 احفظهن بمجلد»')}}
 function pstAllStat(O,g,more){const D=pstDn(O),n=O.codes.length;
   if(D&&D.err){g.innerHTML='<div class="note">ما نزلت الصور. تأكد من النت.</div><button class="btn primary" type="button" data-act="f-pst-re">🔁 جرّب مرة تانية</button>';return}
   const k=O.codes[O.i],j=D?D.codes.indexOf(k):-1,N=pvMob()?99:10,NB=D?Math.ceil(D.codes.length/N):0,ok=b=>(O.done||[]).includes(b),t=n=>n===1?'منشور واحد':n===2?'منشورين':n<11?n+' منشورات':n+' منشور';
@@ -2925,14 +2925,14 @@ function pstStat(){const O=S.pst,g=$('#pstgo'),l=$('#pstl');if(!O||!g||!l)return
   if(!n){g.innerHTML=`<div class="empty">${O.m==='new'?'ما في إدخالات بضاعة مسجّلة لمواد إلها صورة وسعر.':O.m==='sel'?'ما ضل شي من اللي حددته.':'ما في مواد متوفرة إلها صورة وسعر.'}</div>`;l.innerHTML='';return}
   if(!(O.i>=0&&O.i<n))O.i=0;const k=O.codes[O.i],nm=esc(pstP(k).name),mob=pvMob(),end=ns===n,more=O.m==='sel'?'':`<button class="btn sm" type="button" data-act="f-pst-more">🔄 ${PST_N} غيرهن</button>`;
   if(O.way==='all')pstAllStat(O,g,more);
-  else g.innerHTML=`<div class="pstb"><img src="${esc(prodImg(k)||thumbImg(k))}" alt="${nm}"><div>${esc(pstTxt(k))}</div></div>
+  else g.innerHTML=`<div class="pstb"><img id="pstimg" data-k="${esc(k)}" src="${esc(prodImg(k)||thumbImg(k))}" alt="${nm}"><div>${esc(pstTxt(k))}</div></div>
    <button class="btn wa" type="button" data-act="${S.pstT?'f-pst-stop':'f-pst-go'}" ${S.pstBusy?'disabled':''}>${S.pstBusy?'⏳ لحظة…':S.pstT?'⏸ وقف، عم تنفتح اللي بعدها':(k in Z?'📤 إرسالها كمان مرة':'📤 إرسال للواتس')+` <span class="small">(${O.i+1} من ${n})</span>`}</button>
    ${mob?'':'<span class="small muted">عاللابتوب: الوصف بينتسخ لحاله، الصقه تحت الصورة بـ Ctrl+V.</span>'}
-   ${O.last?`<div class="note small">${end?'✓ خلصوا كلهن':'✓ انحسبت مبعوتة، وهي اللي بعدها جاهزة'} (${ns} من ${n}).<div class="grid2" style="margin-top:8px"><button class="btn sm" type="button" data-act="f-pst-undo">↩️ ما بعتها</button>${more}</div></div>`:''}
+   ${O.last?`<div class="note small">${end?`✓ خلصوا كلهن (${n}).`:k in Z?`هي مبعوتة. انبعت ${ns} من ${n}. <button class="btn sm" type="button" data-act="f-pst-next">⏭ كمّل باللي ما انبعتت</button>`:`✓ انبعت ${ns} من ${n}، واللي بعدها جاهزة.`}<div class="grid2" style="margin-top:8px"><button class="btn sm" type="button" data-act="f-pst-undo">↩️ ما بعتها</button>${more}</div></div>`:''}
    <div class="grid2">${k in Z?'':'<button class="btn sm" type="button" data-act="f-pst-x">⏭ شيل هالمادة</button>'}${O.last?'':more}</div>`;
   l.innerHTML=O.codes.map((c,j)=>`<button class="pstc" type="button" data-act="f-pst-i" data-i="${j}" aria-pressed="${j===O.i}" aria-label="${esc(pstP(c).name)}${c in Z?' (مبعوتة)':''}"><img src="${esc(thumbImg(c))}" alt="" loading="lazy">${c in Z?'<i aria-hidden="true">✓</i>':''}</button>`).join('');
   const c=l.children[O.i].getBoundingClientRect(),L=l.getBoundingClientRect();l.scrollLeft+=c.left+c.width/2-L.left-L.width/2;
-  if(O.way==='one'){pstFile(k);if(O.codes[O.i+1])pstFile(O.codes[O.i+1])}}
+  if(O.way==='one'){pstFile(k);const f=S.pstF[k],im=$('#pstimg');if(im&&f&&f.url)im.src=f.url;if(O.codes[O.i+1])pstFile(O.codes[O.i+1])}}
 async function pstGo(){const O=S.pst,k=O.codes[O.i],me=O.to==='me'&&pstDir();if(!k||S.pstBusy)return;const num=me?waNum(O.me):'';if(me&&num.length<9){toast('اكتب رقم الواتس تبع هالموبايل');const i=$('#pstme');if(i)i.focus();return}S.pstBusy=1;pstStat();let ok=false;
   try{const f=await pstFile(k),text=pstTxt(k);
     if(!f)toast('ما نزلت الصورة. تأكد من النت وجرّب مرة تانية');
@@ -2957,6 +2957,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-ps
   if(a==='f-pst'){if(O[D.k]===D.v||!O.ready)return;if(D.k==='cur'&&D.v==='syp'&&!(nlr(curRate())>0)){toast('ما في سعر صرف مسجّل');return}O[D.k]=D.v;if(D.k==='way'||D.k==='to')LS.set(PSTK+'-'+D.k,D.v);if(D.k==='m'){O.skip=[];pstNew()}else if(D.k==='tier'&&O.m!=='sel'&&!O.sent)pstNew();else pstPaint();return}
   if(S.pstBusy)return;
   if(a==='f-pst-go'){pstGo();return}
+  if(a==='f-pst-next'){const i=O.codes.findIndex(k=>!(k in (O.sent||{})));if(i>=0)O.i=i;pstStat();return}
   if(a==='f-pst-all'){pstAll(+D.b);return}
   if(a==='f-pst-re'){S.pstD=null;pstStat();return}
   if(a==='f-pst-dir'){const X=pstDn(O);if(!X||X.err)return;S.pvPages=X.pages;S.pvNames=X.codes.map((k,i)=>String(i+1).padStart(3,'0')+' '+k);S.bltName='Items '+today();S.pvFilesP=null;imgSaveDir(b).then(()=>{if(b.textContent.startsWith('✓')&&S.pst===O)pstMark(X.codes)});return}
@@ -8725,7 +8726,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261226-0700';
+const BUILD='20261226-0800';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
