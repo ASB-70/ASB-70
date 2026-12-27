@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
   const k = new URL(req.url).searchParams.get('k') || '';
   if (!/^[0-9a-f-]{36}$/.test(k)) return no(404);
   let url = '';
-  for (const t of ['acc_scout_ar', 'acc_scout_yw']) { if (url) break; const q = await fetch(`${SB}/rest/v1/${t}?select=img&k=eq.${k}`, { headers: H }); url = q.ok ? ((await q.json())[0] || {}).img || '' : '' }
+  for (const t of ['acc_scout_ar', 'acc_scout_yw', 'acc_scout_fac']) { if (url) break; const q = await fetch(`${SB}/rest/v1/${t}?select=img&k=eq.${k}`, { headers: H }); url = q.ok ? ((await q.json())[0] || {}).img || '' : '' }
   if (!/^https:\/\//.test(url)) return no(404);
   const L = urls(url);
   for (const u of L) try {
