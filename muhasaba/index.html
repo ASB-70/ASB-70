@@ -1050,7 +1050,7 @@ const viewSec=v=>v==='detail'||v==='due'||v==='debts'?'customers':v==='emp'||v==
 const chUnN=()=>{try{return Object.values(CH.unread).reduce((a,b)=>a+b,0)}catch(e){return 0}};
 function secTabs(){const el=$('#sectabs');if(!el)return;const v=S.view,k=viewSec(v),T=isSeller()||!S.db||(k==='staff'&&(isView()||!EXT))?null:SECT[k];
   if(!T||!T.some(t=>t[0]===v)||(v==='chat'&&CH.cur)){el.hidden=true;return}
-  const n={due:S.customers.filter(isDue).length,chat:chUnN(),acc:DV.w||0};
+  const n={due:S.customers.filter(isDue).length,chat:chUnN(),acc:DV.w||0,staff:S.atW||0};
   el.innerHTML=T.map(([id,t])=>`<button type="button" data-view="${id}" aria-pressed="${id===v}">${t}${n[id]?`<span class="chun">${n[id]>99?'99+':n[id]}</span>`:''}</button>`).join('');el.hidden=false}
 /* كم يوم صار على آخر نسخة احتياطية (null = ولا نسخة) */
 const bkDays=()=>{const lb=[S.settings.lastBackup,S.abkLast].filter(Boolean).sort().pop();return lb?Math.floor((new Date(today())-new Date(lb))/864e5):null};
@@ -1058,9 +1058,9 @@ const bkDays=()=>{const lb=[S.settings.lastBackup,S.abkLast].filter(Boolean).sor
 function navCnt(){if(!S.F||!S.F.roleOK||!bossUI()||!S.db)return;
   const set=(v,n)=>{const b=document.querySelector(`nav button[data-view="${v}"]`);if(!b)return;let g=b.querySelector('.nvn');if(!g){g=document.createElement('span');g.className='badge nvn';b.appendChild(g)}g.hidden=!n;g.textContent=n>99?'99+':n};
   const at=Object.values((AT.rows||{})[today()]||{}).reduce((a,x)=>a+['in','out'].filter(k=>x[k]&&x[k].claim&&x[k].ok==='w').length,0),td=today();
-  set('staff',chUnN()+(DV.w||0)+at);
+  S.atW=at;set('staff',chUnN()+(DV.w||0)+at);
   set('cash',(S.apq||[]).filter(p=>!pendInv(p)).length+(S.fxl&&S.fxl.alert?1:0));
-  set('sales',pendDrafts().length+(S.apq||[]).filter(pendInv).length+((S.F.web||[]).length)+((S.ntL&&S.ntL.L)||[]).filter(g=>ddiff(td,g.d||td)>=3).length);
+  set('sales',pendDrafts().length+(S.apq||[]).filter(pendInv).length+((S.F.web||[]).length)+ntLate());
   let late=0;try{if(cnOK()){cnCache();late=cnWay().filter(i=>i.late).length}}catch(e){}set('stock',late);
   if(S.setOK){const d=bkDays();set('settings',d===null||d>7?1:0)}
   secTabs()}
@@ -4689,7 +4689,7 @@ function ordHTML(){const all=S.orders||[],pend=all.filter(o=>o.st!=='d').sort((a
   const late=pend.filter(o=>o.due&&o.due<t).length,td=pend.filter(o=>o.due===t).length;
   let L=S.ost==='d'?all.filter(o=>o.st==='d').sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||'')).slice(0,60):(S.osort==='due'?pend.slice().sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')||(a.at||'').localeCompare(b.at||'')):pend);
   const chip=o=>{if(o.st==='d')return o.invNo?`<span class="chip c-credit">فاتورة رقم ${esc(o.invNo)} · سُلّم ${dmy(o.doneAt||'')}</span>`:`<span class="chip c-due">⚠️ بدون فاتورة · ${dmy(o.doneAt||'')}</span>`;if(!o.due)return'';const n=ddiff(o.due,t);return n<0?`<span class="chip c-due">متأخر ${-n} يوم</span>`:n===0?'<span class="chip c-due">التسليم اليوم</span>':`<span class="chip c-zero">بعد ${n} يوم</span>`};
-  return `<div class="trio"><div><span>بالانتظار</span><b class="num">${pend.length}</b></div><div><span>متأخرة</span><b class="num" style="color:var(--debt)">${late}</b></div><div><span>تسليمها اليوم</span><b class="num">${td}</b></div></div>
+  return `<div class="trio"><div style="background:var(--surface);border:1px solid var(--line)"><span style="color:var(--muted)">بالانتظار</span><b class="num">${pend.length}</b></div><div style="background:var(--surface);border:1px solid var(--line)"><span style="color:var(--muted)">متأخرة</span><b class="num" ${late?'style="color:var(--debt)"':''}>${late}</b></div><div style="background:var(--surface);border:1px solid var(--line)"><span style="color:var(--muted)">تسليمها اليوم</span><b class="num">${td}</b></div></div>
    <button class="btn primary" type="button" data-act="ord-new" style="width:100%">＋ طلب جديد في الدفتر</button>${pend.length?`<div class="grid2"><button class="btn wa" type="button" data-act="f-prep-open">📦 إرسال للتجهيز (${pend.length})</button><button class="btn primary" type="button" data-act="f-bulk-open">✅ اعتماد عدة مسودات</button></div>`:''}
    <div class="seg"><button type="button" data-act="ord-st" data-v="w" aria-pressed="${S.ost!=='d'}">بالانتظار (${pend.length})</button><button type="button" data-act="ord-st" data-v="d" aria-pressed="${S.ost==='d'}">مسلّمة</button></div>
    ${S.ost==='d'?'':`<div class="seg"><button type="button" data-act="ord-sort" data-v="turn" aria-pressed="${S.osort!=='due'}">حسب الدور (الأقدم أولاً)</button><button type="button" data-act="ord-sort" data-v="due" aria-pressed="${S.osort==='due'}">حسب موعد التسليم</button></div>`}
@@ -4924,10 +4924,16 @@ async function ntLoad(force){if(!S.db||S.ntBusy)return;if(!force&&S.ntL&&Date.no
   try{const f=await freshDoc('ledgers/walkin');const tx=(f.ok&&f.v&&f.v.tx)||[];const G={};for(const t of tx){const iv=t.inv||t.ntOf;if(!iv||t.void)continue;(G[iv]=G[iv]||{id:iv,due:0,nt:false,nm:'',no:'',d:''});const g=G[iv];g.due=r2(g.due+eff(t));if(t.k==='inv'){if(t.nt){g.nt=true;g.nm=t.nm||''}g.no=t.ref||'';g.d=t.d||''}}
     S.ntL={at:Date.now(),L:Object.values(G).filter(g=>g.nt&&g.due>0.005).sort((a,b)=>a.d.localeCompare(b.d))}}catch(e){}finally{S.ntBusy=false}
   ntPaint()}
+/* النثريات اللي صرلها 3 أيام أو أكتر: هي اللي بتنعدّ بالرقم الأحمر */
+const ntLate=()=>{const td=today();return((S.ntL&&S.ntL.L)||[]).filter(g=>ddiff(td,g.d||td)>=3).length};
 const ntM=v=>isSeller()&&nlr(curRate())>0?syT(v,curRate()):money(v);
 function ntHTML(){const L=(S.ntL&&S.ntL.L)||[];if(!L.length)return'';const tot=r2(L.reduce((a,g)=>a+g.due,0)),td=today();
-  return `<div class="sec ntsec"><div class="sechead"><h2>📝 نثريات ما انسدّت</h2><small>${L.length} · <b class="num t-debt pv">${ntM(tot)}</b></small></div><div class="list">${L.map(g=>{const days=Math.max(0,Math.round((new Date(td)-new Date(g.d||td))/864e5));return `<button class="row" type="button" data-act="nt-open" data-id="${esc(g.id)}"><span class="who"><b>${esc(g.nm||'—')}</b><small><span class="num">${dmy(g.d)}</span><span class="${days>=3?'t-debt':''}">${days?'صرلها '+days+' يوم':'اليوم'}</span><span class="num">#${esc(g.no)}</span></small></span><span class="amt"><b class="num t-debt">${ntM(g.due)}</b></span></button>`}).join('')}</div></div>`}
-function ntPaint(){try{navCnt()}catch(e){}for(const id of ['#v-sales']){const el=$(id);if(!el)continue;const old=el.querySelector('.ntsec');if(old)old.remove();const h=ntHTML();if(!h)continue;if(id==='#v-sales'&&!el.querySelector('[data-act="quick-sale"]'))continue;const w=document.createElement('div');w.innerHTML=h;const n=w.firstElementChild;
+  return `<div class="sec ntsec"><div class="sechead"><h2>📝 نثريات ما انسدّت</h2><small>${L.length}${bossUI()&&ntLate()?` (<span class="t-debt">${ntLate()} صرلها 3 أيام أو أكتر</span>)`:''} · <b class="num t-debt pv">${ntM(tot)}</b></small></div><div class="list">${L.map(g=>{const days=Math.max(0,Math.round((new Date(td)-new Date(g.d||td))/864e5));return `<button class="row" type="button" data-act="nt-open" data-id="${esc(g.id)}"><span class="who"><b>${esc(g.nm||'—')}</b><small><span class="num">${dmy(g.d)}</span><span class="${days>=3?'t-debt':''}">${days?'صرلها '+days+' يوم':'اليوم'}</span><span class="num">#${esc(g.no)}</span></small></span><span class="amt"><b class="num t-debt">${ntM(g.due)}</b></span></button>`}).join('')}</div></div>`}
+/* الرقم الأحمر لازم يوصّل لشغلته: رقم على تبويب «الفواتير»، وسطر بباقي التبويبات بيفتح اللائحة */
+function ntHint(){const el=$('#v-sales');if(!el)return;el.querySelectorAll('.nthint,.ntn').forEach(x=>x.remove());const n=bossUI()?ntLate():0,t=el.querySelector('[data-act="stab"][data-v="reg"]');if(!n||!t)return;
+  t.insertAdjacentHTML('beforeend',`<span class="chun ntn" style="margin-inline-start:4px">${n>99?'99+':n}</span>`);
+  if(t.getAttribute('aria-pressed')!=='true')t.closest('.seg').insertAdjacentHTML('afterend',`<button class="note nthint" type="button" data-act="stab" data-v="reg" style="border:0;width:100%;text-align:right;cursor:pointer">📝 <b class="num">${n}</b> نثريات صرلها 3 أيام أو أكتر وما انسدّت. اكبس لتشوفها ←</button>`)}
+function ntPaint(){try{navCnt();ntHint()}catch(e){}for(const id of ['#v-sales']){const el=$(id);if(!el)continue;const old=el.querySelector('.ntsec');if(old)old.remove();const h=ntHTML();if(!h)continue;if(id==='#v-sales'&&!el.querySelector('[data-act="quick-sale"]'))continue;const w=document.createElement('div');w.innerHTML=h;const n=w.firstElementChild;
   const anchor=el.querySelector('[data-act="quick-sale"]').closest('.grid2');if(anchor&&anchor.parentElement===el)anchor.after(n);else el.prepend(n)}}
 function ntOpen(id){const g=((S.ntL&&S.ntL.L)||[]).find(x=>x.id===id);if(!g)return;const r=nlr(curRate()),own=!isSeller();
   openSheet(`<h2>📝 نثريات · ${esc(g.nm)}</h2><div class="totbar"><span>المطلوب · فاتورة <span class="num">#${esc(g.no)}</span> · ${dmy(g.d)}</span><b class="num">${ntM(g.due)}</b></div>${r>0&&own?`<div class="small" style="text-align:center">= <b class="num">${syT(g.due,r)}</b> جديدة (سعر الصرف <span class="num">${r.toLocaleString('en-US')}</span>)</div>`:''}
@@ -9266,7 +9272,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261227-1800';
+const BUILD='20261227-2030';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
