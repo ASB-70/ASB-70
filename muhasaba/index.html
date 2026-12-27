@@ -5181,7 +5181,7 @@ async function saveProdForm(f){const isNew=!f.dataset.code,code=(isNew?$('#m-cod
   if(isNew&&S.products[code]){toast('هذا الكود موجود مسبقاً');return}
   const p={name,pack:nv($('#m-pack').value),unit:$('#m-unit').value,price:nv($('#m-price').value)},mn=$('#m-min').value.trim();for(const [k,,d] of TIERS){const id=k==='price'?'m-price':'m-'+k,did='m-'+d;if(k!=='price'){const v=nv($('#'+id).value);if(v>0)p[k]=v}const dv=nv($('#'+did).value);if(dv>0)p[d]=Math.min(dv,100)}if(mn)p.min=mn;{const mq=nv(($('#m-minq')||{}).value);if(mq>0)p.minq=mq;const bc=(($('#m-bc')||{}).value||'').trim();if(bc)p.bc=bc}
   if(!isNew&&(S.products[code]||{}).off)p.off=1;
-  if(!isNew){const o=S.products[code]||{};for(const x of ['hi','hip','hio','hiov','grp','gname','gkind','gprice','gpic','tq','gtq','ind'])if(o[x]!=null)p[x]=o[x]}else if(nv(($('#m-qty')||{}).value)>0)p.ind=today()
+  if(!isNew){const o=S.products[code]||{};for(const x of ['hi','hip','hio','hiov','grp','gname','gkind','gprice','gpic','tq','gtq','ind','apd'])if(o[x]!=null)p[x]=o[x]}else if(nv(($('#m-qty')||{}).value)>0)p.ind=today()
   const P={...S.products,[code]:p};{const v=($('#m-sec')||{}).value||'';if(v||!isNew){if(isNew)p.sec=v;else secSet(P,[code],v)}}await saveProducts(P);
   const cc=nv(($('#m-cost')||{}).value),yy=nv(($('#m-cny')||{}).value);
   if(isNew){const q=nv($('#m-qty').value);if(q>0||cc>0||yy>0){const st={...S.stock};setW(st,code,($('#m-wh')||{}).value||'main',q);st[code].cost=cc;if(yy>0)st[code].cny=yy;await saveStock(st)}}
@@ -6692,14 +6692,14 @@ async function slowSheet(){openSheet('<h2>🐢 البضاعة الراكدة</h2
 /* =====================================================================
    ⏳ عمر النمرة (للمدير بس): تاريخ الإدخال + آخر بيعة + كم يوم بلا بيع، وللي خلصت كم يوم أخدت.
    p.ind بالمادة = تاريخ الإدخال (بينكتب بالإيد، أو لحاله بـ agAuto لما تدخل بضاعة والمخزون صفر).
-   اللي ما إلها ind منعرف بس أقدم أثر إلها (أول بيعة أو أول حركة)، فمنقول «قبل كذا» و«أكتر من كذا يوم» وما منخترع تاريخ.
+   اللي ما إلها ind منعرف بس أقدم أثر إلها (أول بيعة أو أول حركة)، فمنعرضه باسم «دخلت عالتطبيق» والمدة «أكتر من كذا يوم»، وما منسمّيه تاريخ وصول.
    سجل الحركات (stocklog) سقفه 1000 حركة، لهيك التاريخ محفوظ بالمادة نفسها.
    ===================================================================== */
 const AG_D=[90,180,365],agD=()=>{const d=FM().agD;return Array.isArray(d)&&d.length===3?d.map(nv):AG_D};
 const AG_N=['طبيعي','عرض خفيف','لحد رأس المال','كسر'],agBand=n=>{const d=agD();return n<=d[0]?0:n<=d[1]?1:n<=d[2]?2:3};
 /* sh = سنة برقمين، مشان التاريخ يضل بسطر واحد عالموبايل */
 const agDt=(d,sh)=>sh?dmy(d).replace(/\/20(\d\d)$/,'/$1'):dmy(d),agNm=n=>n+(n>2&&n<11?' نمر':' نمرة');
-const agIn=(x,sh)=>x.ind?agDt(x.ind,sh):x.ev?'قبل '+agDt(x.ev,sh):'مو معروف',agDays=n=>n<=0?'اليوم':advDay(n);
+const agIn=(x,sh)=>x.ev?agDt(x.ev,sh):'مو معروف',agDays=n=>n<=0?'اليوم':advDay(n);
 /* مبيع كل مادة من الفواتير: [تاريخ، كمية صافية بعد المرتجع]. بينحسب مرة وحدة لكل تحميل فواتير */
 function agSales(){if(!S.rep.inv)return null;if(S.agS&&S.agS.inv===S.rep.inv&&S.agS.P===S.products)return S.agS;const m={};let first='';
   for(const v of S.rep.inv){if(v.void||!v.date)continue;if(!first||v.date<first)first=v.date;const q={};for(const it of expItems(v.items)){const k=codeOf(it);if(k)q[k]=(q[k]||0)+nv(it.qty)}
@@ -6707,14 +6707,16 @@ function agSales(){if(!S.rep.inv)return null;if(S.agS&&S.agS.inv===S.rep.inv&&S.
     for(const k in q)if(q[k]>1e-6)(m[k]=m[k]||[]).push([v.date,q[k]])}
   return S.agS={inv:S.rep.inv,P:S.products,m,first}}
 function agLogs(){if(S.agL&&S.agL.L===S.slog)return S.agL.m;const m={};for(const l of S.slog||[]){const d=String(l.t||'').slice(0,10);if(l.kind!=='cost'&&d&&(!m[l.code]||d<m[l.code]))m[l.code]=d}S.agL={L:S.slog,m};return m}
+/* يوم دخول النمرة عالتطبيق: أقدم حركة (p.apd محفوظة قبل ما تطلع من السجل) أو أول بيعة f، واللي عندك وما إلها أثر = يوم الجرد */
+function agEv(k,f){const p=S.products[k]||{},L=[p.apd,agLogs()[k],f].filter(Boolean).sort();return L[0]||(wq(k,'all')>0.05?stkStart():'')}
 /* q الموجود، ev أقدم تاريخ معروف، last آخر بيعة، sold المباع من تاريخ الإدخال، idle أيام بلا بيع، took أيام لحتى خلصت (null = مو معروف)، left بعد كم يوم بتخلص على سرعة المستشار (آخر 28 يوم) */
 function agOf(k){const X=agSales();if(!X)return null;const p=S.products[k]||{},T=today(),q=wq(k,'all'),ind=p.ind||'',s=(X.m[k]||[]).filter(x=>!ind||x[0]>=ind);let last='',f='',sold=0,q28=0;const hi=addDays(T,-1),lo=addDays(T,-28);
   for(const [d,n] of s){sold+=n;if(d>last)last=d;if(!f||d<f)f=d;if(d>=lo&&d<=hi)q28+=n}
-  const g=agLogs()[k]||'',ev=ind||(f&&g?(f<g?f:g):f||g),r=q28/Math.min(28,Math.max(1,X.first?ddiff(T,X.first):1)),here=q>0.05,ref=last||ev;
+  const ev=ind||agEv(k,f),r=q28/Math.min(28,Math.max(1,X.first?ddiff(T,X.first):1)),here=q>0.05,ref=last||ev;
   return{k,p,q,ind,ev,last,sold:r4(sold),here,age:ev?Math.max(0,ddiff(T,ev)):null,idle:ref?Math.max(0,ddiff(T,ref)):null,took:last&&ev&&(ind||ev<last)?Math.max(1,ddiff(last,ev)):null,left:here&&r>0?Math.ceil(q/r):null,cap:here?r2(q*nv((S.stock[k]||{}).cost)):0}}
 const agReady=()=>!!S.rep.inv&&S.stockLoaded;
 async function agLoad(){loadReports(repStale());for(let i=0;i<200&&!(agReady()&&!S.rep.loading)&&!S.rep.err;i++)await sleep(100);return agReady()}
-const agDates=(x,sh)=>`<span class="agdt"><span><small>📥 الإدخال</small><b class="num">${agIn(x,sh)}</b></span><span><small>🛒 آخر بيعة</small><b class="num">${x.last?agDt(x.last,sh):'ما انباعت أبداً'}</b></span></span>`;
+const agDates=(x,sh)=>`<span class="agdt"><span><small>${x.ind?'📥 الإدخال':sh?'📥 عالتطبيق':'📥 دخلت عالتطبيق'}</small><b class="num">${agIn(x,sh)}</b></span><span><small>🛒 آخر بيعة</small><b class="num">${x.last?agDt(x.last,sh):'ما انباعت أبداً'}</b></span></span>`;
 const agLeft=x=>x.left===null?'':x.left>365?'<span class="t-debt">شبه واقفة</span>':`<span class="t-credit">بتخلص بعد حوالي ${advDay(x.left)}</span>`;
 
 /* الكرت جوّا المادة وملف الحركة والكبسة المطوّلة */
@@ -6726,7 +6728,7 @@ function agBoxIn(code){const x=agReady()?agOf(code):null;if(!x)return S.rep.err?
    ${tot>0?`<span class="agbar" aria-hidden="true"><i style="width:${Math.round(x.sold/tot*100)}%"></i></span>`:''}
    <span class="small">انباع <b class="num">${f1(x.sold)}</b> وباقي <b class="num">${f1(x.q)}</b> ${esc(x.p.unit||'')}${agLeft(x)?' · '+agLeft(x):''}</span>
    ${x.here&&x.age!==null&&x.last?`<span class="small muted">صارلها عندك ${x.ind?'':'أكتر من '}${agDays(x.age)}.</span>`:''}
-   <button class="btn sm" type="button" data-act="ag-date" data-code="${esc(code)}">📅 ${x.ind?'غيّر تاريخ الإدخال':'اكتب تاريخ إدخالها'}</button>`}
+   <button class="btn sm" type="button" data-act="ag-date" data-code="${esc(code)}">📅 ${x.ind?'غيّر تاريخ الإدخال':'اكتب تاريخ وصولها الحقيقي'}</button>`}
 
 /* الشاشة */
 const AG_O={in:[['idle','الأطول بلا بيع أول'],['age','الأقدم إدخالاً أول'],['cap','أكبر رأسمال أول']],out:[['fast','الأسرع بيعاً أول'],['slow','الأبطأ بيعاً أول'],['last','آخر شي خلص أول']]};
@@ -6755,24 +6757,28 @@ function agSet(){const d=agD();openSheet(`<h2>✎ أيام الألوان</h2><s
 
 /* تاريخ الإدخال: لنمرة وحدة، أو لكل نمر الشحنة سوا */
 SXR.agd=()=>agdList();
-function agDate(codes,back){if(!chOwner())return;const one=codes&&codes.length===1?codes[0]:'';S.agd={sel:new Set(codes||[]),one,back:back||'',q:'',old:''};agdPaint()}
+function agDate(codes,back){if(!chOwner())return;const one=codes&&codes.length===1?codes[0]:'';S.agd={sel:new Set(codes||[]),one,back:back||'',q:'',tab:!codes&&S.ag&&$('#ag-l')?S.ag.tab:codes&&codes.every(k=>!(wq(k,'all')>0.05))?'out':'in'};agdPaint()}
 function agdPaint(){const A=S.agd;if(!A)return;const p=A.one?S.products[A.one]||{}:{};
-  openSheet(`<h2>📅 تاريخ إدخال البضاعة</h2>${A.one?`<b>${esc(p.name||'')} <span class="num small muted">${esc(A.one)}</span></b>`:`<span class="small muted">علّم النمر اللي وصلت سوا بنفس الشحنة، واكتب التاريخ مرة وحدة.</span><div class="tools"><input type="search" id="agd-q" placeholder="ابحث بالكود أو الاسم" aria-label="ابحث بالكود أو الاسم" value="${esc(A.q)}" autocomplete="off"></div><div id="agd-l" class="sec"></div>`}
+  openSheet(`<h2>📅 تاريخ إدخال البضاعة</h2>${A.one?`<b>${esc(p.name||'')} <span class="num small muted">${esc(A.one)}</span></b>`:`<span class="small muted">يوم دخول النمرة عالتطبيق طالع لحاله. اكتب هون بس إذا بتعرف يوم وصول البضاعة الحقيقي: علّم نمر الشحنة، أو احفظ للكل.</span><div class="tools"><input type="search" id="agd-q" placeholder="ابحث بالكود أو الاسم" aria-label="ابحث بالكود أو الاسم" value="${esc(A.q)}" autocomplete="off"></div><div class="seg" id="agd-tab"></div><div id="agd-l" class="sec"></div>`}
    <div class="agdf"><div class="field"><label for="agd-d">دخلت بتاريخ</label><input id="agd-d" type="date" max="${today()}" value="${esc(p.ind||'')}"></div><div id="agd-w" class="note small" hidden></div>
    <div class="grid2"><button class="btn primary" type="button" id="agd-go" data-act="ag-date-ok"></button><button class="btn" type="button" data-act="ag-date-x">${A.one?'رجوع':'إلغاء'}</button></div></div>${p.ind?'<button class="btn sm" type="button" data-act="ag-date-clr">شيل التاريخ (بيرجع «مو معروف»)</button>':''}`);
   if(document.activeElement)document.activeElement.blur();$('#sheet').scrollTop=0;agdList()}
-function agdList(){const A=S.agd,el=$('#agd-l');if(!A)return;if(el){const st=setsAll(),Q=A.q.trim();let L=Object.entries(S.products).filter(([k,p])=>!st[k]&&pmatch(k,p,A.q));const X=Q?{html:'',L}:sxCut('agd',L);L=X.L.slice().sort((a,b)=>(a[1].ind?1:0)-(b[1].ind?1:0)||nsortK(a[0],b[0]));A.vis=L.map(e=>e[0]);
+function agdList(){const A=S.agd,el=$('#agd-l');if(!A)return;if(el){const st=setsAll(),Q=A.q.trim();const all=Object.entries(S.products).filter(([k,p])=>!st[k]&&pmatch(k,p,A.q)),IN=all.filter(e=>wq(e[0],'all')>0.05),OUT=all.filter(e=>!(wq(e[0],'all')>0.05));$('#agd-tab').innerHTML=[['in','لسا عندي',IN.length],['out','خلصت',OUT.length]].map(([v,t,n])=>`<button type="button" data-act="ag-date-tab" data-v="${v}" aria-pressed="${A.tab===v}">${t} (<span class="num">${n}</span>)</button>`).join('');
+    let L=A.tab==='out'?OUT:IN;const X=Q?{html:'',L}:sxCut('agd',L);L=X.L.slice().sort((a,b)=>(a[1].ind?1:0)-(b[1].ind?1:0)||nsortK(a[0],b[0]));A.vis=L.map(e=>e[0]);
     const y=$('#agd-l .list')?$('#agd-l .list').scrollTop:0;
-    el.innerHTML=X.html+(L.length?`<div class="grid2"><button class="btn sm" type="button" data-act="ag-date-all">☑ علّم الظاهرين (<span class="num">${L.length}</span>)</button><button class="btn sm" type="button" data-act="ag-date-none" ${A.sel.size?'':'disabled'}>✖ شيل التحديد</button></div><div class="list agdl">${L.map(([k,p])=>{const on=A.sel.has(k),im=thumbImg(k);return`<button class="row agr" type="button" data-act="ag-date-t" data-code="${esc(k)}" aria-pressed="${on}"><span class="selbox${on?' on':''}" aria-hidden="true">${on?'✓':''}</span>${im?`<img src="${esc(im)}" alt="" width="44" height="44" loading="lazy" decoding="async">`:''}<span class="who"><b>${esc(p.name||k)}</b><small><span class="num">${esc(k)}</span><span>${p.ind?'دخلت <b class="num">'+dmy(p.ind)+'</b>':'التاريخ مو مكتوب'}</span></small></span></button>`}).join('')}</div>`:'<div class="empty">ما في مادة مطابقة</div>');
+    el.innerHTML=X.html+(L.length?`<div class="grid2"><button class="btn sm" type="button" data-act="ag-date-all">☑ علّم الكل (${L.length})</button><button class="btn sm" type="button" data-act="ag-date-none" ${A.sel.size?'':'disabled'}>✖ شيل التحديد</button></div><div class="list agdl">${L.map(([k,p])=>{const on=A.sel.has(k),im=thumbImg(k);return`<button class="row agr" type="button" data-act="ag-date-t" data-code="${esc(k)}" aria-pressed="${on}"><span class="selbox${on?' on':''}" aria-hidden="true">${on?'✓':''}</span>${im?`<img src="${esc(im)}" alt="" width="44" height="44" loading="lazy" decoding="async">`:''}<span class="who"><b>${esc(p.name||k)}</b><small><span class="num">${esc(k)}</span><span>${p.ind?'دخلت <b class="num">'+dmy(p.ind)+'</b>':agEvT(k)}</span></small></span></button>`}).join('')}</div>`:'<div class="empty">ما في مادة مطابقة</div>');
     if($('#agd-l .list'))$('#agd-l .list').scrollTop=y;sxMid(el)}agdBtn()}
-function agdBtn(ask){const A=S.agd,b=$('#agd-go'),w=$('#agd-w');if(!b||!A)return;const n=A.sel.size;A.ok=!!ask;b.disabled=!n;b.textContent=ask?'أكيد، احفظ':A.one?'حفظ':'حفظ لـ '+agNm(n);if(w){w.hidden=!ask;w.innerHTML=ask||''}}
+const agEvT=k=>{const X=agSales(),f=X?((X.m[k]||[]).map(x=>x[0]).sort()[0]||''):'',d=agEv(k,f);return d?'عالتطبيق من <b class="num">'+dmy(d)+'</b>':'التاريخ مو معروف'};
+const agdFree=()=>((S.agd||{}).vis||[]).filter(k=>S.products[k]&&!S.products[k].ind);
+function agdBtn(ask){const A=S.agd,b=$('#agd-go'),w=$('#agd-w');if(!b||!A)return;const n=A.sel.size,m=n||A.one?0:agdFree().length;A.ok=!!ask;b.disabled=!n&&!m;b.textContent=ask?'أكيد، احفظ':A.one?'حفظ':n?'حفظ لـ '+agNm(n):'حفظ للكل ('+m+')';if(w){w.hidden=!ask;w.innerHTML=ask||''}}
 function agdBack(){const A=S.agd;S.agd=null;if(A&&A.back==='ag'){agSheet();return}if(A&&A.one&&S.products[A.one]){if(A.back==='qm'){S.qmT=0;qmOpen(A.one)}else if(A.back==='itf')itemFile(A.one);else prodSheet(A.one);return}closeSheet()}
-async function agdSave(clr){const A=S.agd,d=clr?'':($('#agd-d')||{}).value||'';if(!A||!A.sel.size)return;
+async function agdSave(clr){const A=S.agd,d=clr?'':($('#agd-d')||{}).value||'';if(!A)return;const all=!clr&&!A.one&&!A.sel.size;if(!all&&!A.sel.size)return;
   if(!clr){if(!/^20\d\d-\d\d-\d\d$/.test(d)){toast('اختار التاريخ');return}if(d>today()){toast('التاريخ لازم يكون اليوم أو قبل');return}if(!agReady()&&!await agLoad()){toast('ما قدرت أقرأ الفواتير لأتأكد من التاريخ. تأكد من النت');return}
-    const M=agSales().m,nm=L=>L.slice(0,5).map(k=>`<b class="num">${esc(k)}</b>`).join('، ')+(L.length>5?' وغيرهن':''),ks=[...A.sel].filter(k=>S.products[k]&&(M[k]||[]).length);
+    const M=agSales().m,nm=L=>L.slice(0,5).map(k=>`<b class="num">${esc(k)}</b>`).join('، ')+(L.length>5?' وغيرهن':''),T0=all?agdFree():[...A.sel],ks=T0.filter(k=>S.products[k]&&(M[k]||[]).length);
     const bad=ks.filter(k=>!(wq(k,'all')>0.05)&&M[k].every(x=>x[0]<d)),warn=ks.filter(k=>!bad.includes(k)&&M[k].some(x=>x[0]<d));
-    if(bad.length){agdBtn();const w=$('#agd-w');w.hidden=false;w.innerHTML=`التاريخ بعد آخر بيعة لنمر خالصة: ${nm(bad)}. صحّح التاريخ أو شيلهن من التحديد.`;return}
-    if(warn.length&&!A.ok){agdBtn(`انتبه: في بيعات قبل هالتاريخ لـ ${nm(warn)}. إذا هي شحنة جديدة تمام، والبيع والأيام بينعدّوا من هالتاريخ.`);return}}
+    if(bad.length&&bad.length===T0.length){agdBtn();const w=$('#agd-w');w.hidden=false;w.innerHTML=`التاريخ بعد آخر بيعة، والنمرة خالصة: ${nm(bad)}. صحّح التاريخ.`;return}
+    if((all||warn.length||bad.length)&&!A.ok){agdBtn((all?`رح ينكتب ${dmy(d)} على كل الظاهرين اللي تاريخهن مو مكتوب: <b class="num">${T0.length-bad.length}</b>. `:'')+(bad.length?`${nm(bad)}: خالصين وآخر بيعة إلهن قبل هالتاريخ، فما رح ينكتب عليهن. `:'')+(warn.length?`انتبه: في بيعات قبل هالتاريخ لـ ${nm(warn)}. إذا هي شحنة جديدة تمام، والبيع والأيام بينعدّوا من هالتاريخ.`:''));return}
+    if(all)A.sel=new Set(T0);for(const k of bad)A.sel.delete(k)}
   const P={...S.products},L=[...A.sel].filter(k=>P[k]),old=L.length===1?P[L[0]].ind||'':'';for(const k of L){const p={...P[k]};if(d)p.ind=d;else delete p.ind;P[k]=p}
   await saveProducts(P);try{audit('ind','تاريخ إدخال',{name:L.length===1?(P[L[0]].name||L[0]):L.length+' نمرة',ref:L.length===1?L[0]:'',old:old?dmy(old):'',new:d?dmy(d):'مو معروف'})}catch(e){}
   agdBack();toast(d?'✓ انحفظ تاريخ الإدخال'+(L.length>1?' لـ '+agNm(L.length):''):'انشال التاريخ')}
@@ -6780,7 +6786,9 @@ async function agdSave(clr){const A=S.agd,d=clr?'':($('#agd-d')||{}).value||'';i
 async function agAuto(E,prev){const set={},P0=S.products;for(const e of E){const p=P0[e.code];if(!p)continue;
     if((e.kind==='in'||e.kind==='pur')&&nv(e.d)>0&&nv(e.q)>0.05&&Math.abs(nv(e.q)-nv(e.d))<=0.05){const l=(prev||[]).find(x=>x.code===e.code&&x.kind!=='cost');if(!(l&&l.kind==='zero'&&ddiff(today(),String(l.t).slice(0,10))<=14))set[e.code]=e.ad||today()}
     else if((e.kind==='purv'||e.kind==='fix')&&nv(e.d)<0&&nv(e.q)<=0.05&&p.ind){const o=e.kind==='fix'&&(prev||[]).find(x=>x.code===e.code&&x.t===e.of);if(e.kind==='purv'?p.ind===e.ad:o&&o.kind==='in'&&String(o.t).slice(0,10)===p.ind)set[e.code]=''}}
-  const L=Object.keys(set).filter(k=>(P0[k].ind||'')!==set[k]);if(!L.length)return;const P={...P0};for(const k of L){const p={...P[k]};if(set[k])p.ind=set[k];else delete p.ind;P[k]=p}await saveProducts(P)}
+  /* السجل سقفه 1000: قبل ما تطلع أقدم الحركات منه، منحفظ أول يوم للنمرة بـ apd */
+  const old={},cut=(prev||[]).slice(Math.max(0,1000-E.length)),lost=new Set(cut.map(x=>x.code).filter(k=>P0[k]&&!P0[k].apd));if(lost.size)for(const x of prev){const d=String(x.t||'').slice(0,10);if(x.kind!=='cost'&&d&&lost.has(x.code)&&(!old[x.code]||d<old[x.code]))old[x.code]=d}
+  const L=Object.keys(set).filter(k=>(P0[k].ind||'')!==set[k]),O=Object.keys(old);if(!L.length&&!O.length)return;const P={...P0};for(const k of O)P[k]={...P[k],apd:old[k]};for(const k of L){const p={...P[k]};if(set[k])p.ind=set[k];else delete p.ind;P[k]=p}await saveProducts(P)}
 
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='ag-q'&&S.ag){S.ag.q=t.value;S.ag.n=60;agPaint()}else if(t&&t.id==='agd-q'&&S.agd){S.agd.q=t.value;agdList()}else if(t&&t.id==='agd-d')agdBtn()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ag-"]');if(!b||!chOwner())return;const a=b.dataset.act,v=b.dataset.v,A=S.ag,G=S.agd,k=b.dataset.code;
@@ -6795,6 +6803,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ag-"
   if(a==='ag-date-sel'){if(S.sel&&S.sel.size)agDate([...S.sel]);return}
   if(!G)return;
   if(a==='ag-date-t'){G.sel.has(k)?G.sel.delete(k):G.sel.add(k);agdList();return}
+  if(a==='ag-date-tab'){if(G.tab!==v){G.tab=v;G.sel.clear();agdList()}return}
   if(a==='ag-date-all'){for(const x of G.vis||[])G.sel.add(x);agdList();return}
   if(a==='ag-date-none'){G.sel.clear();agdList();return}
   if(a==='ag-date-x'){agdBack();return}
@@ -8926,7 +8935,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261226-2200';
+const BUILD='20261227-0600';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
