@@ -130,6 +130,13 @@ nav button[aria-current=page]{color:var(--brand);font-weight:600;background:var(
 .cht{font-size:var(--fs-1);opacity:.75;align-self:flex-end}.chok{color:#7CFFB2;font-weight:700}.chm:not(.me) .chok{color:var(--brand)}
 .chbc{font-size:var(--fs-1);opacity:.8}.chpk{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow-y:auto}.chpk label{display:flex;gap:10px;align-items:center;flex:none;min-height:46px;padding:6px 12px;margin:0;border:1.5px solid var(--line);border-radius:12px;font-weight:600;cursor:pointer}.chpk label:first-child{background:var(--sunk)}.chpk label:has(input:checked){border-color:var(--brand);color:var(--ink)}.chpk input{width:20px;height:20px;accent-color:var(--brand);flex:none}.chday{align-self:center;font-size:var(--fs-1);color:var(--muted);background:var(--surface);border-radius:99px;padding:1px 10px;margin:4px 0}
 .chform{display:flex;gap:8px;align-items:flex-end}.chform textarea{flex:1;resize:none;min-height:44px;max-height:120px;border-radius:12px}
+.chform{flex-wrap:wrap}.chform textarea{min-width:0}.chform .btn{min-width:48px}.chtray{flex:1 1 100%;display:flex;gap:8px;overflow-x:auto;padding:2px 0}.chatt1{position:relative;flex:none;width:72px;height:72px;border:1px solid var(--line);border-radius:12px;background:var(--sunk);overflow:hidden}.chatt1.v{width:auto;display:flex;align-items:center;padding-inline:10px 48px;height:56px;background:var(--surface)}.chatt1 img{width:100%;height:100%;object-fit:contain}.chatt1 .chx{position:absolute;top:0;inset-inline-end:0;min-width:32px;width:32px;height:32px;border:0;border-radius:0 0 12px 12px;background:rgba(10,20,45,.72);color:#fff;font-size:var(--fs-2)}.chatt1.v .chx{top:12px;inset-inline-end:8px;border-radius:99px}
+.chrec{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;border:1.5px solid var(--debt);border-radius:12px;padding:0 12px;background:var(--surface);color:var(--debt);font-weight:700}
+.chw{display:flex;align-items:center;gap:2px;height:28px;flex:1;min-width:0;overflow:hidden}.chw i{flex:none;width:3px;border-radius:2px;background:currentColor;opacity:.4}.chw i.on{opacity:1}
+.chv{display:flex;align-items:center;gap:10px;min-width:210px;max-width:100%}.chplay{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:color-mix(in srgb,currentColor 16%,transparent);color:inherit;font-size:var(--fs-3);display:grid;place-items:center;padding:0}
+.chpic{border:0;padding:0;width:min(240px,60vw);height:min(240px,60vw);border-radius:10px;overflow:hidden;background:var(--sunk);color:var(--muted);display:grid;place-items:center}.chpic img{width:100%;height:100%;object-fit:contain;display:block}
+.chdel{opacity:.65;font-style:italic}@media (pointer:coarse){.chown .chb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
+#chcam,#chzoom{position:fixed;inset:0;z-index:60;background:#000;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}#chcam video{flex:1;min-height:0;width:100%;object-fit:contain}#chcam .r{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px}#chcam p{text-align:center;padding:0 16px;margin:8px 0}#chshot{width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.35)}#chshot:disabled{opacity:.3}
 .chun{background:var(--debt);color:var(--surface);border-radius:99px;font-size:var(--fs-1);min-width:20px;padding:1px 6px;font-weight:700;text-align:center}
 .noext [data-view=chat]{display:none!important}
 /* 🕵️ الكشّاف: للمدير بس. عالموبايل بيفتح من الرئيسية (الشريط تحت مليان)، وعاللابتوب من الشريط الجانبي */
@@ -970,7 +977,7 @@ function makeSbDb(stat){stat=stat||(()=>{});
   async function putAll(L){await ready;if(L.some(r=>pend.has(r.path)))throw netErr();const a=await lkTry(()=>rq('?on_conflict=path&select=path,updated_at',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(L),force:1}));
     for(const r of a||[])if(r.updated_at)seenAt.set(r.path,r.updated_at);for(const r of L){dSet(r.path,r.data);memPut(r.path,r.data);stale.delete(r.path)}for(const r of L)poke(r.path,true)}
   const backups={list:()=>rq('?select=id,created_at,n,bytes&order=id.desc&limit=12',{table:'acc_backups'}).then(a=>a||[]),get:id=>rq('?id=eq.'+enc(id)+'&select=data',{table:'acc_backups'}).then(a=>a&&a[0]&&a[0].data)};
-  const storage={async put(bucket,path,blob,type){const t=await token();const r=await tfetch(SB.url+'/storage/v1/object/'+bucket+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t,'Content-Type':type||blob.type||'image/jpeg','x-upsert':'true','cache-control':'max-age=31536000'},body:blob},60000);if(!r.ok)throw Object.assign(new Error('upload '+r.status),{code:'unavailable'});return true},
+  const storage={async uid(){const t=await token();return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub},async put(bucket,path,blob,type,once){const t=await token();const r=await tfetch(SB.url+'/storage/v1/object/'+bucket+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t,'Content-Type':type||blob.type||'image/jpeg',...(once?{'cache-control':'max-age=3600'}:{'x-upsert':'true','cache-control':'max-age=31536000'})},body:blob},60000);if(!r.ok)throw Object.assign(new Error('upload '+r.status),{code:once?'upload':'unavailable'});return true},
     async get(bucket,path){const t=await token();const r=await tfetch(SB.url+'/storage/v1/object/authenticated/'+bucket+'/'+path.split('/').map(encodeURIComponent).join('/'),{headers:{apikey:SB.key,Authorization:'Bearer '+t}},60000);if(!r.ok)throw new Error('get '+r.status);return r.blob()}};
   return{storage,rows,putAll,flush,pending:()=>pend.size,waiting:p=>pend.has(p),backups,table:(t,q,o)=>rq(q,{...(o||{}),table:t}),doc:docRef,collection:c=>colRef(c),login:async(email,password)=>adopt(await pass(email,password)),loginCode:async(pre,code)=>adopt(await code2(pre,code)),acct:{pass,code2,adopt,call:acc,async me(){return acc('user','GET',null,await token())}},logout(keep){tok=null;refresh='';LS.set('thiqa-rt',null);if(!keep)KEEP.clear('work');KEEP.clear('pics');KV.clear(keep&&pend.size?{outbox:[...pend.values()],outside:{bad:[...bad],recalc:[...recalc]}}:null)},async logoutAll(){const t=await token();const r=await tfetch(SB.url+'/auth/v1/logout?scope=global',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t}},20000);if(!r.ok&&r.status!==204)throw Object.assign(new Error('logout'),{code:'unavailable'});tok=null;refresh='';LS.set('thiqa-rt',null);KV.clear()},async fn(name,body){const t=await token();let r;try{r=await tfetch(SB.url+'/functions/v1/'+name,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body)},120000)}catch(e){throw netErr()}const j=await r.json().catch(()=>({}));return{...j,status:r.status}},signedIn:()=>!!refresh,resync:()=>{lastFull=0;return Promise.all([...subs].map(x=>x.run()))},bulk(v){paused=!!v;if(!paused)for(const x of subs)x.run()}}}
 const browserDl={save({filename,data}){const b=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);return Promise.resolve({status:'saved'})}};
@@ -6936,20 +6943,22 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="dv-"
 /* roles: the owner adds a staff e-mail with role «sales»; the database rules (roles.sql) enforce it on the server */
 async function roleLoad(){if(!EXT||!S.db)return;const em=(LS.get('thiqa-email')||'').toLowerCase();if(!em){/* جهاز المدير بلا إيميل محفوظ: بيضل مدير متل قبل */S.F.roleOK=true;try{dlLoad()}catch(e){}try{arCheck()}catch(e){}return}try{const s=await S.db.doc('roles/'+em).get();const rl=s.exists?s.data().role:dvRole();S.F.role=rl==='sales'?'sales':rl==='view'?'view':'owner';S.F.rname=s.exists?(s.data().name||''):'';S.F.rdoc=s.exists?s.data():{}}catch(e){}S.F.roleOK=true;roleApply();try{dlLoad()}catch(e){}try{attTick()}catch(e){}try{arCheck()}catch(e){}}
 /* the server calls (POST) that staff and view accounts may make. A new call used by an employee screen must be added here, else it fails on his device only */
+/* staff and view accounts upload only chat voice notes and photos; the server checks the folder and the room again */
+const chPut=(put,rej)=>(b,...a)=>b==='chat'?put(b,...a):rej();
 const STAFF_CALLS=/^(acc_chat|acc_notify|rpc\/acc_(chat_seen|presence_ping|presence_sec|presence_ntf|att_mark4|att_me|att_places|now|fcm_cfg|push_reg|push_diag|push_off|dev_hello))$/;
 /* «👁 مشاهدة فقط»: sees everything like the owner, can change nothing (blocked here and by the database rules) */
 const isView=()=>S.F.role==='view';
 function viewLock(){const d=S.db;if(!d||d._vw)return;d._vw=1;let last=0,tap=0;document.addEventListener('pointerdown',()=>{tap=Date.now()},true);
   const rej=()=>{if(Date.now()-tap<4000&&Date.now()-last>3000){last=Date.now();toast('👁 هالحساب للمشاهدة فقط، ما بيقدر يعدّل شي')}return Promise.reject(Object.assign(new Error('view-only'),{code:'view'}))};
   const od=d.doc,oc=d.collection,ot=d.table;d.doc=p=>Object.assign({},od(p),{set:rej,update:rej,delete:rej});d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:rej,doc:p=>Object.assign({},r.doc?r.doc(p):od(c+'/'+p),{set:rej,update:rej,delete:rej})})};
-  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!STAFF_CALLS.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
+  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!STAFF_CALLS.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:chPut(d.storage.put,rej),remove:rej});
   try{paintSync()}catch(e){}}
 /* «بيّاع» (e.g. محمد سيف الاسلام): writes only drafts, cash entries and payments waiting for the owner; everything else is refused here and by the database */
 function sellLock(){const d=S.db;if(!d||d._sl)return;d._sl=1;let last=0;const okP=p=>/^(pend|audit|customers|ledgers)\//.test(p)||p==='meta/orders';
   const rej=()=>{if(Date.now()-last>3000){last=Date.now();toast('🔒 ما عندك صلاحية لهالشي')}return Promise.reject(Object.assign(new Error('no-perm'),{code:'perm'}))};
   const od=d.doc,oc=d.collection,ot=d.table,wrap=(p,r)=>okP(p)?r:Object.assign({},r,{set:rej,update:rej,delete:rej});
   d.doc=p=>wrap(p,od(p));d.collection=c=>{const r=oc(c);return Object.assign({},r,{add:okP(c+'/x')?r.add:rej,doc:p=>{const id=p||newId();return wrap(c+'/'+id,r.doc?r.doc(id):od(c+'/'+id))}})};
-  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!STAFF_CALLS.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:rej,remove:rej});
+  d.table=(t,q,o)=>o&&o.method&&String(o.method).toUpperCase()!=='GET'&&!STAFF_CALLS.test(t)?rej():ot(t,q,o);if(d.storage)d.storage=Object.assign({},d.storage,{put:chPut(d.storage.put,rej),remove:rej});
   /* the seller reads clean copies made by the database: customer names only (no balances), quantities only (no cost) */
   try{od('sx/customers').onSnapshot(s=>{const L=(s.exists&&s.data().list)||[];S.customers=L.map(c=>({...c,balance:0}));S.loaded=true;refresh()},()=>{})}catch(e){}
   try{od('sx/stock').onSnapshot(s=>{const v=s.exists?s.data():{};S.stock=v.items||{};if(v.wh&&v.wh.length)S.wh=v.wh;S.stockLoaded=true;if(S.view==='stock')refresh()},()=>{})}catch(e){}}
@@ -8346,10 +8355,10 @@ async function chUnread(){if(!CH.ok||!S.db||document.hidden)return;if(!chOwner()
   try{const a=await S.db.table('acc_chat','?select=room,by&seen=is.null&limit=1000')||[];const u={};for(const m of a)if(!chMine(m))u[m.room]=(u[m.room]||0)+1;CH.unread=u;chBadge();if(S.view==='chat'&&!CH.cur&&chOwner())renderChat()}
   catch(e){if(e&&e.status===404)CH.ok=false}}
 async function chRooms(){if(!chOwner())return;try{const s=await S.db.collection('roles').get();CH.rooms=s.docs.map(d=>({id:d.id.replace(/^roles\//,'').toLowerCase(),name:((d.data()||{}).name||d.id.split('@')[0])+((d.data()||{}).role==='off'?' (موقوف)':''),off:(d.data()||{}).role==='off'})).filter(r=>r.id.includes('@'))}catch(e){}
-  try{const a=await S.db.table('acc_chat','?select=room,by,body,at&order=id.desc&limit=300')||[];for(const m of a)if(!CH.last[m.room]||CH.last[m.room].at<m.at)CH.last[m.room]=m}catch(e){}}
-async function chLoad(room){try{const a=await S.db.table('acc_chat','?room=eq.'+encodeURIComponent(room)+'&select=id,room,by,body,at,seen,bc&order=id.desc&limit=80')||[];
+  try{const a=await S.db.table('acc_chat','?select=room,by,body,at&order=id.desc&limit=300')||[];for(const m of a)if(!CH.last[m.room]||CH.last[m.room].at<=m.at)CH.last[m.room]=m}catch(e){}}
+async function chLoad(room){try{const a=await S.db.table('acc_chat','?room=eq.'+encodeURIComponent(room)+'&select=id,room,by,body,at,seen,bc,kind,file,dur,wave,del&order=id.desc&limit=80')||[];
   const old=CH.msgs[room]||[],seen=new Map(old.map(m=>[m.id,m]));for(const m of a)seen.set(m.id,m);
-  const L=[...seen.values()].sort((x,y)=>x.id-y.id),changed=JSON.stringify(L)!==JSON.stringify(old);CH.msgs[room]=L;
+  const L=[...seen.values()].sort((x,y)=>x.id-y.id),changed=JSON.stringify(L)!==JSON.stringify(old);CH.msgs[room]=L;if(changed)chAuGone(room,old);
   if(L.some(m=>!m.seen&&!chMine(m))&&!document.hidden&&S.view==='chat'&&CH.cur===room){try{await S.db.table('rpc/acc_chat_seen','',{method:'POST',body:JSON.stringify({p_room:room})});for(const m of L)if(!chMine(m)&&!m.seen)m.seen=new Date().toISOString();delete CH.unread[room];chBadge()}catch(e){}}
   return changed}catch(e){if(e&&e.status===404)CH.ok=false;return false}}
 function chOpen(room){CH.cur=room;renderChat();chLoad(room).then(()=>{if(S.view==='chat'&&CH.cur===room)renderChat(true);return chGrp(room)}).then(()=>{if(S.view==='chat'&&CH.cur===room&&(CH.msgs[room]||[]).some(m=>!m.bc&&chTag(m)))renderChat(true)})}
@@ -8361,7 +8370,7 @@ function chTag(m){const g=chOwner()&&m.by!==m.room?CH.grp[m.at]:null;return m.bc
 async function chGrp(room){const L=CH.msgs[room]||[];if(!chOwner()||!L.length)return;
   try{const a=await S.db.table('acc_chat','?select=room,by,at&at=gte.'+encodeURIComponent(L[0].at)+'&order=id.desc&limit=1000')||[];const g={};for(const m of a)if(m.by!==m.room)(g[m.at]=g[m.at]||[]).push(m.room);Object.assign(CH.grp,g)}catch(e){}}
 function chBubble(m,prev){const mine=chMine(m),day=chD(m.at),nd=!prev||chD(prev.at)!==day;
-  return `${nd?`<div class="chday">${esc(day)}</div>`:''}<div class="chm${mine?' me':''}"><div class="chb">${chTag(m)}${esc(m.body)}<span class="cht">${chT(m.at)}${mine?(m.seen?' <b class="chok">✓✓</b>':' ✓'):''}</span></div></div>`}
+  return `${nd?`<div class="chday">${esc(day)}</div>`:''}<div class="chm${mine?' me':''}"><div class="chb${m.del?' chdel':''}" data-mid="${m.id}">${chTag(m)}${chBody(m)}<span class="cht">${chT(m.at)}${mine&&!m.del?(m.seen?' <b class="chok">✓✓</b>':' ✓'):''}</span></div></div>`}
 function renderChat(keep){const el=$('#v-chat');if(!el)return;
   if(!CH.ok){el.innerHTML='<div class="empty">الشات بيشتغل بس من نسخة التطبيق المربوطة بالإنترنت (الموبايل أو الكمبيوتر أو الموقع).</div>';return}
   if(chOwner()&&!CH.cur){const rs=CH.rooms.slice().sort((a,b)=>((CH.last[b.id]||{}).at||'').localeCompare((CH.last[a.id]||{}).at||''));
@@ -8369,30 +8378,121 @@ function renderChat(keep){const el=$('#v-chat');if(!el)return;
       ${rs.length?`<div class="list">${rs.map(r=>{const l=CH.last[r.id],u=CH.unread[r.id]||0;return `<button type="button" class="row" data-act="ch-room" data-room="${esc(r.id)}"><span class="who"><b>${presOn(CH.pres[r.id])?'🟢 ':''}${esc(r.name||r.id.split('@')[0])}</b><small class="muted" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l?esc((chMine(l)?'إنت: ':'')+l.body):'ما في رسائل بعد'}</small></span>${l?`<small class="muted">${esc(chD(l.at)==='اليوم'?chT(l.at):chD(l.at))}</small>`:''}${u?`<span class="chun">${u}</span>`:''}</button>`}).join('')}</div>
       <button class="btn" type="button" data-act="ch-all">📢 رسالة جماعية</button>`:'<div class="empty">ما في حدا مربوط معك بعد. بتزيد الموظفين من الإعدادات ← المستخدمين والصلاحيات.</div>'}
       <small class="muted">المحادثات خاصة: كل موظف بيشوف محادثته معك بس.</small>`;return}
-  const room=CH.cur,L=CH.msgs[room]||[],box=$('#chlist'),atEnd=!box||box.scrollHeight-box.scrollTop-box.clientHeight<80,draft=$('#chin')?$('#chin').value:'',had=document.activeElement&&document.activeElement.id==='chin';
+  const room=CH.cur,L=CH.msgs[room]||[],box=$('#chlist'),atEnd=!box||box.scrollHeight-box.scrollTop-box.clientHeight<80,draft=$('#chin')?$('#chin').value:CH.rec&&CH.rec.txt||'',had=document.activeElement&&document.activeElement.id==='chin';
   el.innerHTML=`<div class="sechead">${chOwner()?'<button class="btn sm" type="button" data-act="ch-back">→ رجوع</button>':''}<div style="min-width:0"><h2>💬 ${esc(chOwner()?chName(room):'الإدارة')}</h2><div id="chpres">${presHTML(room)}</div></div><small></small></div>
-    <div id="chlist" class="chlist">${L.length?L.map((m,i)=>chBubble(m,L[i-1])).join(''):'<div class="empty" style="margin:auto">ابعت أول رسالة 👋</div>'}</div>
-    <form id="chform" class="chform"><textarea id="chin" rows="1" maxlength="1000" placeholder="اكتب رسالة…" aria-label="الرسالة"></textarea><button class="btn primary" type="submit" aria-label="إرسال">إرسال</button></form>`;
-  const nb=$('#chlist'),ni=$('#chin');ni.value=draft;if(had)ni.focus();chFit();if(!keep||atEnd)nb.scrollTop=nb.scrollHeight;setTimeout(chRefit,80)}
+    <div id="chlist" class="chlist${chOwner()?' chown':''}">${L.length?L.map((m,i)=>chBubble(m,L[i-1])).join(''):'<div class="empty" style="margin:auto">ابعت أول رسالة 👋</div>'}</div>
+    <form id="chform" class="chform">${chBar(room)}</form>`;
+  const nb=$('#chlist'),ni=$('#chin');if(ni){ni.value=ni.defaultValue||draft;if(had)ni.focus()}chSync();chPics();chAuPaint();chFit();if(!keep||atEnd)nb.scrollTop=nb.scrollHeight;setTimeout(chRefit,80)}
 /* list height fits the real screen so the write box always stays above the bottom bar (also when the keyboard opens) */
-function chFit(){const nb=$('#chlist'),f=$('#chform');if(!nb||!f||S.view!=='chat')return;const vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight,nav=document.querySelector('nav'),nh=nav&&getComputedStyle(nav).display!=='none'&&nav.getBoundingClientRect().top<vh?nav.offsetHeight:0,top=nb.getBoundingClientRect().top+window.scrollY;nb.style.minHeight='120px';nb.style.height=Math.max(120,Math.floor(vh-top-f.offsetHeight-nh-24))+'px'}
+function chFit(){const nb=$('#chlist'),f=$('#chform');if(!nb||!f||S.view!=='chat')return;const vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight,nav=document.querySelector('nav'),nh=nav&&getComputedStyle(nav).display!=='none'&&nav.getBoundingClientRect().top>vh/2?nav.offsetHeight:0,top=nb.getBoundingClientRect().top+window.scrollY;nb.style.minHeight='120px';nb.style.height=Math.max(120,Math.floor(vh-top-f.offsetHeight-nh-24))+'px'}
 function chRefit(){if(S.view!=='chat')return;const b=$('#chlist'),atEnd=!b||b.scrollHeight-b.scrollTop-b.clientHeight<80;chFit();if(b&&atEnd)b.scrollTop=b.scrollHeight}
 window.addEventListener('resize',chRefit);if(window.visualViewport)window.visualViewport.addEventListener('resize',chRefit);
-async function chSend(room,body,bc){return S.db.table('acc_chat','',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify([{room,by:chOwner()?'':room,body,bc:!!bc}])})}
-async function chSubmit(){if(CH.busy)return;const i=$('#chin'),body=(i.value||'').trim(),room=CH.cur;if(!body||!room)return;CH.busy=true;
-  try{const a=await chSend(room,body);if(a&&a[0]){CH.msgs[room]=[...(CH.msgs[room]||[]),a[0]];CH.last[room]=a[0]}i.value='';renderChat();}
-  catch(e){toast(e&&e.code==='unavailable'?'ما في إنترنت، الرسالة ما انبعتت. جرّب كمان شوي.':'ما انبعتت الرسالة، جرّب مرة تانية.')}
-  finally{CH.busy=false}}
-function chAllSheet(){openSheet(`<h2>📢 رسالة جماعية</h2><form id="challform"><div class="field"><label>لمين؟</label><div class="chpk" id="chpk"><label><input type="checkbox" id="chpk-all">الكل (${CH.rooms.filter(r=>!r.off).length})</label>${CH.rooms.filter(r=>!r.off).map(r=>`<label><input type="checkbox" class="chpk-1" value="${esc(r.id)}">${esc(chName(r.id))}</label>`).join('')}</div></div><div class="field"><label for="chall">الرسالة</label><textarea id="chall" rows="3" maxlength="1000"></textarea></div><div class="grid2"><button class="btn primary" type="submit" id="chall-go" disabled>اختار لمين</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`)}
+/* 📷🎤 صور وتسجيل بالشات. الملفات بمخزن خاص بالسيرفر (chat): كل موظف بيفتح ملفات محادثته بس، والممسوح ما بيفتحه حدا.
+   المرفق اللي لسا ما انبعت محفوظ لكل محادثة لحالها (S.chr)، ومرفق الرسالة الجماعية بـ S.cha */
+const CHM={url:{},wait:{},bu:new WeakMap(),max:300,pics:10};
+const chAtt=()=>({pics:[],voice:null}),chFull=A=>!!A&&(!!A.voice||A.pics.length>0),chRA=room=>{S.chr=S.chr||{};return S.chr[room]=S.chr[room]||chAtt()},chHas=()=>Object.values(S.chr||{}).some(chFull);
+const chSec=n=>{n=Math.max(0,Math.round(n));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')},chBU=b=>{let u=CHM.bu.get(b);if(!u)CHM.bu.set(b,u=URL.createObjectURL(b));return u};
+const chWave=w=>`<span class="chw">${[...(w||'2'.repeat(24))].map(c=>`<i style="height:${4+c*2.5}px"></i>`).join('')}</span>`;
+const chVoice=(f,dur,w)=>`<span class="chv" data-au="${esc(f)}" data-dur="${+dur||0}"><button type="button" class="chplay" data-act="ch-play" aria-label="تشغيل التسجيل">▶</button>${chWave(w)}<small class="num">${chSec(dur)}</small></span>`;
+function chBody(m){if(m.kind==='voice'&&m.file)return chVoice(m.file,m.dur,m.wave);
+  if(m.kind==='photo'&&m.file){const c=m.body.replace(/^📷\s*/,'');return `<button type="button" class="chpic" data-act="ch-pic" data-cf="${esc(m.file)}" aria-label="تكبير الصورة">${CHM.url[m.file]?`<img src="${CHM.url[m.file]}" alt="صورة بالشات">`:'⏳'}</button>${c&&c!=='صورة'?esc(c):''}`}
+  return esc(m.body)}
+function chFile(f){if(CHM.url[f])return Promise.resolve(CHM.url[f]);return CHM.wait[f]=CHM.wait[f]||S.db.storage.get('chat',f).then(b=>CHM.url[f]=URL.createObjectURL(b)).finally(()=>{delete CHM.wait[f]})}
+function chPics(){for(const b of document.querySelectorAll('#chlist .chpic'))if(!b.querySelector('img')){const f=b.dataset.cf;chFile(f).then(u=>{for(const x of document.querySelectorAll('#chlist .chpic'))if(x.dataset.cf===f&&!x.querySelector('img'))x.innerHTML=`<img src="${u}" alt="صورة بالشات">`}).catch(()=>{if(b.isConnected)b.textContent='🔄 ما نزلت الصورة، اكبس لتجرّب'})}}
+/* --- شريط الكتابة --- */
+function chTray(A){return chFull(A)?`<div class="chtray">${A.voice?`<span class="chatt1 v">${chVoice('att',A.voice.dur,A.voice.wave)}<button type="button" class="chx" data-act="ch-rm" data-i="v" aria-label="شيل التسجيل">✕</button></span>`:''}${A.pics.map((p,i)=>`<span class="chatt1"><img src="${chBU(p.b)}" alt="صورة جاهزة للإرسال"><button type="button" class="chx" data-act="ch-rm" data-i="${i}" aria-label="شيل الصورة">✕</button></span>`).join('')}</div>`:''}
+const chRecBar=all=>`<button class="btn" type="button" data-act="ch-rec-x" aria-label="إلغاء التسجيل">🗑️</button><span class="chrec" role="status"><span>● <span class="num" id="chrect">0:00</span></span><span class="chw" id="chrecw"></span></span>${all?'<button class="btn primary" type="button" data-act="ch-rec-ok">تم</button>':'<button class="btn primary" type="submit">إرسال</button>'}`;
+function chBar(room){const A=chRA(room);if(CH.rec&&CH.rec.room===room)return chRecBar();const n=CH.busy===room;
+  return `${chTray(A)}<button class="btn" type="button" data-act="ch-photo" aria-label="إرسال صورة" ${n?'disabled':''}>📷</button><textarea id="chin" rows="1" maxlength="1000" placeholder="اكتب رسالة…" aria-label="الرسالة"></textarea><button class="btn primary" type="button" id="chmic" data-act="ch-rec" aria-label="تسجيل صوتي" ${n?'disabled':''}>🎤</button><button class="btn primary" type="submit" id="chgo" aria-label="إرسال" ${n?'disabled':''}>${n?'عم يبعت…':'إرسال'}</button>`}
+/* المايك بيطلع لما ما يكون في شي مكتوب، و«إرسال» لما يصير في شي ينبعت */
+function chSync(){const m=$('#chmic'),g=$('#chgo'),i=$('#chin');if(!m||!g||!i)return;const x=!!i.value.trim()||chFull(chRA(CH.cur))||CH.busy===CH.cur;m.hidden=x;g.hidden=!x}
+function chAttPaint(){const b=$('#chatt');if(!b)return;const A=S.cha=S.cha||chAtt();b.className='chform';b.style.marginTop='8px';
+  b.innerHTML=CH.rec&&CH.rec.room===null?chRecBar(1):`${chTray(A)}<button class="btn" type="button" data-act="ch-photo" style="flex:1">📷 صورة</button><button class="btn" type="button" data-act="ch-rec" style="flex:1" ${A.voice?'disabled':''}>🎤 تسجيل صوتي</button>`}
+/* وين منحط المرفق: الرسالة الجماعية إذا مفتوحة، غير هيك المحادثة المفتوحة */
+const chCtx=()=>$('#challform')?null:CH.cur,chOf=room=>room===null?(S.cha=S.cha||chAtt()):chRA(room);
+const chPaint=room=>{if(room===null)chAttPaint();else if(S.view==='chat'&&CH.cur===room)renderChat(true)};
+/* --- الصور --- */
+async function chAddPics(room,files){const A=chOf(room);let bad=0;for(const f of files){if(A.pics.length>=CHM.pics){toast('أكتر شي '+CHM.pics+' صور بالمرة');break}try{A.pics.push({b:await readPhotoFull(f,1280)})}catch(e){bad++}}if(bad)toast('في صورة ما انفتحت، جرّب غيرها');chPaint(room);kpSoon()}
+function chPick(room){const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;CHM.inp=i;i.onchange=()=>chAddPics(room,[...i.files]);i.click()}
+/* عالموبايل: كاميرا جوّا البرنامج مع زر لصور الجهاز (نافذة الملفات بتطبيق الأندرويد ما فيها كاميرا). عاللابتوب: ملفات الجهاز */
+async function chCam(room){if(!pvMob()||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){chPick(room);return}if($('#chcam'))return;
+  const o=document.createElement('div');let st=null,off=false;o.id='chcam';o.setAttribute('role','dialog');o.setAttribute('aria-label','تصوير');
+  o.innerHTML='<video playsinline muted></video><p>عم تفتح الكاميرا…</p><div class="r"><button class="btn" type="button" data-c="x">✕ إغلاق</button><button type="button" id="chshot" aria-label="صوّر" disabled></button><button class="btn" type="button" data-c="g">🖼️ من الصور</button></div>';
+  o._stop=()=>{off=true;if(st)st.getTracks().forEach(t=>t.stop());o.remove()};document.body.appendChild(o);const v=o.querySelector('video'),m=o.querySelector('p'),sh=o.querySelector('#chshot');
+  o.addEventListener('click',e=>{const c=e.target.closest('button');if(!c)return;if(c.dataset.c==='x')o._stop();else if(c.dataset.c==='g'){chPick(room);o._stop()}
+    else if(c===sh&&v.videoWidth){sh.disabled=true;const k=document.createElement('canvas');k.width=v.videoWidth;k.height=v.videoHeight;k.getContext('2d').drawImage(v,0,0);k.toBlob(b=>{o._stop();if(b)chAddPics(room,[b])},'image/jpeg',.92)}});
+  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});if(off){s.getTracks().forEach(t=>t.stop());return}st=s;v.srcObject=s;await v.play();m.textContent='';sh.disabled=false}
+  catch(e){if(!off)m.textContent=chNo(e,'الكاميرا')+' وفيك تختار من «🖼️ من الصور».'}}
+const chNo=(e,w)=>e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?`🚫 ${w} ممنوع على هالبرنامج. افتح إعدادات البرنامج ← الأذونات ← اسمح، وجرّب كمان مرة.`:e&&e.name==='NotFoundError'?`⚠️ ما لقيت ${w} على هالجهاز.`:`⚠️ ما قدرت افتح ${w}. سكّر أي برنامج تاني عم يستعمله وجرّب.`;
+function chZoom(u){const o=document.createElement('div');o.id='chzoom';o.setAttribute('role','dialog');o.setAttribute('aria-label','الصورة');o.style.touchAction='none';o.innerHTML=`<div style="padding:10px 12px"><button type="button" class="btn sm" data-c="x">✕ إغلاق</button></div><div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden"><img src="${u}" alt="صورة بالشات" draggable="false" style="max-width:100%;max-height:100%;object-fit:contain;user-select:none"></div>`;
+  zoomPan(o,{sc:1,tx:0,ty:0,img:o.querySelector('img')});const key=e=>{if(e.key==='Escape')o.remove();if(!o.isConnected)document.removeEventListener('keydown',key)};document.addEventListener('keydown',key);
+  o.addEventListener('click',e=>{if(e.target.closest('[data-c]'))o.remove()});document.body.appendChild(o)}
+/* --- التسجيل --- */
+async function chRec(room){if(CH.rec||CH.recOpen)return;if(!window.MediaRecorder||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){toast('هالجهاز ما بيسمح بالتسجيل من البرنامج.');return}
+  if(chOf(room).voice){toast('في تسجيل جاهز، ابعته أو شيله أول');return}CHM.au.pause();CH.recOpen=true;let st;
+  try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){toast(chNo(e,'المايك'));return}finally{CH.recOpen=false}
+  if(room===null?!$('#challform'):!(S.view==='chat'&&CH.cur===room)){st.getTracks().forEach(t=>t.stop());return}
+  const mt=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t))||'';let mr;
+  try{mr=new MediaRecorder(st,{...(mt?{mimeType:mt}:{}),audioBitsPerSecond:32000})}catch(e){st.getTracks().forEach(t=>t.stop());toast('هالجهاز ما بيسمح بالتسجيل من البرنامج.');return}
+  const R=CH.rec={room,mr,st,t0:Date.now(),pk:[],ch:[],txt:($('#chin')||{}).value||''};let an=null,buf;
+  try{R.ac=new (window.AudioContext||window.webkitAudioContext)();an=R.ac.createAnalyser();an.fftSize=1024;buf=new Uint8Array(1024);R.ac.createMediaStreamSource(st).connect(an)}catch(e){}
+  R.end=new Promise(res=>{mr.ondataavailable=e=>{if(e.data&&e.data.size)R.ch.push(e.data)};mr.onstop=()=>{const dur=(Date.now()-R.t0)/1000;clearInterval(R.t);st.getTracks().forEach(t=>t.stop());if(R.ac)R.ac.close().catch(()=>{});if(CH.rec===R)CH.rec=null;
+      const ty=(mr.mimeType||mt||'audio/webm').split(';')[0],b=new Blob(R.ch,{type:ty});if(!R.no&&b.size&&dur>=.7){chOf(room).voice={b,dur:Math.max(1,Math.round(dur)),wave:chPeaks(R.pk)};kpSoon()}else if(!R.no)toast('التسجيل قصير كتير، جرّب كمان مرة');
+      res();if(!R.go)chPaint(room);if(R.txt&&$('#chin')&&!$('#chin').value){$('#chin').value=R.txt;chSync()}}});
+  mr.start(1000);R.t=setInterval(()=>{const n=(Date.now()-R.t0)/1000;if(an){an.getByteTimeDomainData(buf);let p=0;for(const x of buf)p=Math.max(p,Math.abs(x-128));R.pk.push(Math.min(9,Math.round(Math.sqrt(p/128)*9)))}else R.pk.push(3);
+    const e=$('#chrect'),w=$('#chrecw');if(!e||(room===null?!$('#challform'):CH.cur!==room||S.view!=='chat')){R.no=room===null;chStop();return}
+    e.textContent=chSec(n);w.innerHTML=R.pk.slice(-Math.max(8,Math.floor(w.clientWidth/5))).map(x=>`<i class="on" style="height:${4+x*2.4}px"></i>`).join('');
+    if(n>=CHM.max){toast('وصلت لـ 5 دقايق، وقف التسجيل. اسمعه وابعته');chStop()}},100);chPaint(room)}
+const chPeaks=a=>{const n=Math.min(28,a.length);return Array.from({length:n},(_,i)=>Math.max(...a.slice(Math.floor(i*a.length/n),Math.max(Math.floor(i*a.length/n)+1,Math.floor((i+1)*a.length/n))))).join('')};
+function chStop(){const R=CH.rec;if(!R)return Promise.resolve();if(R.mr.state!=='inactive')R.mr.stop();return R.end}
+/* --- التشغيل: مشغّل واحد، فما بيشتغل تسجيلين سوا --- */
+CHM.au=new Audio();CHM.af=null;
+function chAuPaint(){const A=CHM.au,on=!A.paused&&!A.ended;for(const v of document.querySelectorAll('.chv')){const me=v.dataset.au===CHM.af,d=+v.dataset.dur||1,t=me?A.currentTime||0:0,L=v.querySelectorAll('.chw i');v.querySelector('.chplay').textContent=me&&CHM.ld?'⏳':me&&on?'⏸':'▶';v.querySelector('small').textContent=chSec(t>0?t:d);L.forEach((x,i)=>x.classList.toggle('on',t>0&&i/L.length<t/d))}}
+['play','pause','timeupdate'].forEach(n=>CHM.au.addEventListener(n,chAuPaint));CHM.au.addEventListener('ended',()=>{CHM.af=null;chAuPaint()});
+async function chPlay(f){const A=CHM.au;if(CHM.af===f&&!CHM.ld&&A.src){if(A.paused)A.play().catch(()=>{});else A.pause();return}
+  A.pause();A.removeAttribute('src');A.load();CHM.af=f;CHM.ld=true;chAuPaint();
+  try{const att=f==='att'?(chOf(chCtx()).voice||{}).b:null,u=att?chBU(att):await chFile(f);if(CHM.af!==f)return;CHM.ld=false;A.src=u;await A.play()}
+  catch(e){if(CHM.af===f&&!(e&&e.name==='AbortError')){CHM.af=null;toast('ما قدرت شغّل التسجيل. تأكد من النت وجرّب كمان مرة.')}}finally{if(CHM.af===f||!CHM.af)CHM.ld=false;chAuPaint()}}
+/* الرسالة انمسحت: نسختها بتطلع من هالجهاز كمان */
+function chAuGone(room,old){const k=new Set((CH.msgs[room]||[]).map(m=>m.file));for(const {file:f} of old)if(f&&!k.has(f)){if(CHM.af===f){CHM.au.pause();CHM.af=null}if(CHM.url[f]){URL.revokeObjectURL(CHM.url[f]);delete CHM.url[f]}}}
+/* --- الإرسال --- */
+/* كل ملف رسالة لحالها. اللي انبعت بينشال من المرفقات، فإذا انقطع النت بالنص بيضل الباقي جاهز وما بينبعت شي مرتين */
+async function chOut(A,body,post,txtDone){const up=async x=>{if(x.f)return x.f;const f=await S.db.storage.uid()+'/'+crypto.randomUUID()+({'audio/webm':'.webm','audio/mp4':'.m4a','audio/ogg':'.ogg'}[x.b.type]||'.jpg');await S.db.storage.put('chat',f,x.b,x.b.type,true);CHM.url[f]=URL.createObjectURL(x.b);return x.f=f};
+  if(A.voice){const v=A.voice;await post({body:'🎤 تسجيل صوتي ('+chSec(v.dur)+')',kind:'voice',file:await up(v),dur:v.dur,wave:v.wave||null});A.voice=null}
+  if(body&&!A.pics.length){await post({body,kind:'text',file:null,dur:null,wave:null});txtDone()}
+  while(A.pics.length){const p=A.pics[0];await post({body:('📷 '+(body||'صورة')).slice(0,1000),kind:'photo',file:await up(p),dur:null,wave:null});A.pics.shift();if(body){body='';txtDone()}}}
+async function chSubmit(){if(CH.busy)return;const room=CH.cur;if(!room)return;let body;
+  if(CH.rec){if(CH.rec.room!==room)return;body='';CH.rec.go=1;const t=CH.rec.txt;await chStop();CHM.txt=t;if(!chRA(room).voice){chPaint(room);return}}else body=($('#chin').value||'').trim();
+  const A=chRA(room);if(!body&&!chFull(A))return;CH.busy=room;const keep=body||CHM.txt||'';CHM.txt='';if(chFull(A)){chPaint(room);const i=$('#chin');if(i)i.value=keep}
+  try{await chOut(A,body,async rec=>{const a=await S.db.table('acc_chat','',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify([{room,by:chOwner()?'':room,bc:false,...rec}])});if(a&&a[0]){CH.msgs[room]=[...(CH.msgs[room]||[]).filter(m=>m.id!==a[0].id),a[0]];CH.last[room]=a[0]}},()=>{const i=$('#chin');if(i&&CH.cur===room)i.value=''});CH.busy=false;if(S.view==='chat'&&CH.cur===room)renderChat()}
+  catch(e){CH.busy=false;chPaint(room);toast(e&&e.code==='unavailable'?'ما في إنترنت، الرسالة ما انبعتت. جرّب كمان شوي.':'ما انبعتت الرسالة، جرّب مرة تانية.')}
+  finally{CH.busy=false;kpSoon()}}
+/* --- 🗑️ مسح عند الكل: لصاحب الشركة بس (والسيرفر بيرفض غيره). ضغطة مطوّلة عالموبايل أو كليك يمين عاللابتوب --- */
+const chItem=t=>{const b=chOwner()&&t&&t.closest&&t.closest('#chlist .chb[data-mid]');return b&&!b.classList.contains('chdel')?b:null},chMsg=id=>(CH.msgs[CH.cur]||[]).find(m=>m.id===id);
+function chMenu(id){const m=chMsg(id);if(!m||!$('#scrim').hidden)return;const g=m.by!==m.room&&CH.grp[m.at]||[],n=g.length;
+  openSheet(`<h2>الرسالة</h2><p class="small muted" style="overflow-wrap:anywhere">${esc(m.body.slice(0,120))} · ${chT(m.at)}</p>${n>1?`<div class="note small">هي رسالة جماعية، رح تنمسح عند ${n===2?'التنين':'الـ '+n} اللي وصلتهم: ${esc(g.map(chShort).join('، '))}</div>`:''}<button class="btn danger" type="button" data-act="ch-wipe" data-id="${m.id}">🗑️ مسح عند الكل</button>${m.kind==='text'?`<button class="btn" type="button" data-act="ch-copy" data-id="${m.id}">📋 نسخ النص</button>`:''}<button class="btn" type="button" data-act="close">إلغاء</button><small class="muted">بيطلع محلها «رسالة ممسوحة». إذا وصل إشعارها لموبايل الموظف قبل المسح، الإشعار بيضل عنده.</small>`)}
+async function chWipe(id,b){b.disabled=true;b.textContent='عم تنمسح…';const room=CH.cur;try{await S.db.table('rpc/acc_chat_wipe','',{method:'POST',body:JSON.stringify({p_id:id})});closeSheet();CH.last={};await chLoad(room);
+    /* رسالة قديمة برّا آخر 80 ما بترجع من السيرفر: منعلّمها هون */
+    const old=CH.msgs[room]||[];CH.msgs[room]=old.map(m=>m.id===id&&!m.del?{...m,del:new Date().toISOString(),kind:'text',file:null,body:'🚫 رسالة ممسوحة'}:m);chAuGone(room,old);if(S.view==='chat'&&CH.cur===room)renderChat(true);toast('🗑️ انمسحت عند الكل');chRooms()}
+  catch(e){b.disabled=false;b.textContent='🗑️ مسح عند الكل';toast(e&&e.code==='unavailable'?'ما في إنترنت، الرسالة ما انمسحت.':'ما انمسحت الرسالة، جرّب مرة تانية.')}}
+function chAct(a,b){const room=chCtx();
+  if(a==='ch-photo')chCam(room);else if(a==='ch-rec')chRec(room);else if(a==='ch-rec-x'){if(CH.rec){CH.rec.no=1;chStop()}}else if(a==='ch-rec-ok')chStop();
+  else if(a==='ch-rm'){if(CH.busy)return;const A=chOf(room);if(b.dataset.i==='v'){A.voice=null;if(CHM.af==='att'){CHM.au.pause();CHM.af=null}}else A.pics.splice(+b.dataset.i,1);chPaint(room);kpSoon()}
+  else if(a==='ch-play')chPlay(b.closest('.chv').dataset.au);
+  else if(a==='ch-pic'){const f=b.dataset.cf;if(CHM.url[f])chZoom(CHM.url[f]);else{b.textContent='⏳';chPics()}}
+  else if(a==='ch-wipe')chWipe(+b.dataset.id,b);
+  else if(a==='ch-copy'){const m=chMsg(+b.dataset.id);if(m)navigator.clipboard.writeText(m.body).then(()=>{closeSheet();toast('انتسخ النص')}).catch(()=>toast('ما قدرت انسخ'))}}
+function chAllSheet(){S.cha=chAtt();openSheet(`<h2>📢 رسالة جماعية</h2><form id="challform"><div class="field"><label>لمين؟</label><div class="chpk" id="chpk"><label><input type="checkbox" id="chpk-all">الكل (${CH.rooms.filter(r=>!r.off).length})</label>${CH.rooms.filter(r=>!r.off).map(r=>`<label><input type="checkbox" class="chpk-1" value="${esc(r.id)}">${esc(chName(r.id))}</label>`).join('')}</div></div><div class="field"><label for="chall">الرسالة</label><textarea id="chall" rows="3" maxlength="1000"></textarea><div id="chatt"></div></div><div class="grid2"><button class="btn primary" type="submit" id="chall-go" disabled>اختار لمين</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`);chAttPaint()}
 const chPicked=()=>[...document.querySelectorAll('.chpk-1:checked')].map(x=>x.value);
 function chPickSync(t){const L=[...document.querySelectorAll('.chpk-1')],all=$('#chpk-all'),go=$('#chall-go');if(!all||!go)return;if(t===all)L.forEach(x=>x.checked=all.checked);const n=chPicked().length;all.checked=!!n&&n===L.length;go.disabled=!n;go.textContent=!n?'اختار لمين':all.checked?'إرسال للكل':'إرسال لـ '+n}
-async function chAllSubmit(){const body=($('#chall').value||'').trim(),to=chPicked();if(CH.busy)return;if(!to.length){toast('اختار لمين بدك تبعت');return}if(!body){toast('اكتب الرسالة أول');$('#chall').focus();return}
+async function chAllSubmit(){const body=($('#chall').value||'').trim(),to=chPicked();if(CH.busy)return;if(!to.length){toast('اختار لمين بدك تبعت');return}if(CH.rec){toast('خلّص التسجيل أول');return}const A=S.cha||chAtt();if(!body&&!chFull(A)){toast('اكتب الرسالة أو حط صورة أو تسجيل');$('#chall').focus();return}
   /* «للكل» بس إذا انبعتت للكل عن جد؛ غير هيك بتوصل للموظف كرسالة عادية */
   const RL=CH.rooms.filter(r=>!r.off),bc=to.length===RL.length,no=RL.filter(r=>!to.includes(r.id)),go=$('#chall-go');CH.busy=true;if(go)go.disabled=true;
-  try{await S.db.table('acc_chat','',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(to.map(room=>({room,by:'',body,bc})))});
+  if(go)go.textContent='عم يبعت…';
+  try{await chOut(A,body,rec=>S.db.table('acc_chat','',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(to.map(room=>({room,by:'',bc,...rec})))}),()=>{$('#chall').value=''});S.cha=null;
     openSheet(`<h2>✅ انبعتت الرسالة</h2><p class="small muted">${bc?'راحت للكل:':'راحت لهدول بس:'}</p><div class="list" style="max-height:45vh;overflow-y:auto">${to.map(r=>`<div class="row"><span class="who"><b>${esc(chName(r))}</b></span><span>✓</span></div>`).join('')}</div>${no.length?`<p class="small muted">ما انبعتت لـ: ${esc(no.map(r=>chName(r.id)).join('، '))}</p>`:''}<button class="btn primary" type="button" data-act="close">تمام</button>`);
     await chRooms();if(S.view==='chat')renderChat()}
-  catch(e){if(go)go.disabled=false;toast(e&&e.code==='unavailable'?'ما في إنترنت، الرسالة ما انبعتت.':'ما انبعتت الرسالة، جرّب مرة تانية.')}
+  catch(e){chAttPaint();if(go){go.disabled=false;chPickSync()}toast(e&&e.code==='unavailable'?'ما في إنترنت، الرسالة ما انبعتت.':'ما انبعتت الرسالة، جرّب مرة تانية.')}
   finally{CH.busy=false}}
 document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#chpk'))chPickSync(e.target)});
 /* ===== 🔔 الإشعارات (2026-12-16): السيرفر بيكتب acc_notify (notify.sql) وبيبعت للموبايل. هون الجرس للكل (كل واحد بيشوف إشعاراته بس، محمي من السيرفر: staff-notify.sql) + الإعدادات للمدير ===== */
@@ -8873,7 +8973,8 @@ function chatInit(){if(!EXT||CH.init)return;CH.init=true;setTimeout(()=>presPing
 document.addEventListener('submit',e=>{if(e.target.id==='chform'){e.preventDefault();chSubmit()}else if(e.target.id==='challform'){e.preventDefault();chAllSubmit()}});
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();chSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="ch-"]');if(!b)return;const a=b.dataset.act;
-  if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet()});
+  if(a==='ch-room')chOpen(b.dataset.room);else if(a==='ch-back'){CH.cur=null;renderChat();chRooms().then(()=>{if(S.view==='chat'&&!CH.cur)renderChat()})}else if(a==='ch-all')chAllSheet();else chAct(a,b)});
+document.addEventListener('input',e=>{if(e.target.id==='chin')chSync()});
 /* ===== 🚢 الحاويات (2026-12-27): بيكتب المدير رقم الحاوية، والسيرفر (acc-cont) بيجيب الباخرة والمكان والموعد وبيحدّثهم لحاله. لصاحب الشركة بس.
    acc_cont = اللي جاي من التتبع (السيرفر بس بيكتب فيه). fin/cont {L:{رقم:{nt,it:[{c,n,q,y}],arr,pur}}} = اللي بيكتبه المدير: شو فيها وإيمتى دخلت المستودع ===== */
 const CNT={L:null,M:{},key:null,err:'',tab:'way',sel:'',busy:'',add:null,arm:'',at:0};
@@ -9117,13 +9218,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261227-1000';
+const BUILD='20261227-1400';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
 function navSync(){if(!EXT)return;const need=backNeed();if(!need&&BK.d>0){const n=BK.d;BK.d=0;BK.ignore++;history.go(-n)}else if(need&&BK.d===0)history.pushState({d:++BK.d},'')}
 function doBack(){
-  {const bz=document.querySelector('#bltzoom [data-z="x"]');if(bz){bz.click();return}const z=document.getElementById('tripzoom');if(z){z.remove();return}const pv=document.getElementById('tripprod');if(pv){pv.remove();return}const gv=document.getElementById('tripgrp');if(gv){gv.remove();return}}
+  {const cc=document.getElementById('chcam');if(cc){cc._stop();return}const cz=document.getElementById('chzoom');if(cz){cz.remove();return}const bz=document.querySelector('#bltzoom [data-z="x"]');if(bz){bz.click();return}const z=document.getElementById('tripzoom');if(z){z.remove();return}const pv=document.getElementById('tripprod');if(pv){pv.remove();return}const gv=document.getElementById('tripgrp');if(gv){gv.remove();return}}
   if(!$('#scrim').hidden){
     if(S.picking&&S.draft){S.picking=false;renderInv();return}
     if(S.draft||S.count||(S.imp&&S.imp.items)){if(Date.now()-BK.at<2500){BK.at=0;const dd=draftDirty();if(dd)wipSaveNow();closeSheet();if(dd)toast('💾 الفاتورة انحفظت مؤقتاً، بترجعلها لما تفتح فاتورة لنفس الزبون')}else{BK.at=Date.now();toast('اضغط رجوع مرة ثانية لإلغاء هذه الشاشة')}return}
@@ -9155,10 +9256,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act="f-qm"
 /* كليك يمين (لابتوب) أو ضغط مطوّل (موبايل): على مادة بالمخزون بتطلع خياراتها، على زبون بينفتح حسابه. بخانات الكتابة بيضل كليك يمين العادي */
 const qmItem=t=>{const el=t&&t.closest&&t.closest('#slist [data-act="prod"][data-code]');return el&&S.products[el.dataset.code]&&!isSeller()?el:null};
 document.addEventListener('contextmenu',e=>{const t=e.target;if(!t||!t.closest||t.closest('input,textarea,select,[contenteditable="true"]'))return;
+  const cm=chItem(t);if(cm){if(matchMedia('(pointer:fine)').matches&&String(getSelection()).trim())return;e.preventDefault();chMenu(+cm.dataset.mid);return}
   const it=qmItem(t);if(it){e.preventDefault();qmOpen(it.dataset.code);return}
   const el=t.closest('[data-act="prod"],[data-act="sel-toggle"],[data-act="f-trip-open"],[data-act="f-trip-gopen"],[data-open]');if(!el||el.disabled)return;e.preventDefault();if(Date.now()-(S.qmT||0)>800)el.click()});
 {let lp=null;const stop=()=>{if(lp){clearTimeout(lp.t);lp=null}};
-  document.addEventListener('pointerdown',e=>{stop();if(e.pointerType==='mouse')return;const it=qmItem(e.target);if(!it)return;lp={x:e.clientX,y:e.clientY,t:setTimeout(()=>{lp=null;try{navigator.vibrate&&navigator.vibrate(15)}catch(err){}qmOpen(it.dataset.code);S.qmLP=Date.now()},520)}},{passive:true});
+  document.addEventListener('pointerdown',e=>{stop();if(e.pointerType==='mouse')return;const cm=chItem(e.target),it=cm||qmItem(e.target);if(!it)return;lp={x:e.clientX,y:e.clientY,t:setTimeout(()=>{lp=null;try{navigator.vibrate&&navigator.vibrate(15)}catch(err){}cm?chMenu(+cm.dataset.mid):qmOpen(it.dataset.code);S.qmLP=Date.now()},520)}},{passive:true});
   document.addEventListener('pointermove',e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10)stop()},{passive:true});
   ['pointerup','pointercancel','scroll'].forEach(n=>document.addEventListener(n,stop,{passive:true,capture:true}));document.addEventListener('pointerup',()=>{if(S.qmLP)setTimeout(()=>{S.qmLP=0},400)},{passive:true});
   /* بعد الضغط المطوّل ما تنفتح المادة كمان مرة لما ترفع إصبعك */
@@ -9184,7 +9286,7 @@ function updDl(t,onp){if(S.updOK===t)return Promise.resolve();if(S.updP&&S.updV=
 const UT={typed:new Set(),at:0};
 ['pointerdown','keydown'].forEach(n=>document.addEventListener(n,()=>{UT.at=Date.now()},{passive:true,capture:true}));
 document.addEventListener('input',e=>{const t=e.target;if(t&&/^(INPUT|TEXTAREA)$/.test(t.tagName)&&!/^(q|sq)$/.test(t.id)&&!/^(checkbox|radio|file|search)$/.test(t.type))UT.typed.add(t)},true);
-function updBusy(){if((S.sel&&S.sel.size||S.csel&&S.csel.size)&&!updIdle(6e5))return true;if(KP.go||!$('#scrim').hidden||S.draft||(S.ro&&S.ro.dirty)||S.busy||S.askSent||BIO.busy||AT.busy||_catBusy||S.secSet||S.net.busy>0||S.net.sync||Object.keys(S.hdPend||{}).length)return true;
+function updBusy(){if(CH.rec||CH.busy||chHas())return true;if((S.sel&&S.sel.size||S.csel&&S.csel.size)&&!updIdle(6e5))return true;if(KP.go||!$('#scrim').hidden||S.draft||(S.ro&&S.ro.dirty)||S.busy||S.askSent||BIO.busy||AT.busy||_catBusy||S.secSet||S.net.busy>0||S.net.sync||Object.keys(S.hdPend||{}).length)return true;
   if(!$('#prfull').hidden||!$('#prpanel').hidden)return true;
   for(const t of UT.typed){if(!t.isConnected){UT.typed.delete(t);continue}if(String(t.value).trim()&&t.value!==t.defaultValue&&(t.id==='chin'||t.getClientRects().length))return true}
   /* any full-screen window that is not one of the fixed screens (photo, camera, item card, crop…) */
@@ -9320,7 +9422,7 @@ const KT=[
   {k:'lform',q:'#lform',n:'حركة الموظف',s:['lf'],m:1,o:async w=>{if(!await kpWait(()=>emp(S.eid)))return false;S.lf=w.s.lf;lgRender()}},
   {k:'payform',q:'#payform',n:'دفع الراتب',m:1,o:async()=>{if(!await kpWait(()=>emp(S.eid)))return false;paySheet()},a:()=>payCalc()},
   {k:'attform',q:'#attform',n:'دفتر الدوام',s:['F.attD'],o:async w=>{await kpWait(()=>(S.staff||[]).length,8000);attSheet(w.s['F.attD'])}},
-  {k:'chall',q:'#challform',n:'الرسالة الجماعية',m:1,o:async()=>{if(!await kpWait(()=>CH.rooms&&CH.rooms.length,15000))return false;chAllSheet()},a:()=>chPickSync()},
+  {k:'chall',q:'#challform',n:'الرسالة الجماعية',s:['cha'],m:1,o:async()=>{if(!await kpWait(()=>CH.rooms&&CH.rooms.length,15000))return false;chAllSheet()},a:w=>{if(w.s.cha)S.cha=w.s.cha;chAttPaint();chPickSync()}},
   /* مصاريف وموردين وحسابات */
   {k:'expform',q:'#expform',n:'المصروف',s:['F.ef'],m:1,o:async w=>{await kpFin();S.F.ef=w.s['F.ef'];expRender()}},
   {k:'catsform',q:'#catsform',n:'بنود المصاريف',s:['F.cl'],o:async w=>{await kpFin();S.F.cl=w.s['F.cl'];catsRender()}},
@@ -9357,8 +9459,8 @@ function kpWork(){const T=kpNow(),b=$('#sheet');let w=null;if(T){const s={};for(
 /* شغل برّا النوافذ: تسجيل سريع بالصندوق، رسالة ما انبعتت، نصوص الإعدادات */
 function kpViewF(){const v=$('#v-'+S.view);if(!v)return[];return kpFields(v).filter(f=>/^#(cqa|cqn|chin|s-company|s-tpl)$/.test(f[0])&&String(f[1]).trim())}
 function kpSnap(){const {w,ov}=kpWork(),vf=kpViewF(),r={em:kpKey(),role:(S.F||{}).role||'',build:BUILD,view:S.view,cid:S.cid,eid:S.eid,ews:S.ews,cday:S.cday,stab:S.stab,room:S.view==='chat'?CH.cur:null,stockF:S.stockF,sel:S.sel&&S.sel.size?S.sel:null,csel:S.csel&&S.csel.size?S.csel:null,
-    shc:S.shc||null,wlT:S.wlT||null,back:S.shcBack?1:0,backY:S.shcSt||0,wl:S.wlDirty&&Object.keys(S.wlDirty).length?S.wlDirty:null,vf,w,ov,y:window.scrollY};
-  r.has=!!(w||ov||r.sel||r.csel||vf.length);return r}
+    shc:S.shc||null,wlT:S.wlT||null,back:S.shcBack?1:0,backY:S.shcSt||0,wl:S.wlDirty&&Object.keys(S.wlDirty).length?S.wlDirty:null,vf,w,ov,chr:chHas()?S.chr:null,y:window.scrollY};
+  r.has=!!(w||ov||r.sel||r.csel||r.chr||vf.length);return r}
 const kpSig=r=>JSON.stringify(r,(k,v)=>k==='y'?undefined:v instanceof Set?[...v]:v instanceof Blob?[v.size,v.name]:v);
 /* بينكتب بس إذا تغيّر شي. الكتابة على الجهاز نفسه (IndexedDB)، ما بتستنى النت */
 function kpSave(force){if(!KP.on||KP.go||S.batch||(S.busy&&!force))return Promise.resolve();let r,g;try{r=kpSnap();g=kpSig(r)}catch(e){console.error(e);return Promise.resolve()}
@@ -9376,7 +9478,7 @@ const kpBarX=()=>{const b=$('#keepbar');if(b)b.remove()};
 function kpFresh(x){const T=kpNow();if(T&&T.warn&&!x.dataset.ok){x.dataset.ok='1';x.textContent='أكيد؟ بينمحى هالشغل';clearTimeout(KP.bt);return}
   for(const i of ['wlbox','cropbox']){const o=document.getElementById(i);if(o){if(o._stop)o._stop();o.remove()}}
   if(S.draft)wipClear(S.draft);if(T&&T.k==='trip'){S.trip=null;tripSave()}if(T&&T.k==='qs')S.qs=null;
-  S.shcBack=false;S.sel=null;S.csel=null;for(const [k] of kpViewF())$(k).value='';if(!$('#scrim').hidden)closeSheet();refresh();kpBarX();kpSave(true);toast('تمام، بلّشنا من جديد')}
+  S.shcBack=false;S.sel=null;S.csel=null;S.chr={};for(const [k] of kpViewF())$(k).value='';if(!$('#scrim').hidden)closeSheet();refresh();kpBarX();kpSave(true);toast('تمام، بلّشنا من جديد')}
 const kpWhat=r=>{const T=r.w&&KT.find(t=>t.k===r.w.k),d=r.w&&r.w.s&&r.w.s.draft;return T?(d&&d.ord?'المسودة':T.n)+(d&&r.cname?' لـ '+r.cname:''):r.sel?'اختيارك بالمخزون ('+r.sel.size+' مادة)':r.csel?'اختيارك بالزبائن ('+r.csel.size+')':r.ov&&r.ov.k==='crop'?'قص الصورة':'شغلك'};
 /* الرجوع لنفس الشاشة */
 async function kpGo(r){KP.go=true;const w=r.w,T=w&&KT.find(t=>t.k===w.k);let ok=true,wg=null;kpBarX();
@@ -9384,7 +9486,8 @@ async function kpGo(r){KP.go=true;const w=r.w,T=w&&KT.find(t=>t.k===w.k);let ok=
     if(r.shc)S.shc=r.shc;if(r.wlT)S.wlT=r.wlT;
     const id=r.view==='detail'?r.cid:r.view==='emp'?r.eid:undefined;if(r.view==='detail'&&!cust(r.cid))ok=false;else if(S.view!==r.view||r.view==='stock'||r.csel||(r.view==='detail'&&S.cid!==r.cid)||(r.view==='emp'&&S.eid!==r.eid)){S.noPush=true;try{show(r.view,id)}finally{S.noPush=false}}
     if(r.ews)S.ews=r.ews;if(!ok)return false;if(r.cid&&S.cid!==r.cid)S.cid=r.cid;{const q=$('#sq');if(q&&r.stockF)q.value=r.stockF.q||''}
-    if(r.vf&&r.vf.length){if(r.room&&CH.cur!==r.room&&await kpWait(()=>CH.ok,10000))chOpen(r.room);await sleep(60);kpFill(document,r.vf)}
+    if(r.chr){S.chr=r.chr;if(r.room&&await kpWait(()=>CH.ok,10000))chOpen(r.room)}
+    if(r.vf&&r.vf.length){if(r.room&&CH.cur!==r.room&&await kpWait(()=>CH.ok,10000))chOpen(r.room);await sleep(60);kpFill(document,r.vf);chSync()}
     if(T){const n0=$('#sheet').innerHTML;ok=await T.o(w,r)!==false&&await kpWait(()=>kpIs(T),12000);if(!ok){if(!$('#scrim').hidden&&$('#sheet').innerHTML!==n0)closeSheet();return false}
       const b=$('#sheet');for(const s of w.g||[]){const e=b.querySelector('.seg '+s);if(e&&e.getAttribute('aria-pressed')==='false')e.click()}
       kpFill(b,w.f);if(T.a)await T.a(w,r);if(r.back){S.shcBack=true;S.shcSt=r.backY}const y=()=>{b.scrollTop=w.y||0};y();setTimeout(y,150)}
