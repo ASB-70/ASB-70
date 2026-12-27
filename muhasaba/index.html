@@ -8477,7 +8477,8 @@ const chCtx=()=>$('#challform')?null:CH.cur,chOf=room=>room===null?(S.cha=S.cha|
 const chPaint=room=>{if(room===null)chAttPaint();else if(S.view==='chat'&&CH.cur===room)renderChat(true)};
 /* --- الصور --- */
 async function chAddPics(room,files){const A=chOf(room);let bad=0;for(const f of files){if(A.pics.length>=CHM.pics){toast('أكتر شي '+CHM.pics+' صور بالمرة');break}try{A.pics.push({b:await readPhotoFull(f,1280)})}catch(e){bad++}}if(bad)toast('في صورة ما انفتحت، جرّب غيرها');chPaint(room);kpSoon()}
-function chPick(room){const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;CHM.inp=i;i.onchange=()=>chAddPics(room,[...i.files]);i.click()}
+/* تطبيق الأندرويد بيرجّع صورة وحدة بس: إذا طلبنا «عدة صور» نافذة الصور بترجع بلا ولا صورة وبلا أي رسالة. فبالتطبيق صورة صورة، وبالمتصفح واللابتوب عدة صور سوا */
+function chPick(room){const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=!window.Android;CHM.inp=i;i.onchange=()=>chAddPics(room,[...i.files]);i.click()}
 /* عالموبايل: كاميرا جوّا البرنامج مع زر لصور الجهاز (نافذة الملفات بتطبيق الأندرويد ما فيها كاميرا). عاللابتوب: ملفات الجهاز */
 async function chCam(room){if(!pvMob()||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){chPick(room);return}if($('#chcam'))return;
   const o=document.createElement('div');let st=null,off=false;o.id='chcam';o.setAttribute('role','dialog');o.setAttribute('aria-label','تصوير');
@@ -9508,7 +9509,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261228-0030';
+const BUILD='20261228-0200';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
