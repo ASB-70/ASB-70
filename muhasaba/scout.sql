@@ -398,3 +398,69 @@ begin
     b, case when c - 'CN' = '{}'::jsonb then 'scout:yw' else 'scout:ar' end, 'scoutar:' || ref);
   return n;
 end $$;
+
+-- ===== 🏭 المعامل + 🎁 الهدايا (2026-12-27): أصناف المعامل قبل ما توصل سوق ييوو =====
+-- الجولة الأسبوعية بتكتب بـ acc_scout_fac_save بس. الهدايا ما إلها جدول: بتنفرز بالتطبيق من acc_scout_ar.
+-- cc: CN الصين، TR تركيا (حساب يوم الوصول بالتطبيق). verdict: go قنصة، try كمية قليلة، wait اسأل أول، no اتركه.
+create table if not exists public.acc_scout_fac(
+  id bigint generated always as identity primary key,
+  at timestamptz not null default now(),
+  day date,                                   -- التاريخ المكتوب عند المعمل، أو فاضي
+  kind text not null check (kind in ('porcelain','glass','steel','gift','stock')),
+  cc text not null check (cc in ('CN','TR')),
+  title text not null check (length(title) between 1 and 200),
+  fac text not null,
+  place text not null default '',
+  url text not null unique check (url ~ '^https://'),
+  img text check (img is null or img ~ '^https://'),
+  price text not null default '',
+  moq text not null default '',
+  rival text not null default '',             -- مين عندو ياه: نتيجة الفحص
+  ready boolean not null default false,       -- بضاعة جاهزة، بلا وقت تصنيع
+  verdict text not null default 'wait' check (verdict in ('go','try','wait','no')),
+  why text not null default '',
+  sure text not null default '',              -- شو تأكدنا منه عن المعمل
+  item_en text not null default '',           -- اسم الصنف بالإنكليزي لرسالة المعمل
+  wa text not null default '' check (wa ~ '^[0-9]*$'),
+  tel text not null default '',
+  mail text not null default '',
+  star boolean not null default false,
+  hid boolean not null default false,
+  k uuid not null default gen_random_uuid()
+);
+alter table public.acc_scout_fac enable row level security;
+revoke all on public.acc_scout_fac from anon, authenticated;
+drop policy if exists acc_scout_fac_r on public.acc_scout_fac;
+drop policy if exists acc_scout_fac_u on public.acc_scout_fac;
+create policy acc_scout_fac_r on public.acc_scout_fac for select to authenticated using (public.acc_is_owner());
+create policy acc_scout_fac_u on public.acc_scout_fac for update to authenticated using (public.acc_is_owner()) with check (public.acc_is_owner());
+grant select on public.acc_scout_fac to authenticated;
+grant update (star, hid) on public.acc_scout_fac to authenticated;
+
+-- نفس الرابط = تحديث (السعر والحكم)، والجديد بس بيبعت إشعار، والـ no ما بيبعت
+create or replace function public.acc_scout_fac_save(p jsonb) returns int
+language plpgsql security definer set search_path to '' as $$
+declare x jsonb; nid bigint; isn boolean; n int := 0; g int := 0; b text; ref bigint;
+begin
+  for x in select * from jsonb_array_elements(coalesce(p->'items', '[]'::jsonb)) loop
+    insert into public.acc_scout_fac(day, kind, cc, title, fac, place, url, img, price, moq, rival, ready, verdict, why, sure, item_en, wa, tel, mail)
+      values (nullif(x->>'day', '')::date, x->>'kind', x->>'cc', left(btrim(x->>'title'), 200), left(x->>'fac', 80), left(coalesce(x->>'place', ''), 80), x->>'url', nullif(x->>'img', ''),
+              left(coalesce(x->>'price', ''), 80), left(coalesce(x->>'moq', ''), 80), left(coalesce(x->>'rival', ''), 160), coalesce((x->>'ready')::boolean, false), coalesce(x->>'verdict', 'wait'),
+              left(coalesce(x->>'why', ''), 300), left(coalesce(x->>'sure', ''), 300), left(coalesce(x->>'item_en', ''), 200), regexp_replace(coalesce(x->>'wa', ''), '\D', '', 'g'), left(coalesce(x->>'tel', ''), 40), left(coalesce(x->>'mail', ''), 80))
+      on conflict (url) do update set price = excluded.price, moq = excluded.moq, rival = excluded.rival, ready = excluded.ready, verdict = excluded.verdict, why = excluded.why,
+        img = coalesce(excluded.img, acc_scout_fac.img), day = coalesce(acc_scout_fac.day, excluded.day)
+      returning id, (xmax = 0) into nid, isn;
+    if not isn then continue; end if;
+    n := n + 1;
+    if x->>'verdict' in ('go', 'try') then g := g + 1; ref := coalesce(ref, nid); b := concat_ws('، ', b, left(btrim(x->>'title'), 60)); end if;
+  end loop;
+  if g > 0 and not coalesce((p->>'quiet')::boolean, false) then
+    perform public.acc_notify_push('scout', '🏭 ' || case when g = 1 then 'صنف جديد من معمل' when g = 2 then 'صنفين جداد من المعامل' when g <= 10 then g || ' أصناف جديدة من المعامل' else g || ' صنف جديد من المعامل' end, left(b, 180), 'scout:fac', 'scoutfac:' || ref);
+  end if;
+  return n;
+end $$;
+revoke all on function public.acc_scout_fac_save(jsonb) from public, anon, authenticated;
+grant execute on function public.acc_scout_fac_save(jsonb) to service_role;
+
+-- مستوردين بينقروا مرة بالأسبوع بس (live = كل جولة يومية)
+alter table public.acc_scout_shops add column if not exists wk boolean not null default false;
