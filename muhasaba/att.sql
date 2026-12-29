@@ -181,3 +181,15 @@ end $$;
 revoke all on function public.acc_att_mark_for(text, text, double precision, double precision, real, boolean) from public, anon;
 grant execute on function public.acc_att_mark_for(text, text, double precision, double precision, real, boolean) to authenticated;
 
+
+-- 2026-12-29 (سام: «عدّل»): هامش دقة الجوال صار لحد 60 متر بدل 25 (أبعد شي 70 م، بس لما الموقع ضعيف). بصمات حقيقية جوّا المحل كانت 34–35 م بدقة 63–69 م. نسخة احتياطية #131.
+create or replace function public.acc_att_far(p_lat double precision, p_lng double precision, p_acc real)
+returns integer language sql stable security definer set search_path to '' as $$
+  with p as (
+    select (e->>'lat')::double precision la, (e->>'lng')::double precision ln
+    from public.acc_docs x, jsonb_array_elements(coalesce(x.data->'places','[]'::jsonb)) e
+    where x.path = 'meta/att' and e ? 'lat' and e ? 'lng'),
+  d as (select min(2*6371000*asin(sqrt(power(sin(radians(p.la-p_lat)/2),2)+cos(radians(p_lat))*cos(radians(p.la))*power(sin(radians(p.ln-p_lng)/2),2)))) m from p)
+  select case when d.m is null then null when d.m <= 10 + least(greatest(coalesce(p_acc,0),0),60) then null else round(d.m)::int end from d
+$$;
+revoke all on function public.acc_att_far(double precision, double precision, real) from public, anon, authenticated;

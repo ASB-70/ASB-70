@@ -8297,12 +8297,15 @@ const atH12v=v=>{if(!v)return'';let [h,m]=v.split(':').map(Number);const pm=h>=1
 const atClaimTxt=r=>!r||!r.claim?'':r.off_at?(r.ok==='y'?`<span class="chip c-credit">📴 بصم بلا نت ${atH12v(r.claim)} ✅</span>`:r.ok==='n'?`<span class="chip c-debt">📴 بلا نت ${atH12v(r.claim)}: رفضته</span>`:`<span class="chip c-due">📴 بصم بلا نت ${atH12v(r.claim)} بساعة الموبايل (ما فينا نتأكد)</span>`):r.ok==='y'?`<span class="chip c-credit">✔️ قبلت ${atH12v(r.claim)}</span>`:r.ok==='n'?`<span class="chip c-debt">✖ رفضت ${atH12v(r.claim)}</span>`:`<span class="chip c-due">⏳ كاتب إنو ${r.kind==='out'?'طلع':'وصل'} ${atH12v(r.claim)}</span>`;
 const atMin=m=>m>=60?Math.floor(m/60)+' س'+(m%60?' و'+(m%60)+' د':''):m+' د';
 /* location is a must for attendance: precise first, then the rough one (towers/wifi) if GPS is weak indoors. AT.posErr = perm (no permission) / off (location switched off) / fail */
+/* watch the GPS for up to ms and keep the most accurate reading: the first fix is often a rough one (60–100 m) that puts him outside the shop */
+function atPosBest(ms){return new Promise(res=>{let best=null,id=null,done=false,lastErr=2;const fin=()=>{if(done)return;done=true;try{if(id!=null)navigator.geolocation.clearWatch(id)}catch(e){}res(best||{err:lastErr})};
+  setTimeout(fin,ms);try{id=navigator.geolocation.watchPosition(p=>{const v={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy||0)};if(!best||v.acc<best.acc)best=v;if(best.acc<=15)fin()},e=>{lastErr=e&&e.code||2;if(lastErr===1)fin()},{enableHighAccuracy:true,timeout:ms,maximumAge:0})}catch(e){fin()}})}
 function atPos1(o){return new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v)}};setTimeout(()=>fin({err:3}),(o.timeout||14000)+1500);
   try{navigator.geolocation.getCurrentPosition(p=>fin({lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy||0)}),e=>fin({err:e&&e.code||2}),o)}catch(e){fin({err:2})}})}
 async function atPos(){AT.posErr='';if(!navigator.geolocation){AT.posErr='fail';return null}const A=window.Android;
   if(A&&typeof A.locOn==='function'){try{if(!A.locOn()){AT.posErr='off';return null}}catch(e){}}
-  let r=await atPos1({enableHighAccuracy:true,timeout:14000,maximumAge:0});if(r.err===1){AT.posErr='perm';return null}
-  if(r.err)r=await atPos1({enableHighAccuracy:false,timeout:14000,maximumAge:120000});if(r.err===1){AT.posErr='perm';return null}
+  let r=await atPosBest(10000);if(r.err===1){AT.posErr='perm';return null}
+  if(r.err)r=await atPos1({enableHighAccuracy:false,timeout:14000,maximumAge:15000});if(r.err===1){AT.posErr='perm';return null}
   if(r.err){let off=false;try{off=A&&typeof A.locOn==='function'&&!A.locOn()}catch(e){}AT.posErr=off?'off':'fail';return null}
   try{if(A&&typeof A.locMock==='function'){const m=String(A.locMock());r.mock=m==='1'?true:m==='0'?false:null}}catch(e){}return r}
 /* no location = no fingerprint: tell him what to do, with a button to the phone settings */
@@ -8313,10 +8316,10 @@ function atLocHelp(kind){const A=window.Android||{},w=AT.posErr,btn=(act,t)=>`<b
   let m=$('#atmsg');if(!m||(($('#attgate').hidden)&&!S.F.sheetAt)){S.F.sheetAt=1;openSheet(`<h2>${kind==='out'?'👋 الانصراف':'👆 الحضور'}</h2><div class="small" id="atmsg"></div><button class="btn" type="button" data-act="close">إغلاق</button>`);m=$('#atmsg')}
   if(m)m.innerHTML=`<div style="line-height:1.9">${h}</div>`}
 /* مسافة البصمة المسموحة: 10 متر من المحل + دقة الـ GPS يلي بيقولها الجوال لحد 25 متر (أبعد شي 35 م). برّاها ⚠️ تنبيه بس، ما بتنمنع */
-const AT_R=10,AT_ACC=25;
+const AT_R=10,AT_ACC=60;
 /* refused by the server on purpose (4xx), not a network problem: never keep it on the phone to retry */
 const atRefused=e=>!!e&&e.status>=400&&e.status<500;
-const atFarMsg=m=>'📍 انت بعيد '+m+' متر عن المحل. البصمة بتنقبل بس من جوّا المحل (لحد '+(AT_R+AT_ACC)+' متر). قرّب وجرّب مرة تانية.';
+const atFarMsg=(m,acc)=>'📍 الجوال شايفك بعيد '+m+' متر عن المحل'+(acc?' (دقة الموقع '+acc+' متر)':'')+'. '+(acc>AT_ACC?'الموقع ضعيف هلق، اطلع لعند الباب أو الشباك واستنى ثواني وجرّب.':'قرّب من المحل وجرّب مرة تانية.');
 /* shop places for the employee's own phone (server function, kept on the phone for no-internet) */
 async function atPlacesMe(){if(!atOffline()){try{const L=await S.db.table('rpc/acc_att_places','',{method:'POST',quiet:true,body:'{}'});if(Array.isArray(L)){LS.set('thiqa-att-pl',JSON.stringify(L));return L}}catch(e){}}
   try{return JSON.parse(LS.get('thiqa-att-pl')||'[]')}catch(e){return[]}}
@@ -8371,7 +8374,7 @@ async function atMark(kind,cl,nt){if(AT.busy)return;const msg=t=>{const m=$('#at
     if(!bioKind()){msg('جهازك ما فيه بصمة أو قفل. سجّل من تطبيق الجوال');return}
     if(window.Android&&typeof window.Android.locOn==='function'){let on=true;try{on=window.Android.locOn()}catch(e){}if(!on){AT.posErr='off';atLocHelp(kind);return}}
     msg('حط بصمتك…');S.bioWait=true;let ok=false;try{ok=await bioAuth()}finally{S.bioWait=false}if(!ok){msg('ما زبطت البصمة، جرّب مرة تانية');return}
-    const now=atNowSafe();msg('عم ناخد موقعك…');const p=await atPos();if(!p){atLocHelp(kind);return}{const far=await atFar(p);if(far){msg(atFarMsg(far));return}}msg('عم نسجّل…');
+    const now=atNowSafe();msg('عم ناخد موقعك…');const p=await atPos();if(!p){atLocHelp(kind);return}{const far=await atFar(p);if(far){msg(atFarMsg(far,p.acc));return}}msg('عم نسجّل…');
     const offSave=()=>{atQset([...atQ().filter(x=>!(x.kind==='out'&&kind==='out'&&atDayOf(x.t)===atDayOf(now.t))),{kind,t:now.t,trust:now.trust,lat:p.lat,lng:p.lng,acc:p.acc,mock:p.mock}]);atMerge(AT.me&&AT.meDay===today()?AT.me:{});$('#attgate').hidden=true;if(S.F.sheetAt)closeSheet();S.F.sheetAt=0;atBar();
       toast('📴 ما في نت: انحفظت بصمتك عالجوال '+atH12(now.t)+'، وبتنرفع لحالها لما يرجع النت')};
     if(atOffline()&&!cl){offSave();return}let at;
@@ -8413,7 +8416,7 @@ function atPxBtn(u,r,name){const f=String(name||'').trim().split(/\s+/)[0]||'ا�
   return`<span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${!u.self&&(by(r.in)||by(r.out))?'<span class="chip c-zero">✍️ سجّلها المدير</span>':''}<button class="btn sm${r.in?'':' primary'}" type="button" ${r.in?'disabled':act('in')}>${r.in?'✅ دخل '+atH12(r.in.at):'👆 بصمة دخول'}</button><button class="btn sm${r.in&&!r.out?' primary':''}" type="button" ${r.in?act('out'):'disabled title="سجّل الدخول أول"'}>${r.out?'👋 انصراف من جديد':'👋 بصمة انصراف'}</button></span>`}
 async function atMarkFor(emp,kind,f){if(AT.busy)return;if(atOffline()){toast('لازم يكون في نت لتسجّل عن '+f);return}AT.busy=true;
   try{if(!bioKind()){toast('جهازك ما فيه بصمة أو قفل');return}toast('حط بصمتك لتسجّل '+(kind==='in'?'وصول ':'طلوع ')+f+'…');S.bioWait=true;let ok=false;try{ok=await bioAuth()}finally{S.bioWait=false}if(!ok){toast('ما زبطت البصمة، جرّب مرة تانية');return}
-    const p=await atPos();if(!p){toast(AT.posErr==='off'?'📍 الموقع مسكّر بجوالك، افتحه وجرّب':AT.posErr==='perm'?'📍 التطبيق ما عنده إذن للموقع':'📍 ما قدرنا نلقط موقعك، قرّب من الباب وجرّب');return}{const far=await atFar(p);if(far){toast(atFarMsg(far));return}}
+    const p=await atPos();if(!p){toast(AT.posErr==='off'?'📍 الموقع مسكّر بجوالك، افتحه وجرّب':AT.posErr==='perm'?'📍 التطبيق ما عنده إذن للموقع':'📍 ما قدرنا نلقط موقعك، قرّب من الباب وجرّب');return}{const far=await atFar(p);if(far){toast(atFarMsg(far,p.acc));return}}
     const at=await S.db.table('rpc/acc_att_mark_for','',{method:'POST',body:JSON.stringify({p_emp:emp,p_kind:kind,p_lat:p.lat,p_lng:p.lng,p_acc:p.acc,p_mock:p.mock==null?null:p.mock})});
     audit('att',(kind==='in'?'تسجيل وصول ':'تسجيل طلوع ')+f+' من جوال المدير',{emp});await atLoad(today(),true);atCardPaint();toast((kind==='in'?'✅ انسجّل وصول ':'👋 انسجّل طلوع ')+f+' '+atH12(at||Date.now()))}
   catch(e){console.error(e);const fm=e&&e.status===409&&/^far:(\d+)/.exec(e.detail||'');toast(fm?atFarMsg(fm[1]):'ما انسجّل، جرّب مرة تانية')}finally{AT.busy=false}}
@@ -8435,7 +8438,7 @@ async function atDecide(em,day,kind,ok){if(!atOwner())return;await fguard(async(
 async function atUserSet(id,patch){if(!atOwner())return;await fguard(async()=>{const s=await S.db.doc('roles/'+id).get();if(!s.exists)return;await S.db.doc('roles/'+id).update(patch);
   audit('role',patch.att!=null?(patch.att?'فرض تسجيل الدوام بالبصمة':'إلغاء فرض تسجيل الدوام'):'ربط حساب بموظف',{email:id,...patch});AT.rolesAt=0;toast(patch.att!=null?(patch.att?'✅ صار لازم يسجّل دوامه بالبصمة':'انلغى فرض البصمة عليه'):'انربط الحساب بالموظف');usersSheet()})}
 /* shop locations: the owner stands in the shop and taps «أضف مكاني هلق» */
-function atPlacesHTML(){const P=AT.places||[];return`<div class="card"><b>📍 مواقع المحلات</b><span class="small muted">البرنامج بيقارن مكان بصمة الموظف مع هالمواقع. إذا كان أبعد من 10 متر (مع هامش دقة الجوال لحد 25 متر) البصمة بتنمنع وبيطلعله كم متر بعيد. لتضيف محل: كون واقف فيه واكبس الزر.</span>
+function atPlacesHTML(){const P=AT.places||[];return`<div class="card"><b>📍 مواقع المحلات</b><span class="small muted">البرنامج بيقارن مكان بصمة الموظف مع هالمواقع. إذا كان أبعد من 10 متر (مع هامش دقة الجوال لحد 60 متر لما الموقع ضعيف) البصمة بتنمنع وبيطلعله كم متر بعيد. لتضيف محل: كون واقف فيه واكبس الزر.</span>
    ${P.length?`<div class="list">${P.map((p,i)=>`<div class="row"><span class="who"><b>${esc(p.n||'محل')}</b><small><a href="https://maps.google.com/?q=${p.lat},${p.lng}" target="_blank" rel="noopener">📍 الخريطة</a></small></span><button class="btn sm" type="button" data-act="at-pl-del" data-i="${i}">إزالة</button></div>`).join('')}</div>`:'<span class="small muted">ما في مواقع بعد.</span>'}
    <div class="field"><label for="at-pln">اسم المحل</label><input id="at-pln" placeholder="مثلاً محل النعيمي"></div><button class="btn" type="button" data-act="at-pl-add">📍 أضف مكاني هلق كمحل</button></div>`}
 async function atPlaceAdd(){const n=(($('#at-pln')||{}).value||'').trim();if(!n){toast('اكتب اسم المحل');return}toast('عم ناخد موقعك…');const p=await atPos();if(!p){toast('ما قدرت آخد الموقع. شغّل الموقع بالجوال واسمح للبرنامج');return}
@@ -9910,7 +9913,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261229-2300';
+const BUILD='20261229-2330';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
