@@ -172,6 +172,16 @@ body.role-sales .cxl [data-act=export],body.role-view .cxl [data-act=export]{dis
 @media (min-width:1024px){.cnw{display:grid;grid-template-columns:minmax(320px,400px) 1fr;align-items:start}.cncard.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}.cnpane{position:sticky;top:12px;min-width:0}.cnhome{flex-wrap:nowrap}}
 /* 🌍 عرب وتركيا، وسوق ييوو: كروت بصورة كاملة (contain)، عمودين عالموبايل */
 .argrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}.arcard{display:flex;flex-direction:column;gap:5px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;min-width:0}.arcard.scnew{border-color:var(--brand);border-width:2px;padding:7px}
+/* 💬 اسأل الكشّاف */
+#scask{display:flex;flex-direction:column;gap:10px;min-width:0}.saopen{display:flex;gap:8px;align-items:center;width:100%;border:2px solid var(--brand);border-radius:14px;background:var(--surface);color:var(--muted);font:inherit;font-size:var(--fs-3);padding:4px;padding-inline-start:14px;min-height:52px;text-align:start;cursor:pointer}.saopen span{flex:1;min-width:0}.saopen .btn{display:grid;place-items:center;min-height:44px}
+.sahd{display:none;align-items:center;justify-content:space-between;gap:10px;font-size:var(--fs-4)}.sachips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.sachips::-webkit-scrollbar{display:none}.sachips .btn{flex:none;white-space:nowrap}#salist,#saform{display:none}
+@media (max-width:1023px){.saon #scmain{display:none!important}}.saon .saopen{display:none!important}.saon .sahd,.saon #saform,.saon #salist{display:flex}
+#salist.chlist{min-height:0;gap:8px}#salist .chb{max-width:96%;white-space:normal;gap:8px;min-width:0}#salist .chm.me .chb{max-width:86%}#salist .sca{gap:6px}#salist .chb>b{line-height:1.6}#salist .mkno{width:100%;height:100%;display:grid;place-items:center;background:var(--sunk)}
+#saform{flex-wrap:nowrap;align-items:center}#saform input{flex:1;min-width:0;min-height:var(--ctl);border:1px solid var(--edge);border-radius:12px;background:var(--surface);color:var(--ink);padding:0 12px;font-size:max(16px,var(--fs-3))}
+.sai{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:6px;padding-inline-end:10px;background:var(--surface);color:var(--ink)}.sai.n{grid-template-columns:minmax(0,1fr) auto;padding:8px 10px}.sap{display:block;width:72px;height:72px;padding:0;border:0;border-radius:8px;background:#fff;overflow:hidden}button.sap{cursor:zoom-in}.sap img{width:100%;height:100%;object-fit:contain;display:block}
+.sat{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}.sat>b{font-size:var(--fs-3);line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.sat small{color:var(--muted);font-size:var(--fs-1)}.sat small.arhot{color:var(--due)}.sat a{font-size:var(--fs-1);display:inline-flex;align-items:center;min-height:28px;align-self:flex-start}.sar{text-align:center;max-width:110px}.sar b{display:block;font-size:var(--fs-4)}.sar.tx b{font-size:var(--fs-2);line-height:1.5;overflow-wrap:anywhere}.sar small{display:block;color:var(--muted);font-size:var(--fs-1);line-height:1.5}
+.sad{display:flex;flex-direction:column;gap:8px;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;padding:8px 10px;text-align:start;cursor:pointer}.sav{padding:6px 10px;border-radius:10px;background:var(--sunk);line-height:1.6}
+@media (min-width:1024px){#v-scout:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,400px);gap:16px!important;align-items:start}#scmain{display:flex!important;grid-column:1;grid-row:1;min-width:0}#scask{grid-column:2;grid-row:1;position:sticky;top:12px;border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:12px}.saopen,.sahd .btn{display:none!important}.sahd,#saform,#salist{display:flex}}
 .arpic{display:block;width:100%;padding:0;border:0;cursor:zoom-in;aspect-ratio:1;border-radius:10px;background:#fff;overflow:hidden}.scpic{position:fixed;inset:0;z-index:9999;background:#000;color:#fff;display:flex;flex-direction:column;touch-action:none;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}.scpt{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;flex:none;position:relative;z-index:1}.scps{flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#fff}.scps img{width:100%;height:100%;object-fit:contain;transform-origin:center;will-change:transform;user-select:none;-webkit-user-drag:none}.scpb{flex:none;text-align:center;padding:12px;display:flex;flex-direction:column;gap:4px;position:relative;z-index:1}.scpb>div{display:flex;gap:8px;justify-content:center;margin-top:8px}.scpb .btn{text-decoration:none;flex:1;max-width:180px;padding-inline:6px;white-space:nowrap}body:has(#tripzoom) .toast{z-index:10000;background:#fff;color:#111}.arpic img{display:block;width:100%;height:100%;object-fit:contain}.arcard>b{font-size:var(--fs-2);line-height:1.5;overflow-wrap:anywhere}.arcard .sca{margin-top:auto;flex-wrap:nowrap}.arcard .sca .btn{flex:1;padding-inline:4px}
 .mkl{flex:1 1 100%;grid-column:1/-1;min-width:0}.mkl:empty{display:none}.mkl .btn{width:auto!important;height:auto!important;min-height:var(--ctl-s);padding:6px 14px!important;font-size:var(--fs-2)!important;flex:0 1 auto}.mkl .grid2 .btn{width:100%!important}.mklost{width:100%}#sheet .mklost{margin-top:10px}.mkc{background:var(--due-bg);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size:var(--fs-2);line-height:1.6}.mkc .mkh{font-size:var(--fs-3)}.mkc .btn{white-space:normal}.mkn{display:inline-block;min-width:20px;padding:0 5px;border-radius:99px;background:var(--debt);color:var(--surface);font-size:var(--fs-1);text-align:center}
 #mkov{position:fixed;inset:0;z-index:9700;background:rgba(5,10,25,.55);display:flex;align-items:flex-end;justify-content:center}#mkov .mkb{background:var(--bg);color:var(--ink);width:100%;max-width:560px;max-height:94%;overflow:auto;border-radius:18px 18px 0 0;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}#mkov .mkb>*{flex-shrink:0}#mkov h2{margin:0;font-size:var(--fs-4)}#mkov #mk-px{font-size:var(--fs-6);text-align:center;font-weight:700}body:has(#mkov) #calcbtn{display:none}body:has(#mkov) .toast{z-index:9750}
@@ -600,7 +610,7 @@ button.limb{cursor:pointer}.limt{display:flex;flex-wrap:wrap;justify-content:spa
     </section>
     <section id="v-chat" class="sec" style="gap:12px" hidden></section>
     <section id="v-adv" class="sec" style="gap:12px" hidden></section>
-    <section id="v-scout" class="sec" style="gap:12px" hidden></section>
+    <section id="v-scout" class="sec" style="gap:12px" hidden><div id="scask"></div><div id="scmain" class="sec" style="gap:12px"></div></section>
     <section id="v-cont" class="sec" style="gap:12px" hidden></section>
     <section id="v-settings" class="sec" style="gap:14px" hidden></section>
     <section id="v-detail" class="sec" style="gap:16px" hidden></section>
@@ -8603,6 +8613,7 @@ function nfGo(l){l=String(l||'');closeSheet();
   else if(l==='cash'||l.startsWith('k:')){const d=l.slice(2);S.cday=/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=today()?d:today();show('cash')}else if(l==='att')show('staff');
   else if(l.startsWith('i:')){const[,cid,iv]=l.split(':');wc(cid,()=>{show('detail',cid);setTimeout(()=>{if(S.view==='detail'&&S.cid===cid&&iv)invView(iv)},300)})}
   else if(l==='ord'){if(typeof webSheet==='function'){if(isView())webLoad().then(webSheet);else webSheet()}}
+  else if(l==='scout:ask'){SA.go=1;SA.at=0;show('scout')}
   else if(l==='scout'||/^scout:(ar|yw|price|fac|gift)$/.test(l)){SC.tab=l==='scout'?'new':l.slice(6);if(SC.tab==='price')MK.m='heard';show('scout')}
   else if(l==='cont'||l.startsWith('cont:')){show('cont');const n=l.slice(5);if(n){let k=0;const t=setInterval(()=>{if(S.view!=='cont'||++k>40)clearInterval(t);else if(CNT.at&&(CNT.L||[]).some(x=>x.no===n)){clearInterval(t);cnOpen(n)}},200)}}
   else if(l==='dev')devSheet();else if(l==='upd')nfUpd();else if(l==='apk')nfApk()
@@ -8956,7 +8967,7 @@ const scUrl=u=>/^https:\/\//.test(u||'')?u:'';
 function scBadge(){for(const i of['#scbadge']){const b=$(i);if(b){const n=SC.un+MK.un;b.hidden=!n;b.textContent=n>99?'99+':n}}}
 async function scCount(){if(!scOK()||!S.db||document.hidden)return;try{const a=await S.db.table('acc_scout','?select=id&hid=is.false&at=gt.'+encodeURIComponent(LS.get('thiqa-scout-at')||'2000-01-01')+'&limit=100')||[];SC.un=a.length;scBadge()}catch(e){}}
 /* الرقم الأحمر للي ما انشاف بخانة «الجديد»: بتنفتح عليها، والجداد أول شي وعليهن علامة */
-async function scShow(){SC.mark=LS.get('thiqa-scout-at')||'';if(SC.un)SC.tab='new';renderScout();if(scA())arLoad();await scLoad();if(!SC.err&&SC.L&&SC.L.length){LS.set('thiqa-scout-at',SC.L.reduce((m,x)=>x.at>m?x.at:m,SC.mark));SC.un=0;scBadge()}}
+async function scShow(){SC.mark=LS.get('thiqa-scout-at')||'';if(SC.un)SC.tab='new';renderScout();SA.on=!!SA.go;SA.go=0;saShow();if(scA())arLoad();await scLoad();if(!SC.err&&SC.L&&SC.L.length){LS.set('thiqa-scout-at',SC.L.reduce((m,x)=>x.at>m?x.at:m,SC.mark));SC.un=0;scBadge()}}
 const scDay=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10);
 async function scLoad(){if(!scOK()||!S.db)return;const t=S.db.table;
   try{const[a,b,c,d]=await Promise.all([t('acc_scout','?hid=is.false&or=(star.is.true,day.is.null,day.gte.'+scDay(45)+')&select=*&order=day.desc.nullslast,id.desc&limit=300'),t('acc_scout_shops','?select=*&order=live.desc,id&limit=200'),t('acc_scout_run','?select=at,n,note&order=id.desc&limit=1'),t('acc_scout_shot','?select=id,at,txt,done,res&order=id.desc&limit=10')]);
@@ -8975,7 +8986,7 @@ function scCard(x){const u=scUrl(x.url),nw=SC.mark&&x.at>SC.mark;
    <div class="sca">${u?`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">شوف المصدر${x.src?' ('+esc(x.src)+')':''}</a>`:x.src?`<span class="small muted">من ${esc(x.src)}</span>`:''}<button class="btn sm" type="button" data-act="sc-star" data-id="${x.id}" aria-pressed="${!!x.star}">${x.star?'⭐ مهم':'☆ مهم'}</button><button class="btn sm" type="button" data-act="sc-hide" data-id="${x.id}">إخفاء</button></div></div>`}
 /* 🌍 عرب وتركيا + 🇨🇳 سوق ييوو: السيرفر بيقراهم مرتين باليوم (acc-scout-ar)، وبينحمّلوا بس لما تنفتح خانة منهم */
 const AR_C={TR:'تركيا',ER:'العراق (أربيل)',IQ:'العراق',LB:'لبنان',JO:'الأردن',EG:'مصر'},AR_M={JOD:'دينار أردني',EGP:'جنيه مصري',IQD:'دينار عراقي',TRY:'ليرة تركية'};
-async function arLoad(){if(!scOK()||!S.db)return;if(SC.tab==='fac')return facLoad();if(SC.tab==='gift')scMine();const t=S.db.table;if(!SC.ar){SC.arM=LS.get('thiqa-scoutar-at')||'';SC.ywM=LS.get('thiqa-scoutyw-at')||''}
+async function arLoad(all){if(!scOK()||!S.db)return;if(SC.tab==='fac'&&!all)return facLoad();if(SC.tab==='gift')scMine();const t=S.db.table;if(!SC.ar){SC.arM=LS.get('thiqa-scoutar-at')||'';SC.ywM=LS.get('thiqa-scoutyw-at')||''}
   /* قاعدة سام: الأحدث واللي عم ينباع بس. الجديد 45 يوم، واللي عليه دليل مبيع وييوو 90 يوم. بلا تاريخ: أربيل بس (متاجرها ما بتكتبه)، وبتبيّن بالآخر. المعلّم ⭐ بيضل */
   try{const[a,b,c]=await Promise.all([t('acc_scout_ar','?hid=is.false&or=(star.is.true,day.gte.'+scDay(45)+',and(hot.not.is.null,day.gte.'+scDay(90)+'),and(day.is.null,cc.eq.ER))&select=id,at,day,cc,shop,title,orig,url,price,cur,usd,k,img,star,hot,hot_t,out&order=day.desc.nullslast,id.desc&limit=700'),t('acc_scout_ar_src','?live=is.true&select=cc,shop,base,path,ok_at&order=id'),t('acc_scout_yw','?hid=is.false&or=(star.is.true,day.gte.'+scDay(90)+')&select=id,at,day,cat,title,orig,url,price,price2,usd,moq,sup,sup_url,mart,k,img,star&order=day.desc.nullslast,id.desc&limit=500')]);
     SC.ar=(a||[]).sort((x,y)=>(y.hot!=null)-(x.hot!=null));SC.arS=b||[];SC.yw=c||[];SC.arE='';const m=SC.tab==='yw'?SC.yw:SC.ar;arSeen(SC.tab,m)}
@@ -8983,24 +8994,25 @@ async function arLoad(){if(!scOK()||!S.db)return;if(SC.tab==='fac')return facLoa
   if(S.view==='scout'&&scA())renderScout()}
 const arSeen=(t,m)=>{if((t==='yw'||t==='ar')&&m&&m.length)LS.set(t==='yw'?'thiqa-scoutyw-at':'thiqa-scoutar-at',m.reduce((z,x)=>x.at>z?x.at:z,''))};
 const arTab=t=>{SC.tab=t;SC.arN=60;arSeen(t,t==='yw'?SC.yw:SC.ar)};
-const arSrc=x=>SB.url+(x.fac?'/functions/v1/acc-scout-img?k=':'/functions/v1/acc-scout-ar?k=')+encodeURIComponent(x.k);
+const arSrc=x=>x.big||SB.url+(x.fac?'/functions/v1/acc-scout-img?k=':'/functions/v1/acc-scout-ar?k=')+encodeURIComponent(x.k);
 /* الصورة الكبيرة من المصدر (acc-scout-img): بتنزل مرة وحدة، ونفسها للعرض والتحميل والمشاركة */
 const PIC=new Map();
 function picBig(x){let p=PIC.get(x.k);if(!p){p=fetch(SB.url+'/functions/v1/acc-scout-img?k='+encodeURIComponent(x.k)).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>({b,u:URL.createObjectURL(b)}));p.catch(()=>PIC.delete(x.k));PIC.set(x.k,p);
   if(PIC.size>12){const [k,o]=PIC.entries().next().value;PIC.delete(k);o.then(z=>URL.revokeObjectURL(z.u)).catch(()=>{})}}return p}
 /* المتاجر بتعطي WebP وما كل البرامج بتفتحه (وواتساب بيبعته ملصق): منحفظه JPG بنفس المقاس */
 async function picJpg(b){if(b.type==='image/jpeg')return b;const m=await createImageBitmap(b),c=document.createElement('canvas');c.width=m.width;c.height=m.height;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(m,0,0);return new Promise((ok,no)=>c.toBlob(j=>j?ok(j):no(new Error('jpg')),'image/jpeg',.94))}
-function scPic(id){const Y=SC.tab==='yw',L=arShown().filter(x=>x.img);let i=L.findIndex(x=>x.id===id);if(i<0)return;let ov=document.getElementById('tripzoom');if(ov)ov.remove();
+/* V = أصناف من الشات (اللي كبسها، وجيرانها بنفس الجواب) */
+function scPic(id,V){const Y=!V&&SC.tab==='yw',L=V?V.map(v=>({...v.x,title:v.t,img:1,lab:saPlc(v),fac:v.x.fac,big:v.s==='px'?v.img.replace('w_300','w_1000').replace(/image_512$/,'image_1024'):''})):arShown().filter(x=>x.img);let i=V?V.indexOf(id):L.findIndex(x=>x.id===id);if(i<0)return;let ov=document.getElementById('tripzoom');if(ov)ov.remove();
   ov=document.createElement('div');ov.id='tripzoom';ov.className='scpic';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','صورة الصنف');
   const Z={sc:1,tx:0,ty:0,img:null},canShare=!!(window.Android&&typeof window.Android.share==='function')||!!navigator.canShare||!!(navigator.clipboard&&window.ClipboardItem);
   const show=()=>{const x=L[i],u=scUrl(x.url);Z.sc=1;Z.tx=0;Z.ty=0;
     ov.innerHTML=`<div class="scpt"><button type="button" class="btn sm" data-z="x">✕ إغلاق</button><span class="num small">${i+1} / ${L.length}</span><span style="display:flex;gap:6px"><button type="button" class="btn sm" data-z="p" aria-label="السابقة" ${i>0?'':'disabled'}>→</button><button type="button" class="btn sm" data-z="n" aria-label="التالية" ${i<L.length-1?'':'disabled'}>←</button></span></div>
      <div class="scps"><img src="${arSrc(x)}" alt="${esc(x.title)}" draggable="false"></div>
-     <div class="scpb"><b>${esc(x.title)}</b><span class="small">${esc(Y?x.sup||'سوق ييوو':x.fac?(x.kind==='stock'?'':'معمل ')+x.fac:x.shop+(AR_C[x.cc]?'، '+AR_C[x.cc]:''))}</span>${scWhen(x,'نزل')}
-      <div><button type="button" class="btn primary" data-z="save">💾 تحميل</button>${canShare?'<button type="button" class="btn" data-z="share">📤 مشاركة</button>':''}${u?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">🔗 ${Y||x.fac?'صفحة الصنف':'بالمتجر'}</a>`:''}</div></div>`;
-    const im=Z.img=ov.querySelector('.scps img');picBig(x).then(z=>{if(Z.img===im)im.src=z.u}).catch(()=>{})};
+     <div class="scpb"><b>${esc(x.title)}</b><span class="small">${esc(x.lab?x.lab:Y?x.sup||'سوق ييوو':x.fac?(x.kind==='stock'?'':'معمل ')+x.fac:x.shop+(AR_C[x.cc]?'، '+AR_C[x.cc]:''))}</span>${x.big?'':scWhen(x,'نزل')}
+      <div>${x.big?'':`<button type="button" class="btn primary" data-z="save">💾 تحميل</button>${canShare?'<button type="button" class="btn" data-z="share">📤 مشاركة</button>':''}`}${u?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">🔗 ${Y||x.fac||x.lab?'صفحة الصنف':'بالمتجر'}</a>`:''}</div></div>`;
+    const im=Z.img=ov.querySelector('.scps img');if(!x.big)picBig(x).then(z=>{if(Z.img===im)im.src=z.u}).catch(()=>{})};
   const out=async(b,share)=>{const x=L[i],t=b.textContent;b.disabled=true;b.textContent='⏳ لحظة…';
-    try{const z=await picBig(x);await blobOut(await picJpg(z.b),`scout-${Y?'YW':x.cc}-${x.id}.jpg`,share)}catch(e){toast(navigator.onLine?'الصورة ما نزلت، جرّب مرة تانية':'ما في إنترنت، الصورة بدها نت')}
+    try{const z=await picBig(x);await blobOut(await picJpg(z.b),`scout-${x.cc||'YW'}-${x.id}.jpg`,share)}catch(e){toast(navigator.onLine?'الصورة ما نزلت، جرّب مرة تانية':'ما في إنترنت، الصورة بدها نت')}
     b.disabled=false;b.textContent=t};
   const go=d=>{if(L[i+d]){i+=d;show()}};
   show();zoomPan(ov,Z);
@@ -9131,7 +9143,7 @@ function scBody0(){if(SC.err)return `<div class="empty"><b>${SC.err}</b><button 
     <div class="list">${SC.shops.map(h=>{const u=h.handle?({ig:'https://www.instagram.com/'+encodeURIComponent(h.handle)+'/',fb:'https://www.facebook.com/'+encodeURIComponent(h.handle),tt:'https://www.tiktok.com/@'+encodeURIComponent(h.handle)})[h.net]:'';return `<div class="row"><span class="who"><b>${esc(h.name)}</b><small>${esc([h.city,h.info].filter(Boolean).join(' · ')||'الكشّاف بيدوّر عليه بالجولة الجاية')}${h.wk&&!h.live?' · بينقرا مرة بالأسبوع':''}</small></span>${u?`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">صفحته</a>`:''}<button class="btn sm" type="button" data-act="sc-live" data-id="${h.id}">${h.live?'وقّف':h.wk?'كل يوم':'تابعه'}</button></div>`}).join('')||'<div class="empty">ما في منافسين بعد.</div>'}</div>`;
   let L=SC.L;if(SC.tab==='price')L=L.filter(x=>x.price);if(SC.star)L=L.filter(x=>x.star);if(SC.hot)L=L.filter(x=>x.hot_t);if(SC.mark)L=L.slice().sort((a,b)=>(b.at>SC.mark)-(a.at>SC.mark));
   return `<label class="small" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="scstar"${SC.star?' checked':''} style="width:auto"> المهم بس ⭐</label><label class="small" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="schot"${SC.hot?' checked':''} style="width:auto"> اللي عليه طلب بس 🔥</label>`+(L.length?`<div class="scgrid sec">${L.map(scCard).join('')}</div>`:`<div class="empty">${SC.star?'ما علّمت شي مهم بعد.':SC.hot?'ما في منشور عليه دليل طلب. شيل علامة 🔥 لتشوف الجديد.':'ما في شي بعد. أول ما الكشّاف يلاقي عرض بيطلع هون.'}</div>`)}
-function renderScout(){const el=$('#v-scout');if(!el||!scOK())return;const r=SC.run,A=scA(),w=SC.shots.filter(x=>!x.done).length,ld=SC.shots.find(x=>x.done&&x.res),WB=SC.tab==='price'&&mkOwn()&&MK.m==='web',qf=document.activeElement&&document.activeElement.id==='mk-wq'?document.activeElement.selectionStart:-1;
+function renderScout(){const el=$('#scmain');if(!el||!scOK())return;const r=SC.run,A=scA(),w=SC.shots.filter(x=>!x.done).length,ld=SC.shots.find(x=>x.done&&x.res),WB=SC.tab==='price'&&mkOwn()&&MK.m==='web',qf=document.activeElement&&document.activeElement.id==='mk-wq'?document.activeElement.selectionStart:-1;
   el.innerHTML=`${A||WB?'':`<div class="small muted">${r?`آخر جولة: ${chD(r.at)==='اليوم'?'اليوم '+chT(r.at):chD(r.at)+' '+chT(r.at)} · ${r.n?r.n+' جديد':'ما في جديد'}${r.note?'<br>'+esc(r.note):''}`:'الكشّاف لسا ما عمل ولا جولة.'}</div>`}
    <div class="seg">${[['new','الجديد'],['price','الأسعار'],['shops','المنافسين'],['ar','عرب وتركيا'],['yw','سوق ييوو'],['gift','🎁 الهدايا'],['fac','🏭 المعامل']].map(([k,l])=>`<button type="button" data-act="sc-tab" data-k="${k}" aria-pressed="${SC.tab===k}">${l}${k==='price'&&MK.un?` <b class="mkn num">${MK.un}</b>`:''}</button>`).join('')}</div>
    ${WB?'':`<button class="btn scgo" type="button" data-act="sc-goopen"${SC.go&&(SC.go.ar||SC.go.comp)?' disabled':''}>🔄 جولة هلق</button>${scGoLine()}`}
@@ -9159,6 +9171,191 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^
   else if(a==='sc-star'){const x=(SC.L||[]).find(y=>y.id===id);if(!x)return;x.star=!x.star;renderScout();try{await scPatch('acc_scout',id,{star:x.star})}catch(z){x.star=!x.star;renderScout();scFail(z)}}
   else if(a==='sc-hide'){const x=(SC.L||[]).find(y=>y.id===id);if(!x)return;try{await scPatch('acc_scout',id,{hid:true});SC.L=SC.L.filter(y=>y!==x);renderScout();toast('انخفى')}catch(z){scFail(z)}}
   else if(a==='sc-live'){const h=SC.shops.find(y=>y.id===id);if(!h)return;try{await scPatch('acc_scout_shops',id,{live:!h.live});h.live=!h.live;renderScout();toast(h.live?'رجع الكشّاف يتابعه':'وقّف متابعته')}catch(z){scFail(z)}}});
+/* ===== 💬 اسأل الكشّاف (سام 2026-12-29) =====
+   مو ذكاء اصطناعي: قاموس عائلات + لهجة حلب + تصليح غلط الكتابة، وكله على الجهاز. قاعدة: ولا جواب بلا مصدر، واللي ما لقيناه منقول ما لقيناه.
+   المصادر: acc_scout_px (أسعار معلنة، مفرق)، acc_scout، acc_scout_ar، acc_scout_yw، acc_scout_fac، وبضاعته. أغلى/أرخص بس للأزواج المؤكدة بالصورة (mkOkP) وعلى نصف جملته */
+/*SA-ENG*/
+const saN=s=>String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u064B-\u0652\u0640\u200e\u200f]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/گ/g,'ك').replace(/[^\p{L}\p{N}.\-]+/gu,' ').replace(/(\p{L})\1{2,}/gu,'$1').trim().toLowerCase().replace(/(^| )(ال)?حيط(?= |$)/g,'$1$2حايط');
+/* العائلة: الاسم للعرض | كلماتها (بعد saN) | إنكليزي وتركي | مستثنى */
+const SA_G=[['مصافي','مصفاه مصفايه مصافي مصفيه صفايه مصفات',/colander|strainer|\bsieve|süzgeç/i,/مصفايه غسيل|مصفاه جلي/],['فناجين','فنجان فناجين فنجانه فنجانين فناجيل',/fincan|(coffee|espresso) cup/i],['مكات','مك مكات مج مجات ماك ماكات مكه كوب اكواب',/\bmugs?\b|\bkupa\b/i],['كاسات','كاسه كاسات كاس كووس كوس كبايه كبايات كاستين',/tumbler|bardak|drinking glass/i,/سجاير/],['أباريق','ابريق اباريق بريق',/teapot|\bjug\b|pitcher|çaydanlık|sürahi/i],['ركوات ودلال','ركوه ركوات دله دلال دلات دلايل',/cezve|dallah/i],['طناجر','طنجره طناجر طنجرتين قدور طنجرت',/tencere|cookware|casserole|\bpot set|stockpot/i,/^غطا|رف اغطيه|عربيه اطفال/],['مقالي','مقلايه مقلاه مقالي مقلي قلايه قلايات تيفال طاوه',/\bfry(ing)? ?pan|\btava\b|skillet/i],['سكاكين','سكين سكينه سكاكين ساطور ساطوره',/kni(fe|ves)|bıçak/i],['قشارات','قشاره مقشره قشارات مقاشر',/peeler|soyucu/i],['مباشر وقطاعات','مبشره مباشر مبرشه براشه قطاعه قطاعات مفرمه فرامه',/grater|chopper|slicer|rende|doğrayıcı/i],['معالق وشوك','معلقه معالق ملعقه ملاعق شوكه شوك',/\bspoons?\b|kaşık|çatal|\bforks?\b|cutlery/i],['أدوات سكب','كفكير كفكيرات جمجايه جماجي سكب سباتولا',/spatula|ladle|spatül|kepçe/i],['صواني','صينيه صواني صنيه',/\btrays?\b|tepsi/i],['صحون','صحن صحون',/\bplates?\b|tabak/i,/سجاير/],['زبادي وجاطات','زبديه زبادي زبديات جاط جاطات بول طاسه طاسات',/\bbowls?\b|\bkase/i],['أطقم سفرة','سفره عشاء',/dinner ?(set|ware)|yemek tak/i,/مفرش|غطا|طاوله/],['نفاضات','نفاضه نفاضات منفضه مكته مكتات طفايه منافض',/ashtray|küllük/i,/نفاضه غبره/],['مرطبانات','مرطبان مراطبين مطربان مطربانات قطرميز قطارميز برطمان برطمانات مراطبان',/\bjars?\b|kavanoz/i],['علب حفظ','علبه علب حافظات',/container|saklama kab/i,/محارم|هديه|هدايا|مناديل|دوا/],['ترامس ومطرات','ترمس ترامس مطره مطرات',/thermos|termos|\bflask|water bottle|matara/i],['سكريات','سكريه سكريات سكري',/sugar bowl|şekerlik/i,/بوظه/],['بهارات','بهارات مباهر مبهره بهار',/spice|baharat/i],['قوالب','قالب قوالب',/bakeware|\bmou?lds?\b|kalıp/i],['مباخر','مبخره مباخر بخور',/incense|buhur/i,/مرطب|دفايه/],['فواحات ومرطبات جو','فواحه فواحات مرطب مرطبات',/humidifier|diffuser/i],['فوانيس','فانوس فوانيس',/lantern|\bfener/i],['صمديات','صمديه صمديات',/figurine|statue|biblo/i],['علب محارم','علبه.محارم علب.محارم محارم',/tissue box|peçetelik/i],['شموع','شمعه شموع شمع',/\bcandles?\b|\bmumluk|\bmum\b/i],['مزهريات','مزهريه مزهريات فازه فازات',/\bvases?\b|vazo/i],['مرايا','مرايه مرايا مرايات مراه',/\bmirror|ayna/i,/صيني|صواني|سله|فنجان|فناجين/],['ساعات','ساعه ساعات',/\bclock|duvar saat/i],['ستاندات ومنظمات','ستاند ستاندات رف رفوف منظم منظمات',/organi[sz]er|\brack\b|\bstand\b|düzenleyici/i],['تعاليق','تعلوقه تعاليق علاقه علاقات',/hanger|\bhooks?\b|askı/i],['مماسح','مساحه مساحات ممسحه مماسح قشاطه شرشوبه',/\bmops?\b|squeegee/i],['خفاقات وخلاطات','خفاقه خفاقات خلاط خلاطات بلندر',/whisk|blender|\bmixer|çırpıcı/i],['موازين','ميزان موازين',/(kitchen|food) scale|terazi/i],['ألواح فرم','لوح.فرم الواح.فرم لوح.تقطيع الواح.تقطيع',/cutting board|chopping board|kesme tahta/i],['مناشف','منشفه مناشف بشكير بشاكير',/\btowels?\b|havlu/i,/حامل|علاقه/],['دعاسات','دعاسه دعاسات',/doormat|paspas/i],['قداحات','قداحه قداحات ولاعه ولاعات',/\blighter/i],['ماكينات قهوة','مكنه.قهوه ماكينه.قهوه مكينه.قهوه قهوه.مكنه مكنات.قهوه',/coffee (machine|maker)|kahve makine/i],['ضيافة','ضيافه مضيف مضايف موالح مكسرات',/snack (tray|plate|bowl|set)|çerez/i],['سلات','سله سلات سلال',/\bbaskets?\b|sepet/i],['ليف وسفنج','ليفه ليف سفنجه سفنج اسفنج',/sponge|scour|sünger/i],['ملاقط','ملقط ملاقط',/\btongs?\b|maşa/i],['فراشي','فرشايه فرشاه فراشي فرشايات',/\bbrush|fırça/i,/اسنان|شعر|مكياج/]].map((g,i)=>({i,n:g[0],w:g[1].split(' ').map(x=>x.replace('.',' ')),re:g[2],no:g[3]}));
+const SA_M={'خشب':'خشب خشبي بامبو wood wooden bamboo bambu ahşap','ستانلس':'ستانلس ستنلس ستيل استيل الستيل ستالس steel stainless çelik','بورسلان':'بورسلان بورسلين porcelain porselen','سيراميك':'سيراميك ceramic seramik','بللور':'بللور بلور زجاج كريستال كرستال قزاز glass cam crystal','بيركس':'بيركس بايركس borosilicate بوروسيليكات بورسليكات','بلاستيك':'بلاستيك بلاست plastic plastik','سيليكون':'سيليكون سيلكون سليكون silicone silikon','غرانيت':'غرانيت جرانيت كرانيت granite granit','ميلامين':'ميلامين melamine','مذهب':'مذهب مذهبه مدهب مدهبه ذهبي ذهبيه دهبي دهبيه gold golden altın','فضي':'فضي فضيه silver gümüş','أسود':'اسود سودا سوداء black siyah','أبيض':'ابيض بيضا بيضاء white beyaz','أكريليك':'اكريليك بلكسي acrylic','معدن':'معدني معدنيه metal','قش':'جدل خيزران rattan wicker hasır','ورق':'paper كاغد','للأطفال':'اطفال ولادي ولاد kids çocuk','معطر':'معطر معطره scented kokulu'};
+const saSet=s=>new Set(saN(s).split(' ')),SA_W={},SA_MW={};for(const g of SA_G)for(const w of g.w)SA_W[w]=g;for(const k in SA_M)for(const w of [k,...SA_M[k].split(' ')])SA_MW[saN(w)]=k;
+/* تبديل حرفين جنب بعض = غلطة وحدة (فنجاين) */
+function saLev(a,b){if(Math.abs(a.length-b.length)>1)return 9;let o=null,p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(o&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],o[j-2]+1)}o=p;p=c}return p[b.length]}
+const SA_PRE=['وال','بال','هال','عال','لل','ال','و','ب','ل','ع','ه'],saStem=w=>{const o=[w];for(const p of SA_PRE)if(w.length-p.length>=2&&w.startsWith(p))o.push(w.slice(p.length));return o};
+const saIn=(w,T)=>{for(const s of saStem(w))if(Object.prototype.hasOwnProperty.call(T,s))return T[s];return null};
+/* الغلط: من 5 حروف وفوق، وبحرف واحد بس، والأول نفسه، حتى ما نفهم «مكنسة» كاسة */
+const saFz=(w,T)=>{for(const s of saStem(w))if(s.length>=5)for(const k in T)if(k.length>=4&&k[0]===s[0]&&saLev(s,k)<=1)return T[k];return null};
+const SA_STOP=saSet('شو في مين عند عنده عندو عندن عندهم عندها وين كم سعر سعره سعرها سعرو سعرن اسعار تسعيره قديش اديش قداش بكم بكام بقديش شقد من على الى هل يا لي انا انت هو هي هاد هي هاي هدول الصنف كل شي اي ما مو لسا هلق اليوم مبارح الاسبوع الشهر السنه جديد جديده جداد الجديد نزل منزل نزلوا طالع طلع نازل اخر بدي بدنا عطيني جبلي دور دورلي فرجيني ورجيني شوف شوفلي قلي خبرني لو سمحت حق حقه حقها عم يبيع بيبيع بيبيعو يباع ينباع بينباع السوق سوق منافس منافسين اكتر اكثر الاكتر الاكثر ارخص اغلي رخيص رخيصه رخيصين غالي غاليه مني منهم مننا عندي عنا نحن سعري سعرنا رايك راي بتنصح تحت فوق اقل دولار ليره ماشي ماشيه ترند الترند ترندات مطلوب مطلوبه طلب مبيع معمل معامل مصنع مصانع مع او و يعني طيب مرحبا اهلا سلام كشاف هديه هدايا هدايه جيفت ادوات مطبخ طبخ محل محلات هالايام الايام فتره اله الها الهن صنف اصناف بضاعه بضاعتي قطعه قطع دزينه غيره غير حدا بعد كمان بس طقم اطقم غطا بغطا نوع انواع شكل اشكال ولا والا اخبار اخبارك كيف كيفك حاله وضع ممكن بحب اعرف مني قارن قارنلي فرق الفرق بين بيني وبينهم بجيب اجيب جيب اطلب بطلب انزل شراء بيع كبير صغير وسط للبيت بيت هون هنيك احسن افضل حلو حلوه مرتب قياس شغله شغلات موجود متوفر جمله الجمله مفرق نقدي باع رايج دارج موديل موديلات تركي سوري صيني عربي عندك ينطلب بينطلب مطلوبين يمشي بيمشي بتمشي بلاقي لاقي الاقي بتنصحني انصحني بتنصحوني هل وينو وينها لقيلي لاقيلي بيعطي بيعملو عملو حدن خبرك معلم عنهم عنه عنها بعرف تعرف بتعرف نفسها متلها متل هيك كتير شوي مشان لحتى ازا اذا لسا لسه وقت اسبوع شهر سنه'.replace(/ى/g,'ي'));
+const saStop=w=>saStem(w).some(s=>SA_STOP.has(s)||SA_STOP.has('ال'+s));
+const SA_CC={'تركيا':'TR','اسطنبول':'TR','استنبول':'TR','اربيل':'ER','كردستان':'ER','العراق':'IQ','عراق':'IQ','لبنان':'LB','بيروت':'LB','اردن':'JO','عمان':'JO','مصر':'EG','القاهره':'EG','صين':'CN','ييوو':'CN','ييو':'CN','يوو':'CN','ايوو':'CN','سوريا':'SY','حلب':'SY','دمشق':'SY','شام':'SY','حمص':'SY'};
+const SA_I={fut:/رح يصير|رح ينزل|رح يغلي|بيغلي|بيرخص|توقع|بترخص|بتغلي/,priv:/جمله الجمله|سعر الجمله|بالجمله|سعر جمل|راسمال|تكلفت|كلفت|كم بيربح|كم باع|قديش باع|مبيعات|كم زبون|زباين|رقم تلفون/,cmp:/(انا|سعري|سعرنا|نحن|عندي).{0,14}(اغلي|ارخص|غالي|رخيص)|(اغلي|ارخص|اعلي) (مني|منهم|مننا|منن)|قارن|فرق السعر|الفرق/,why:/رايك|بتنصح|نصيحت|(بجيب|اجيب|اطلب|بطلب|انزل)( |$)|بتسوي|بيسوي/,hot:/ترند|مطلوب|عليه طلب|ماشي|(^| )(ي|بي|بت)مشي|ينطلب|بينطلب|ينباع|بينباع|الاكتر|الاكثر|اكتر شي|اكثر شي|مبيع|رايج|دارج|موضه/,nw:/جديد|جداد|اخبار السوق|نزل|نازل|طالع|طلع|اخر شي|مستجد|شو جاب|شو عند [^ ]+( [^ ]+)?$/,who:/مين (عند|عم|بيبيع|نزل|منزل|جاب|في)|عند مين|وين (بلاقي|في|موجود|لاقي)|في حدا|حدا عند/,px:/سعر|اسعار|قديش|اديش|قداش|بكم|بكام|كم حق|حقه|حقها|بقديش|شقد|تسعير/,fac:/معمل|معامل|مصنع|مصانع|ستوك/,mine:/عندي|عنا |بضاعتي|ناقصني|ناقصنا|مستودعي/,cheap:/رخيص|ارخص/,gift:/هديه|هدايا|هدايه|جيفت|للهدي/,cook:/ادوات (ال)?(مطبخ|طبخ)|عده (ال)?مطبخ/};
+function saParse(q0,shops,voc){const q=saN(q0),p={q,raw:String(q0||'').trim(),i:{},T:[],num:[],unk:[],soft:[],shop:'',cc:'',max:null,code:''};let W=q.split(' ').filter(Boolean),m;
+  for(const k in SA_I)if(SA_I[k].test(q))p.i[k]=1;if(p.i.cmp)delete p.i.cheap;
+  if(m=/(?:تحت|اقل من|لحد|لحدود|بحدود|ما بيتجاوز)\s*(?:ال)?\s*(\d+(?:\.\d+)?)/.exec(q)){p.max=+m[1];W=W.filter(w=>w!==m[1])}
+  if(m=/(^| )([a-z]\d{1,2}-\d{1,3})(?= |$)/.exec(q)){p.code=m[2].toUpperCase();W=W.filter(w=>w!==m[2])}
+  /* المحل: أطول اسم بيطابق، مع حروف الجر الملزوقة */
+  let best=null;const at=(ws,i)=>ws.every((v,j)=>{const w=W[i+j];return w&&(j?w===v:saStem(w).some(s=>s===v||'ال'+s===v||s==='ال'+v))});
+  for(const s of shops)for(let i=0;i+s.w.length<=W.length;i++)if((!best||s.w.length>best.n)&&at(s.w,i)&&!(s.w.length===1&&(s.w[0].length<3||saIn(s.w[0],SA_W)||saIn(s.w[0],SA_MW)||SA_STOP.has(s.w[0]))))best={s:s.k,i,n:s.w.length};
+  if(!best)W.some((w,i)=>{if(saStop(w)||saIn(w,SA_W)||saIn(w,SA_MW)||saIn(w,SA_CC))return false;for(const s of shops)if(s.w.length===1&&s.w[0].length>=5&&saStem(w).some(z=>z.length>=5&&!voc.has(z)&&saLev(z.replace(/^ال/,''),s.w[0].replace(/^ال/,''))<=1)){best={s:s.k,i,n:1};return true}return false});
+  if(best){p.shop=best.s;W.splice(best.i,best.n)}
+  const add=(k,v)=>{if(!p.T.some(t=>t.k===k&&t.v===v))p.T.push({k,v})};
+  for(const k in SA_W)if(k.includes(' ')){const ws=k.split(' ');for(let i=0;i+ws.length<=W.length;i++)if(ws.every((v,j)=>saStem(W[i+j]).includes(v))){add('g',SA_W[k]);W.splice(i,ws.length);break}}
+  for(const w of W){if(/^\d/.test(w)){p.num.push(w);continue}
+    const g=saIn(w,SA_W);if(g){add('g',g);continue}
+    const mt=saIn(w,SA_MW);if(mt){add('m',mt);continue}const cc=saIn(w,SA_CC);if(cc){p.cc=p.cc||cc;continue}
+    if(/^(ال)?(مطبخ|كبير|صغير|وسط|طقم|غطا|بغطا|دزينه)$/.test(w))p.soft.push(w.replace(/^(ال|ب)(?=مطبخ|غطا|كبير|صغير)/,''));if(saStop(w)||w.length<3)continue;
+    if(!saStem(w).some(s=>voc.has(s))){const f=saFz(w,SA_W);if(f){add('g',f);continue}const fm=saFz(w,SA_MW);if(fm){add('m',fm);continue}
+      let z='';for(const s of saStem(w))if(s.length>=5&&!z)for(const v of voc)if(v.length>=5&&v[0]===s[0]&&saLev(s,v)<=1){z=v;break}
+      if(z){add('f',z);continue}p.unk.push(w)}
+    add('f',w)}
+  /* كلمة نوع بلا كلمات تانية */
+  p.T.sort((a,b)=>'gmf'.indexOf(a.k)-'gmf'.indexOf(b.k));return p}
+const saPrep=x=>{const n=saN([x.t,x.tags||''].join(' '));x.n=n;x.W=new Set();for(const w of(n+' '+saN(x.o||'')).split(' '))if(w)for(const s of saStem(w))x.W.add(s);return x};
+const saHasG=(x,g)=>{x.G=x.G||{};let v=x.G[g.i];if(v===undefined){v=g.w.some(w=>w.includes(' ')?x.n.includes(w):x.W.has(w))||g.re.test(x.t+' '+(x.o||''));if(v&&g.no&&g.no.test(x.n))v=false;x.G[g.i]=v}return v};
+const saHas=(x,t)=>{if(t.k==='g')return saHasG(x,t.v);if(t.k==='m'){for(const w of [t.v,...SA_M[t.v].split(' ')])if(x.W.has(saN(w)))return true;return false}
+  for(const s of saStem(t.v))if(s.length>=3){if(x.W.has(s))return true;if(s.length>=4)for(const w of x.W)if(w.startsWith(s))return true}return false};
+/* أعلى عدد كلمات طابقت، وبعدها أكتر تشكيلة. miss = الكلمات اللي ما لقيناها */
+function saPick(L,T){if(!T.length)return{L,miss:[]};const B={},gs=T.filter(t=>t.k==='g');let top=0;for(const x of L){if(gs.length&&!saHas(x,gs[0]))continue;let m='',c=0;for(const t of T){const h=saHas(x,t);m+=h?1:0;if(h)c+=t.k==='g'?1.01:1}if(!c)continue;(B[m]=B[m]||{c,L:[]}).L.push(x);if(c>top)top=c}
+  const best=Object.entries(B).filter(z=>z[1].c===top).sort((a,b)=>b[1].L.length-a[1].L.length)[0];if(!best)return{L:[],miss:T};
+  /* بلا نوع معروف، نص الكلمات لازم تطابق */
+  if(!gs.length&&T.length>1&&Math.floor(top)*2<=T.length)return{L:[],miss:T};return{L:best[1].L,miss:T.filter((t,i)=>best[0][i]==='0')}}
+const saLb=T=>T.map(t=>t.k==='g'?t.v.n:t.v).join(' ');
+/* الجواب كبيانات بس (بلا HTML)، حتى ينفحص لحاله. X = {A الأصناف, shops, voc, gift, cook} */
+function saRun(q,X){const p=saParse(q,X.shops,X.voc),I=p.i,r={p,L:[],miss:[],how:'now',other:false,over:false};
+  const any=p.T.length>0,scope=p.shop||p.cc||I.gift||I.cook||I.hot||I.nw||I.fac||p.max!=null;
+  if(I.fut||I.priv&&!any&&!p.max)return{...r,how:'cant'};if(I.cmp&&!any)return{...r,how:'cmp'};if(!any&&!scope)return{...r,how:p.code?'code':'ask'};
+  let A=X.A;if(I.fac)A=A.filter(x=>x.s==='fac');if(p.cc)A=A.filter(x=>p.cc==='IQ'?x.cc==='IQ'||x.cc==='ER':x.cc===p.cc);
+  if(!any&&I.gift)A=A.filter(x=>X.gift(x));if(!any&&I.cook)A=A.filter(x=>X.cook(x));
+  if(I.nw&&!p.shop&&!I.px&&!I.who)A=A.filter(x=>x.s!=='px');if(!any&&!p.shop&&!I.px&&p.max==null)A=A.filter(x=>x.s!=='px');
+  let S=p.shop?A.filter(x=>x.shop===p.shop):A,k=saPick(S,p.T);
+  if(p.shop&&!k.L.length&&any){r.other=true;k=saPick(A,p.T)}
+  let L=k.L;r.miss=k.miss;if(I.hot){const h=L.filter(x=>x.hot);if(h.length)L=h;else if(any)r.nohot=true;else L=[]}
+  if(p.max!=null&&L.length){const c=L.filter(x=>x.usd!=null&&x.usd<=p.max);if(c.length)L=c;else{r.over=true;L=L.filter(x=>x.usd!=null)}}
+  if(I.px&&L.some(x=>x.usd!=null||x.ps))L=L.filter(x=>x.usd!=null||x.ps);
+  const nm=x=>p.num.filter(n=>(' '+x.n.replace(/[^\p{L}\p{N}.]+/gu,' ')+' ').includes(' '+n+' ')).length,num=x=>nm(x)*3+p.soft.filter(w=>x.W.has(w)).length,C={SY:0,TR:2,CN:3},sy=x=>C[x.cc]??1,u=x=>x.usd==null?1e9:x.usd,rf=x=>+x.ref||0,byD=(a,b)=>(b.day||'').localeCompare(a.day||'')||rf(b)-rf(a);
+  L=L.slice().sort((a,b)=>num(b)-num(a)||(I.cheap||p.max!=null||I.px?sy(a)-sy(b)||(I.cheap||p.max!=null?u(a)-u(b):(b.img?1:0)-(a.img?1:0)||u(a)-u(b)):I.nw||I.hot?byD(a,b):sy(a)-sy(b)||(b.img?1:0)-(a.img?1:0)||byD(a,b)));
+  if(I.cheap||p.max!=null)L.sort((a,b)=>u(a)-u(b));
+  r.nonum=p.num.length&&any&&!L.some(nm)?p.num:null;r.L=L;if(!L.length)r.how=I.priv?'cant':'none';return r}
+/*SA-END*/
+const SA={on:false,go:0,Q:[],px:null,ask:[],at:0,err:'',more:{},c:{},X:null,xk:[],busy:false,L:[]},saWide=()=>matchMedia('(min-width:1024px)').matches,saKey=k=>k+':'+LS.get('thiqa-email');
+const SA_AL={'سنترال':'Central','السنترال':'Central','سنتر ال':'Central','سنتترال':'Central','نديم':'النديم','ndm':'النديم'};
+async function saLoad(){if(!scOK()||!S.db)return;const t=S.db.table;
+  if(!SA.px){const[c,q]=await Promise.all([KV.get(saKey('sa1')),KV.get(saKey('saq'))]);if(c&&!SA.px){SA.c=c;SA.px=c.px||[];SA.ask=c.ask||[]}if(q&&!SA.Q.length)SA.Q=q;saPaint()}
+  mkWebLoad().then(()=>{if(S.view==='scout')saPaint()});scMine();
+  const A=t('acc_scout_q','?select=id,at,q,done,res,items&order=id.desc&limit=30').then(a=>{SA.ask=a||[]});
+  if(Date.now()-SA.at<36e5){try{await A}catch(e){}saPaint();return}
+  try{const f='?select=shop,ref,cat,name,tags,px,cur,usd,url,img,at&order=shop,ref&limit=1000&offset=';
+    const[a,b,c]=await Promise.all([t('acc_scout_px',f+0),t('acc_scout_px',f+1000),t('acc_scout_px',f+2000),A,arLoad(1),facLoad()]);
+    let P=[...a||[],...b||[],...c||[]];for(let o=3000,z=c||[];z.length===1000;o+=1000){z=await t('acc_scout_px',f+o)||[];P=P.concat(z)}
+    if(SC.arE||SC.facE)throw{code:'unavailable'};SA.px=P;SA.at=Date.now();SA.err='';for(let i=0;i<40&&!SC.L&&!SC.err;i++)await sleep(100);
+    SA.c={px:P,ask:SA.ask,ar:SC.ar,yw:SC.yw,fac:SC.fac,L:SC.L,shops:SC.shops};KV.set(saKey('sa1'),SA.c)}
+  catch(e){SA.err=SA.px&&SA.px.length?'ما في إنترنت، عم جاوبك من آخر نسخة محفوظة عالجهاز.':'ما قدرت حمّل المعلومات. تأكد من النت وجرّب كمان مرة.'}
+  saPaint()}
+/* بيتجهّز مرة وحدة، وبيرجع يتجهّز بس إذا تغيّرت الأصناف */
+function saData(){const C=SA.c,sc=SC.L||C.L||[],ar=SC.ar||C.ar||[],yw=SC.yw||C.yw||[],fac=SC.fac||C.fac||[],px=SA.px||[],sh=SC.shops&&SC.shops.length?SC.shops:C.shops||[],K=[sc,ar,yw,fac,px,sh];
+  if(SA.X&&K.every((k,i)=>k===SA.xk[i]))return SA.X;SA.xk=K;const A=[],can=n=>{const m=String(n||'').replace(/\(.*?\)/g,'').trim();return SA_AL[saN(m)]||m},P=x=>A.push(saPrep(x));
+  for(const x of px)P({s:'px',cc:'SY',shop:x.shop,t:x.name,tags:x.tags,usd:x.usd==null?null:+x.usd,ref:x.ref,at:x.at,url:x.url,img:x.img,x});
+  for(const x of sc)P({s:'sc',cc:'SY',shop:can(x.shop),t:x.title,ps:x.price||'',usd:x.usd==null?null:+x.usd,day:x.day||'',hot:x.hot_t,url:x.url,x});
+  for(const x of ar)P({s:'ar',cc:x.cc,shop:x.shop,t:x.title,o:x.orig,usd:x.usd==null?null:+x.usd,day:x.day||'',hot:x.hot!=null?(x.hot_t||1):'',url:x.url,img:x.img&&arSrc(x),x});
+  for(const x of yw)P({s:'yw',cc:'CN',shop:'سوق ييوو',t:x.title,o:x.orig,usd:x.usd==null?null:+x.usd,day:x.day||'',url:x.url,img:x.img&&arSrc(x),x});
+  for(const x of fac)P({s:'fac',cc:x.cc||'CN',shop:x.fac,t:x.title,o:x.item_en,ps:x.price||'',day:x.day||'',url:x.url,img:x.img&&arSrc(x),x});
+  const voc=new Set(),H={};for(const x of A){for(const w of x.W)if(w.length>2)voc.add(w);H[x.shop]=1}for(const h of sh)H[can(h.name)]=1;
+  const shops=[...Object.keys(H).map(k=>({k,w:saN(k).split(' ')})),...Object.entries(SA_AL).map(([w,k])=>({k,w:w.split(' ')}))].filter(s=>s.w[0]);
+  const gt=x=>x.t+' '+(x.o||'');return SA.X={A,shops,voc,gift:x=>GIFT_RE.test(gt(x)),cook:x=>COOK_RE.test(gt(x))}}
+/* بضاعته هو: نفس الفهم على أسماء مواده */
+function saOwn(T){const A=[];for(const k in S.products){const p=S.products[k];if(!p||!p.name||setsAll()[k])continue;A.push(saPrep({k,t:p.name,q:wq(k,'all')}))}
+  const r=saPick(A,T);r.L=r.L.slice().sort((a,b)=>(b.q>0)-(a.q>0)||b.q-a.q);return r}
+const saSh=n=>{const L=(SA.X||saData()).A.filter(x=>x.shop===n);return L.some(x=>x.s==='px')?'باللي قريته من موقعه':L.length?'بمنشوراته اللي قريتها':''};
+const saM=v=>`<bdi class="num">${money(nv(v))}</bdi>`,saRg=L=>{const u=L.filter(x=>x.usd>0).map(x=>x.usd);if(!u.length)return'';const a=Math.min(...u),b=Math.max(...u);return a===b?` بـ ${saM(a)}`:` من ${saM(a)} لـ ${saM(b)}`};
+const saWhy=x=>x.s==='px'?'مفرق':x.s==='yw'?'جملة بالصين':x.s==='fac'?'سعر المعمل':x.s==='ar'?'مفرق':'';
+const saPlc=x=>x.s==='yw'?'سوق ييوو':x.s==='fac'?(x.x.kind==='stock'?'':'معمل ')+x.shop:x.shop+(x.s==='ar'&&AR_C[x.cc]?'، '+AR_C[x.cc]:'');
+function saItem(x,q){const i=SA.L.push(x)-1,u=scUrl(x.url),n=x.x,p=x.s==='sc'||x.s==='fac'?(x.ps?esc(x.ps):''):x.usd!=null?saM(x.usd):'',
+  or=x.s==='px'&&n.cur==='SYP'?`<bdi class="num">${Number(n.px).toLocaleString('en-US')}</bdi> ل.س `:'';
+  return `<div class="sai">${x.img?`<button type="button" class="sap" data-act="sa-pic" data-i="${i}" aria-label="كبّر الصورة: ${esc(x.t)}"><img class="mkci" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" src="${esc(x.img)}"></button>`:'<span class="sap"><span class="mkno">📷</span></span>'}
+   <span class="sat"><b>${esc(x.t)}</b><small>${esc(saPlc(x))}${x.day?` · <span class="num">${dmy(x.day)}</span>`:''}</small>${x.hot&&x.hot!==1?`<small class="arhot">🔥 ${esc(x.hot)}</small>`:''}${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">شوفها عندهم</a>`:''}</span>
+   <span class="sar${x.ps?' tx':''}">${p?`<b>${p}</b>${or||saWhy(x)?`<small>${or}${saWhy(x)}</small>`:''}`:'<small>السعر مو مكتوب</small>'}</span></div>`}
+const saBtn=(q,t)=>`<button class="btn sm" type="button" data-act="sa-q" data-q="${esc(q)}">${t}</button>`;
+const saNext=()=>{const h=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Damascus',hour:'2-digit',minute:'2-digit'});return h<'20:30'?'جولة اليوم 8:34 المسا':'جولة بكرا 8:34 المسا'};
+/* «دوّرلي عليها»: زر، أو ناطر، أو جواب الجولة */
+function saAsk(q){const r=SA.ask.find(a=>a.q===q);if(!r)return `<button class="btn sm primary" type="button" data-act="sa-find" data-q="${esc(q)}">🔎 دوّرلي عليها</button>`;
+  if(!r.done)return `<span class="sav">🔎 مسجّلة. بدوّر عليها ب${saNext()}، وإذا لقيت شي بيجيك إشعار.</span>`;
+  const I=(r.items||[]).filter(i=>scUrl(i.url));return `<span class="sav">🔎 دوّرت عليها ${chD(r.done)==='اليوم'?'اليوم':'يوم '+`<span class="num">${chD(r.done)}</span>`}: ${esc(r.res||(I.length?'لقيت هدول:':'ما لقيت شي.'))}</span>${I.map(i=>`<div class="sai n"><span class="sat"><b>${esc(i.title||'')}</b><small>${esc(i.shop||'')}${/^\d{4}-\d\d-\d\d$/.test(i.day||'')?` · <span class="num">${dmy(i.day)}</span>`:''}</small><a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">شوفها عندهم</a></span><span class="sar tx">${i.price?`<b>${esc(i.price)}</b>${i.usd!=null&&nv(i.usd)>0?`<small>≈ ${saM(i.usd)}</small>`:''}`:'<small>السعر مو مكتوب</small>'}</span></div>`).join('')}`}
+function saDuo(P){return P.map(x=>`<button class="sad" type="button" data-act="mk-web" data-id="${esc(x.id)}"><span><b>${esc(x.name)}</b> <small class="num">${esc(x.k)}</small></span>${mkDuo(x)}<span class="sav">${mkVt(mkWebV(x))}</span></button>`).join('')}
+function saMineH(q,T,lb){const r=saOwn(T),L=r.L,h=L.filter(x=>x.q>0),n=SA.more[q]||4;
+  if(!L.length)return `<b>ما عندك ${esc(lb)} بمخزونك.</b><div class="sca">${saBtn('مين عنده '+lb,'🏪 مين عنده؟')}</div>`;
+  return `<b>${h.length?`عندك ${esc(lb)}: <span class="num">${h.length}</span> موجود${L.length>h.length?`، و<span class="num">${L.length-h.length}</span> خالص`:''}`:`كان عندك <span class="num">${L.length}</span> من ${esc(lb)}، وكلهن خلصوا`}.</b>${r.miss.length?`<span>ما لقيت «${esc(saLb(r.miss))}» بالاسم، هاد أقرب شي.</span>`:''}
+   ${L.slice(0,n).map(x=>{const im=thumbImg(x.k);return `<div class="sai"><span class="sap">${im?`<img loading="lazy" alt="" src="${esc(im)}">`:'<span class="mkno">📷</span>'}</span><span class="sat"><b>${esc(x.t)}</b><small class="num">${esc(x.k)}</small><small>${x.q>0?`باقي <span class="num">${x.q}</span>`:'خالص'}</small></span><span class="sar">${mkOur(x.k,'w')>0?`<b>${saM(mkOur(x.k,'w'))}</b><small>نصف جملتك</small>`:'<small>بلا سعر</small>'}</span></div>`}).join('')}${saMore(q,L.length,n)}
+   <div class="sca">${saBtn('سعر '+lb,'🏪 بكم بالسوق؟')}</div>`}
+const saMore=(q,t,n)=>t>n?`<button class="btn sm" type="button" data-act="sa-more" data-q="${esc(q)}">شوف كمان (<span class="num">${t-n}</span>)</button>`:'';
+/* «بجيب منها؟»: رأي من بضاعته ومبيعه، نفس قاعدة الهدايا */
+function saAdv(T,lb){const L=saOwn(T).L;let n=0,w=0,z=0,ok=0,s=0,b=0;for(const x of L){const a=agOf(x.k);if(!a)continue;ok++;if(a.sold>0){s++;if(['loss','zero'].includes(mgOf(x.k).s))b++}if(a.here){n++;if(a.idle!==null&&a.idle>=30)w++}else if(a.sold>0)z++}
+  if(L.length&&!ok)return'<div class="vv low"><b>لحظة</b><span>عم اقرا بضاعتك ومبيعك، اسألني بعد شوي.</span></div>';
+  return scVv(n>=4&&w*2>=n?['no','لا تجيب هلق',`عندك ${n} من ${lb}، و${w} منهم بلا بيع من شهر.`]:s&&b*2>=s?['low','احسب السعر أول',`${b===s?'كل اللي بعته':`${b} من ${s} بعتهم`} من ${lb} راح بخسارة أو برأس المال. لا تجيب إلا إذا الكلفة أرخص.`]:!n?['ok','جيب عيّنة أو كمية قليلة',`ما عندك ${lb} هلق${z?'، وكانت تنباع عندك':''}.`]:w?['low','صرّف اللي عندك أول',`عندك ${n} من ${lb}، ${w} منهم بلا بيع من شهر.`]:['ok','جيب بكمية قليلة وجرّب',`عندك ${n} من ${lb}، وعم يمشوا.`])}
+const SA_EX=['شو سعر الطناجر؟','مين عنده مباهر خشب؟','شو الجديد بتركيا؟','صواني تحت 5 دولار'];
+function saAns(q){const X=saData(),r=saRun(q,X),p=r.p,I=p.i,lb=saLb(p.T),any=p.T.length>0,E=esc(lb),n=SA.more[q]||4;
+  if(!X.A.length)return `<span>${SA.err||'عم حمّل المعلومات، لحظة…'}</span>`;
+  if(r.how==='cant')return I.fut?'<b>ما بقدر أعرف شو رح يصير.</b><span>بقدر قلك شو عم ينباع هلق وشو نزل جديد.</span><div class="sca">'+saBtn('شو عم ينباع؟','🔥 شو عم ينباع؟')+'</div>':'<b>هي ما بقدر أعرفها.</b><span>سعر الجملة عند المنافسين وكم عم يبيعوا ما بينزّلوها على النت. اللي عندي السعر المعلن، وهو مفرق.</span>';
+  if(r.how==='code'){const c=Object.keys(S.products).find(k=>k.toUpperCase()===p.code),o=c&&S.products[c],P=c?mkPairs().filter(x=>x.k===c&&mkOkP(x)&&mkWebV(x)):[];
+    if(!o)return `<b>ما لقيت الكود <bdi>${esc(p.code)}</bdi> بموادك.</b>`;
+    return P.length?`<b>${esc(o.name||c)} عند المنافسين:</b>${saDuo(P)}`:`<b>ما عندي عند المنافسين قطعة متأكد إنها نفس <bdi>${esc(c)}</bdi>.</b><span>${esc(o.name||'')}، نصف جملتك ${saM(mkOur(c,'w'))}.</span><div class="sca">${saBtn('سعر '+String(o.name||'').replace(/[«»"]/g,'').slice(0,60),'🏪 شو في متلها بالسوق؟')}</div>`}
+  if(r.how==='ask')return `<b>${/مرحبا|سلام|اهلا|كيفك/.test(p.q)?'أهلين معلم! اسألني عن صنف أو محل أو سعر.':'ما فهمت عليك. اكتبلي اسم الصنف أو المحل.'}</b><span class="small muted">متلاً:</span><div class="sca">${SA_EX.map(x=>saBtn(x,x)).join('')}</div>`;
+  if(any&&I.mine&&!I.cmp)return saMineH(q,p.T,lb);
+  /* الأزواج المؤكدة بالصورة */
+  const ok=any&&!p.cc&&(I.cmp||I.px||I.who)?mkPairs().filter(x=>mkOkP(x)&&mkWebV(x)&&(!p.shop||x.n===p.shop||r.other)).map(x=>({x,p:saPrep({t:x.name+' '+(mkP(x.k).name||'')+' '+x.nm})})):[],P=ok.length?saPick(ok.map(o=>Object.assign(o.p,{x:o.x})),p.T):{L:[],miss:[]},D=P.miss.length>r.miss.length?[]:P.L.map(o=>o.x);
+  let h='';if(I.cmp){if(!any){const R=mkWebRows().filter(z=>z.v.n!=='ask'),c=k=>R.filter(z=>z.v.n===k).length;return R.length?`<b>قارنت <span class="num">${R.length}</span> قطعة بالصورة: إنت أغلى بـ <span class="num">${c('hi')}</span>، متل سعرهم بـ <span class="num">${c('mid')}</span>، وأرخص بـ <span class="num">${c('low')}</span>.</b>${saDuo(R.slice(0,2).map(z=>z.x))}<div class="sca"><button class="btn sm" type="button" data-act="sa-web" data-q="">كل المقارنات</button></div>`:'<b>ما في مقارنة محفوظة لهلق.</b>'}
+    if(!D.length)h=`<b>ما بقول أغلى ولا أرخص: ما عندي ${E} متأكد إنها نفس القطعة بالصورة.</b>`}
+  if(I.why&&any)h=saAdv(p.T,lb);
+  if(D.length)h+=saDuo(D.slice(0,2))+(D.length>2?`<button class="btn sm" type="button" data-act="sa-web" data-q="${esc(D.every(x=>x.name===D[0].name)?D[0].name:'')}">كل المقارنات (<span class="num">${D.length}</span>)</button>`:'');
+  const L=r.L,S1={},wh=p.shop?esc(p.shop):p.cc==='CN'?'بالصين':p.cc&&AR_C[p.cc]?'من '+AR_C[p.cc]:p.cc==='SY'?'بسوريا':'';
+  if(!L.length){const w=p.shop&&!any?`ما عندي شي جديد مسجّل لـ ${esc(p.shop)} لهلق.`:r.p.unk.length&&p.T.every(t=>t.k==='f')?`ما لقيت «${esc(p.unk.join(' '))}» عند حدا من اللي بقراهم.`:`ما لقيت ${any?E:'شي'} ${p.shop?'عند '+wh:wh||'عند حدا من اللي بقراهم'}.`;
+    return `${h}<b>${w}</b>${any?`<div class="sca">${saAsk(q)}${I.why?'':saBtn('شو عندي من '+lb,'📦 شو عندي أنا؟')}</div>`:''}`}
+  for(const x of L)(S1[x.shop]=S1[x.shop]||[]).push(x);const top=Object.entries(S1).sort((a,b)=>b[1].length-a[1].length),N=`<span class="num">${L.length}</span>`;let hd;
+  const what=any?esc(saLb(p.T.filter(t=>!r.miss.includes(t)))||lb):I.gift?'هدايا':I.cook?'أدوات مطبخ':'صنف',nw=I.nw&&!I.px;
+  if(r.over)hd=`ما لقيت ${what} تحت ${saM(p.max)}. أرخص شي:`;
+  else if(r.other)hd=`${esc(p.shop)} ما عنده ${E}${saSh(p.shop)?' '+saSh(p.shop):''}. لقيتها عند ${esc(top[0][0])}${top.length>1?' وغيره':''}:`;
+  else if(p.shop)hd=nw&&!any?`آخر شي ${L[0].s==='px'?'انضاف بموقع':'نزّله'} ${esc(p.shop)}:`:`${esc(p.shop)} عنده ${N} ${any?what:''}${saRg(L)}:`;
+  else if(I.hot&&!r.nohot)hd=`عم ينباع هلق ${wh}${any?' من '+what:''} (${N}):`;
+  else if(nw)hd=`آخر شي نزل ${any?'من '+what:I.gift?'بالهدايا':I.cook?'بأدوات المطبخ':''} ${wh} (${N}):`;
+  else hd=`لقيت ${N} ${what}${p.max!=null?` تحت ${saM(p.max)}`:''} ${wh}: ${top.slice(0,3).map(([k,l])=>`${esc(k)} <span class="num">${l.length}</span>${saRg(l)}`).join('، ')}${top.length>3?`، و<span class="num">${top.length-3}</span> غيرهم`:''}.`;
+  if(r.nohot)hd=`ما عندي دليل إنو ${E} عم تنباع هلق. ${hd}`;
+  if(r.nonum)hd=`قياس <span class="num">${esc(r.nonum.join(' '))}</span> ما لقيته مكتوب. ${hd}`;
+  if(r.miss.length)hd=`ما لقيت «${esc(saLb(r.miss))}»، هاد أقرب شي. ${hd}`;
+  /* أول كم بطاقة من محلات مختلفة إذا السؤال «مين عنده» */
+  let V=L;if(I.who&&!p.shop){const a=[],b=[],s=new Set();for(const x of L)(s.has(x.shop)?b:(s.add(x.shop),a)).push(x);V=a.concat(b)}
+  const at={};for(const x of V.slice(0,n))if(x.s==='px')at[x.shop]=x.at;
+  hd=hd.replace(/\s+/g,' ').replace(/ ([:.])/g,'$1');return `${h}<b>${hd}</b>${I.priv?'<span class="small">هدول أسعار مفرق. الجملة ما بينزّلوها على النت.</span>':''}${V.slice(0,n).map(x=>saItem(x)).join('')}${saMore(q,V.length,n)}
+   <div class="sca">${r.miss.length||r.other||SA.ask.some(a=>a.q===q)?saAsk(q):''}${any&&!I.why?saBtn('شو عندي من '+lb,'📦 شو عندي متلها؟'):''}${any&&p.cc!=='CN'?saBtn(lb+' بالصين','🏭 بالصين'):''}</div>${Object.keys(at).length?`<small class="muted">🗓 ${Object.entries(at).map(([k,d])=>`${esc(k)} انقرا <span class="num">${dmy(d)}</span>`).join('، ')}. الأسعار المعلنة مفرق.</small>`:''}`}
+const saChips=()=>{const L=SC.L||[],s=L.some(x=>x.shop==='دملخي')||!L.length?'دملخي':L[0].shop;return[['شو الجديد بالهدايا؟','🎁'],['شو عم ينباع؟','🔥'],[`شو نزّل ${s}؟`,'🏪'],['أنا أغلى ولا أرخص؟','⚖️']].map(([q,i])=>`<button class="btn sm" type="button" data-act="sa-q" data-q="${esc(q)}">${i} ${esc(q)}</button>`).join('')};
+function saShow(){const el=$('#scask');if(!el||!scOK())return;if(!el.firstChild){el.innerHTML=`<button class="saopen" type="button" data-act="sa-open"><span>💬 اسأل الكشّاف: صنف، محل، سعر…</span><b class="btn primary">اسأل</b></button>
+   <div class="sahd"><b>💬 اسأل الكشّاف</b><button class="btn sm" type="button" data-act="sa-close">✕ إغلاق</button></div><div class="sachips"></div>
+   <div id="salist" class="chlist" role="log" aria-live="polite" aria-label="الأسئلة والأجوبة" tabindex="0"></div>
+   <form id="saform" class="chform"><input id="sain" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="اسأل: صنف، محل، سعر…" aria-label="سؤالك للكشّاف"><button class="btn" type="button" data-act="sc-shot" aria-label="ضيف صورة من مجموعة واتساب">📷</button><button class="btn primary" type="submit">إرسال</button></form>`;
+    const i=$('#sain');i.value=LS.get('sa-draft')||'';i.addEventListener('input',()=>LS.set('sa-draft',i.value||null))}
+  $('#v-scout').classList.toggle('saon',SA.on);saPaint();saLoad()}
+/* الأسئلة من هالجهاز + اللي انطلب عليها «دوّرلي» من أي جهاز */
+function saQs(){const Q=SA.Q.slice();for(const a of SA.ask)if(!Q.some(x=>x.q===a.q))Q.push({q:a.q,at:a.at});return Q.sort((a,b)=>a.at<b.at?-1:1).slice(-12)}
+function saPaint(to){const l=$('#salist');if(!l||S.view!=='scout')return;const c=document.querySelector('.sachips'),ch=saChips();if(c&&c._h!==ch){c._h=ch;c.innerHTML=ch}
+  if(!SA.on&&!saWide())return;const Q=saQs(),end=l.scrollHeight-l.scrollTop-l.clientHeight<40,y=l.scrollTop;SA.L=[];let d='';
+  const h=`${SA.err&&SA.px&&SA.px.length?`<span class="small muted">${SA.err}</span>`:''}${Q.length?Q.map((x,i)=>{const k=chD(x.at),t=k!==d?`<span class="chday">${k}</span>`:'';d=k;return `${t}<div class="chm me" data-i="${i}"><div class="chb">${esc(x.q)}</div></div><div class="chm"><div class="chb">${saAns(x.q)}</div></div>`}).join(''):`<div class="chm"><div class="chb"><b>أهلين معلم! أنا الكشّاف.</b><span>بجاوبك من اللي قريته: مواقع النديم وCentral، ومنشورات المنافسين، ومتاجر تركيا والعرب، وسوق ييوو، والمعامل. واللي ما عندي ياه بدوّرلك عليه المسا.</span><div class="sca">${SA_EX.map(q=>saBtn(q,q)).join('')}</div></div></div>`}`;
+  if(l._h!==h){l._h=h;l.innerHTML=h}saFit();
+  if(to||!l._up){const m=[...l.querySelectorAll('.chm.me')].pop();if(m)l.scrollTop+=m.getBoundingClientRect().top-l.getBoundingClientRect().top-10;l._up=1}else if(!end)l.scrollTop=y}
+/* القائمة بتاخد الباقي من الشاشة، والكتابة بتضل باينة فوق الشريط والكيبورد */
+function saFit(){const l=$('#salist'),f=$('#saform');if(!l||!f||S.view!=='scout'||!l.offsetParent)return;const vv=window.visualViewport,vh=vv?vv.height:innerHeight,nav=document.querySelector('nav'),nr=nav&&nav.getBoundingClientRect(),nh=nr&&nr.height&&nr.top>innerHeight/2&&vh>innerHeight-80?nr.height:0;
+  if(!SA.top||scrollY<2)SA.top=l.getBoundingClientRect().top+scrollY;l.style.height=Math.max(170,Math.floor(vh-SA.top-f.offsetHeight-nh-(saWide()?36:22)))+'px'}
+addEventListener('resize',()=>{SA.top=0;saFit()});if(window.visualViewport)visualViewport.addEventListener('resize',()=>saFit());
+function saOpen(f){SA.on=true;$('#v-scout').classList.add('saon');if(!saWide())scrollTo(0,0);saPaint(1);if(f){const i=$('#sain');if(i)i.focus({preventScroll:true})}}
+function saClose(){SA.on=false;$('#v-scout').classList.remove('saon');scrollTo(0,0)}
+function saSend(q){q=String(q||'').replace(/\s+/g,' ').trim().slice(0,200);if(q.length<2)return;SA.Q=SA.Q.filter(x=>x.q!==q);SA.Q.push({q,at:new Date().toISOString()});const a=SA.ask.find(x=>x.q===q);SA.Q=SA.Q.slice(-30);KV.set(saKey('saq'),SA.Q);delete SA.more[q];saOpen();saPaint(1);if(!SA.at)saLoad()}
+document.addEventListener('submit',e=>{if(e.target.id!=='saform')return;e.preventDefault();const i=$('#sain'),v=i.value;if(v.trim().length<2)return;i.value='';LS.set('sa-draft',null);if(!matchMedia('(pointer:fine)').matches)i.blur();saSend(v)});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^="sa-"]');if(!b)return;const a=b.dataset.act,q=b.dataset.q||'';
+  if(a==='sa-open')saOpen(1);else if(a==='sa-close')saClose();else if(a==='sa-q')saSend(q)
+  else if(a==='sa-more'){SA.more[q]=(SA.more[q]||4)+20;saPaint()}
+  else if(a==='sa-web'){if(!saWide())saClose();SC.tab='price';MK.m='web';MK.wf='all';MK.wq=q;renderScout()}
+  else if(a==='sa-pic'){const x=SA.L[+b.dataset.i],V=[...b.closest('.chb').querySelectorAll('[data-act="sa-pic"]')].map(z=>SA.L[+z.dataset.i]);if(x)scPic(x,V)}
+  else if(a==='sa-find'){if(SA.busy)return;SA.busy=true;b.disabled=true;try{const r=await S.db.table('rpc/acc_scout_q_add','',{method:'POST',body:JSON.stringify({p_q:q})});
+      if(r&&r.ok){SA.ask.unshift({id:r.id,at:new Date().toISOString(),q,done:null,res:null,items:[]});toast('🔎 تسجّلت، بدوّر عليها ب'+saNext())}else toast(r&&r.why==='day'?'وصلت لـ 3 طلبات اليوم، جرّب بكرا':'ما تسجّلت، جرّب مرة تانية.')}
+    catch(x){scFail(x)}finally{SA.busy=false;b.disabled=false;saPaint()}}});
 /* ===== 🏷️ سعر السوق (2026-12-27): سعر سمعناه من زبون أو من السوق عن صنف عندنا، وبيبيّن للمدير لحاله جنب سعره وكلفته.
    البيّاع بيسجّل بس، بالليرة، وما بيشوف كلفة ولا سعر سجّله غيره (القفل بالسيرفر: acc_mkt_add بيكتب، والقراءة لصاحب الشركة بس).
    كل محل بالبيع إله mkSlot فاضي بيتعبّى من mkPaint، فالفاتورة ما بتنرسم من جديد وإنت عم تكتب.
@@ -9637,7 +9834,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261229-1500';
+const BUILD='20261229-1700';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -9648,7 +9845,7 @@ function doBack(){
     if(S.picking&&S.draft){S.picking=false;renderInv();return}
     if(S.draft||S.count||(S.imp&&S.imp.items)){if(Date.now()-BK.at<2500){BK.at=0;const dd=draftDirty();if(dd)wipSaveNow();closeSheet();if(dd)toast('💾 الفاتورة انحفظت مؤقتاً، بترجعلها لما تفتح فاتورة لنفس الزبون')}else{BK.at=Date.now();toast('اضغط رجوع مرة ثانية لإلغاء هذه الشاشة')}return}
     closeSheet();return}
-  if(S.view==='stock'&&stBack())return;
+  if(S.view==='stock'&&stBack())return;if(S.view==='scout'&&SA.on&&!saWide()){saClose();return}
   const p=(S.vh||[]).pop();if(p){S.noPush=true;try{show(p.v,p.v==='emp'?p.eid:(p.cid||undefined))}finally{S.noPush=false}if(p.v!=='customers'&&p.y)setTimeout(()=>window.scrollTo(0,p.y),150);return}
   S.noPush=true;try{show({detail:'customers',emp:'staff'}[S.view]||'home')}finally{S.noPush=false}}
 /* خيارات المادة السريعة: كليك يمين باللابتوب أو ضغط مطوّل بالموبايل على أي مادة بالمخزون */
