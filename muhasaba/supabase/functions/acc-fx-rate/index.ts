@@ -1,6 +1,7 @@
 // acc-fx-rate: يجيب سعر الدولار (سعر المبيع، بالليرة الجديدة) من مصدرين ويحفظه بـ acc_docs/settings/fxauto.
 // البرنامج بيطبّق سعر LiraScope تلقائي دايماً (قرار سام 2026-12-20)، فالإشعار للعلم بس.
 // - LiraScope (سعر المبيع للحساب + الشراء للعرض): مجاني بلا مفتاح، منسأله كل دقيقة (24 ساعة).
+// - سعر المركزي (cbs): جاي بنفس جواب LiraScope، للعرض بس بشاشة الصندوق (سام 2026-12-29). ما بيدخل بأي حساب.
 // - الليرة اليوم (sp-today): 100 طلب بالشهر بس، فمنسأله بس إذا سعر LiraScope تغيّر، وبحد أقصى 3 مرات باليوم.
 const SB = Deno.env.get('SUPABASE_URL')!;
 const SK = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -11,13 +12,21 @@ const SP_MAX_DAY = 3, AGREE = 0.02, SP_FRESH_H = 6;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const dDay = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); // تاريخ دمشق
 
+// سعر المركزي بالليرة الجديدة. إذا ناقص أو غير منطقي أو بلا تاريخ منرجّع null (بيضل آخر سعر محفوظ بتاريخه)
+function cbs(j: any) {
+  const c = (Array.isArray(j.cbsRates) ? j.cbsRates : []).find((x: any) => x && x.currency === 'USD');
+  const v = Number(c && c.sell), b = Number(c && c.buy);
+  if (!(v > 50 && v < 5000) || !Number.isFinite(Date.parse(c.timestampUtc))) return null;
+  return { v: r2(v), b: b > 50 && b <= v ? r2(b) : null, at: c.timestampUtc };
+}
+
 async function lira() {
   const r = await fetch('https://lirascope.syria-cloud.sy/api/v1/rates/latest?currencies=USD&lang=en', { signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error('LiraScope HTTP ' + r.status);
   const j = await r.json(), m = (j.marketRates || []).find((x: any) => x.currency === 'USD');
   const v = Number(m && m.sell), b = Number(m && m.buy);
   if (!(v > 50 && v < 5000)) throw new Error('LiraScope: سعر غير منطقي');
-  return { v: r2(v), b: b > 50 && b <= v ? r2(b) : null, at: m.timestampUtc || new Date().toISOString() };
+  return { L: { v: r2(v), b: b > 50 && b <= v ? r2(b) : null, at: m.timestampUtc || new Date().toISOString() }, C: cbs(j) };
 }
 
 async function sptoday() {
@@ -57,7 +66,7 @@ Deno.serve(async () => {
   const out: any = { ...prev, at: now };
   let L: any = null, err = '';
   try {
-    L = await lira(); out.lira = L;
+    const g = await lira(); L = g.L; out.lira = L; if (g.C) out.cbs = g.C;
     // إذا LiraScope وقف عن التحديث أكتر من 3 أيام منعتبره عطلان
     if ((Date.now() - Date.parse(L.at)) / 3600e3 > 72) { err = 'LiraScope ما تحدّث من أكتر من 3 أيام'; L = null }
   } catch (e) { err = String((e as Error).message || e) }
@@ -89,7 +98,7 @@ Deno.serve(async () => {
   }
   if (L) out.ntfV = L.v;
   // منكتب بالقاعدة بس إذا شي تغيّر، أو كل 30 دقيقة كإشارة إنو الدالة عايشة (الجدولة صارت كل دقيقة)
-  const sig = (o: any) => JSON.stringify([o.kind, o.rate, o.lira && o.lira.v, o.lira && o.lira.b, o.lira && o.lira.at, o.sp && o.sp.got, o.spErrAt, o.note, o.spN, o.ntfV]);
+  const sig = (o: any) => JSON.stringify([o.kind, o.rate, o.lira && o.lira.v, o.lira && o.lira.b, o.lira && o.lira.at, o.cbs && o.cbs.v, o.cbs && o.cbs.b, o.cbs && o.cbs.at, o.sp && o.sp.got, o.spErrAt, o.note, o.spN, o.ntfV]);
   const stale = !prev.at || Date.now() - Date.parse(prev.at) > 30 * 60e3;
   const changed = sig(out) !== sig(prev);
   if (changed || stale) await putDoc(out);
