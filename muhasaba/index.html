@@ -155,7 +155,7 @@ body.role-sales .cxl [data-act=export],body.role-view .cxl [data-act=export]{dis
 .advrs>div:not(.advw),.advrs>button{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.advrs>button{cursor:pointer;min-height:var(--ctl-s)}.advrs>button[disabled]{cursor:default;opacity:.6}.advrs>button:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:6px}.advrs button small{display:block}.advlt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.advlt input{width:74px;min-height:var(--in);text-align:center;font:700 var(--fs-3) var(--body);border:1.5px solid var(--brand);border-radius:10px;background:var(--surface);color:var(--ink)}#v-adv .row small{flex-wrap:wrap}#v-adv .row small b{display:inline}#v-adv .row small>span{white-space:nowrap}
 @media (min-width:1024px){.advg{grid-template-columns:1fr 1fr}.advks{grid-template-columns:repeat(4,1fr)}.advcol{display:block;columns:2;column-gap:12px}.advcol>.card{break-inside:avoid;margin-bottom:12px}}
 .sctag{font-size:var(--fs-1);font-weight:700;padding:2px 10px;border-radius:99px;white-space:nowrap;flex:none}.sctag.no{background:var(--debt-bg);color:var(--debt)}.sctag.low{background:var(--due-bg);color:var(--due)}.sctag.ok{background:var(--credit-bg);color:var(--credit)}
-.sccard{gap:6px!important}.sccard.scnew{border-inline-start:4px solid var(--brand)}.scr{display:flex;justify-content:space-between;align-items:center;gap:8px}.scr>b{overflow-wrap:anywhere;min-width:0}.scp{color:var(--credit);font-weight:700;overflow-wrap:anywhere}.sca{display:flex;gap:8px;flex-wrap:wrap}.sca .btn{text-decoration:none}
+.sccard{gap:6px!important}.sccard.scnew{border-inline-start:4px solid var(--brand)}.sccard .chun,.nwb{font-size:var(--fs-2);padding:2px 10px}.arcard,.faccard{position:relative}.nwb{position:absolute;top:6px;inset-inline-start:6px;z-index:1;pointer-events:none;background:var(--debt);color:var(--surface);border-radius:99px;font-weight:700}.nwbar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface);border:2px solid var(--debt);border-radius:14px;padding:8px 12px}.nwbar b{font-size:var(--fs-4)}.nwbar .btn{flex:none;width:auto}.nwdiv{display:flex;align-items:center;gap:10px;margin:18px 0;color:var(--muted);font-weight:700;font-size:var(--fs-3)}.nwdiv::before,.nwdiv::after{content:'';flex:1;border-top:2px solid var(--edge)}.archips .mkn{margin-inline-start:6px}.scr{display:flex;justify-content:space-between;align-items:center;gap:8px}.scr>b{overflow-wrap:anywhere;min-width:0}.scp{color:var(--credit);font-weight:700;overflow-wrap:anywhere}.sca{display:flex;gap:8px;flex-wrap:wrap}.sca .btn{text-decoration:none}
 /* 🚢 الحاويات */
 .cnhome{flex-wrap:wrap;row-gap:2px}.cnhome small{font-size:var(--fs-1);font-weight:400;color:var(--muted)}
 .cnw,.cnlist,.cnd{display:flex;flex-direction:column;gap:12px;min-width:0}.cntop{display:flex;flex-direction:column;gap:10px}.cntop .seg button{flex:1}.cncard{width:100%;text-align:start;gap:10px!important;cursor:pointer;font:inherit;color:inherit}.cncard:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
@@ -8960,40 +8960,86 @@ setTimeout(advIdle,9000);setInterval(advIdle,6e5);
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!ADV.L)return;if(S.view==='adv'&&ADV.tab!=='k'&&advNewL().length)renderAdv();else advSync()});
 
 /* ===== 🕵️ الكشّاف (2026-12-23): عروض المنافسين من المنشورات العلنية. الجولات بتشتغل برّا التطبيق وبتكتب بالسيرفر (scout.sql)، هون العرض للمدير بس ===== */
-const SC={ar:null,fac:null,facE:'',facC:'',gC:'gift',arS:[],arE:'',arC:'',arN:60,arM:'',yw:null,ywC:'',ywM:'',go:null,goT:0,key:null,tab:'new',L:null,shops:[],run:null,shots:[],un:0,err:'',star:false,busy:false,mark:''};
+const SC={ar:null,fac:null,facE:'',facC:'',gC:'gift',arS:[],arE:'',arC:'',arN:60,yw:null,ywC:'',go:null,goT:0,key:null,tab:'new',L:null,shops:[],run:null,shots:[],un:0,err:'',star:false,busy:false};
 const scOK=()=>EXT&&chOwner(),scA=()=>['ar','yw','gift','fac'].includes(SC.tab),scL=()=>(SC.tab==='yw'?SC.yw:SC.tab==='fac'?SC.fac:SC.ar)||[],scT=()=>SC.tab==='yw'?'acc_scout_yw':SC.tab==='fac'?'acc_scout_fac':'acc_scout_ar';
 const SC_HAVE={no:'ناقصك',low:'رصيدك خلص',ok:'عندك متلها'},SC_CONF={w:'مكتوب بالمنشور',h:'مسموع بالفيديو',g:'تقدير'};
 const scUrl=u=>/^https:\/\//.test(u||'')?u:'';
 function scBadge(){for(const i of['#scbadge']){const b=$(i);if(b){const n=SC.un+MK.un;b.hidden=!n;b.textContent=n>99?'99+':n}}}
-async function scCount(){if(!scOK()||!S.db||document.hidden)return;try{const a=await S.db.table('acc_scout','?select=id&hid=is.false&at=gt.'+encodeURIComponent(LS.get('thiqa-scout-at')||'2000-01-01')+'&limit=100')||[];SC.un=a.length;scBadge()}catch(e){}}
+async function scCount(){if(!scOK()||!S.db||document.hidden)return;try{await scnSync();const a=await S.db.table('acc_scout','?select=id&hid=is.false&at=gt.'+encodeURIComponent(scOpened())+'&limit=100')||[];SC.un=a.length;scBadge()}catch(e){}}
+/* 🆕 الجديد = اللي لقاه الكشّاف وسام لسا ما شافه، بكل الخانات. الورقة fin/scn مشتركة بين الموبايل واللابتوب:
+   {b: من هون منبلّش نعدّ (أول مرة: من مبارح)، o: آخر منشور كان موجود وقت ما فتح «الجديد» (للرقم الأحمر بالقائمة)، S:{مفتاح:يوم ما شافه}}
+   المفتاح: n الجديد، a متاجر عرب وتركيا والهدايا، y ييوو، f معامل. بينحسب مشاف بعد ثانية قدامه، والعلامة بتضل لآخر الزيارة. بعد 7 أيام ما عاد جديد */
+const SCN={D:null,nw:new Set(),V:new Map(),R:{},t:0,put:0,hid:0};
+const scnK=x=>(x.fac?'f':'moq'in x?'y':'cc'in x?'a':'n')+x.id;
+function scnMerge(a,b){if(!a||!b)return a||b;const S1={...a.S};for(const k in b.S||{})if(!(S1[k]>=b.S[k]))S1[k]=b.S[k];return{b:a.b>b.b?a.b:b.b,o:(a.o||'')>(b.o||'')?a.o:b.o||'',S:S1}}
+const scnCut=()=>{const w=new Date(Date.now()-7*864e5).toISOString();return SCN.D&&SCN.D.b>w?SCN.D.b:w};
+const scOpened=()=>(SCN.D&&SCN.D.o)||LS.get('thiqa-scout-at')||'2000-01-01';
+const scnUn=x=>!!SCN.D&&!!x.at&&new Date(x.at)>new Date(scnCut())&&!SCN.D.S[scnK(x)];
+const scNW=x=>{const k=scnK(x);if(scnUn(x))SCN.nw.add(k);return SCN.nw.has(k)};
+const scnTrim=D=>{const old=addDays(today(),-9);for(const k in D.S)if(D.S[k]<old)delete D.S[k];return D};
+/* بترجع true إذا الجهاز التاني غيّر شي */
+async function scnSync(){if(!SCN.D)try{SCN.D=JSON.parse(LS.get('thiqa-scn')||'null')}catch(e){}
+  if(atOffline())return false;const f=await freshDoc('fin/scn');if(!f.ok)return false;let ch=true;
+  if(f.v&&f.v.b){const V=f.v.S||{},w=SCN.D?JSON.stringify([SCN.D.b,Object.keys(SCN.D.S).sort()]):'';SCN.D=scnTrim(scnMerge(SCN.D,{b:f.v.b,o:f.v.o,S:{...V}}));ch=w!==JSON.stringify([SCN.D.b,Object.keys(SCN.D.S).sort()]);
+    if(ch)for(const k of SCN.nw)if(V[k])SCN.nw.delete(k);if(Object.keys(SCN.D.S).some(k=>!V[k])||(SCN.D.o||'')!==(f.v.o||''))scnPut()} /* انشاف بلا نت: هلق بينبعت */
+  else{if(!SCN.D){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-1);SCN.D={b:d.toISOString(),o:LS.get('thiqa-scout-at')||'',S:{}}}scnPut()}
+  LS.set('thiqa-scn',JSON.stringify(SCN.D));return ch}
+/* الحفظ بيندمج مع اللي بالسيرفر، لأن الموبايل واللابتوب ممكن يكتبوا سوا. وبلا نت بيضل عالجهاز وبينبعت بأول فتحة */
+function scnPut(){if(!SCN.D)return;LS.set('thiqa-scn',JSON.stringify(SCN.D));clearTimeout(SCN.put);SCN.put=setTimeout(async()=>{if(atOffline())return;const f=await freshDoc('fin/scn');if(!f.ok)return;
+  const D=SCN.D=scnTrim(scnMerge(SCN.D,f.v&&f.v.b?{b:f.v.b,o:f.v.o,S:f.v.S||{}}:null));LS.set('thiqa-scn',JSON.stringify(D));S.db.doc('fin/scn').set({...D,at:new Date().toISOString()}).catch(()=>{})},1500)}
+function scSaw(K){if(!SCN.D||!K.length)return;let n=0;for(const k of K)if(!SCN.D.S[k]){SCN.D.S[k]=today();n++}if(n){scnPut();scnNums()}}
+/* كم جديد بكل خانة: من القائمة إذا محمّلة، وإلا من قراءة خفيفة (رقم وتاريخ بس) */
+const scnRows=t=>t==='new'?SC.L||[]:t==='yw'?SC.yw||SCN.R.yw||[]:t==='fac'?SC.fac||SCN.R.fac||[]:SC.ar||SCN.R.ar||[];
+const scGift=(x,c)=>{const t=gTx(x);return(c==='cook'?COOK_RE:c==='ram'?RAM_RE:GIFT_RE).test(t)};
+const scnN=(t,c)=>scnRows(t).filter(x=>scnUn(x)&&(t==='gift'?(c?scGift(x,c):['gift','cook','ram'].some(g=>scGift(x,g))):!c||(t==='yw'?x.cat:t==='fac'?x.kind:x.cc)===c)).length;
+const scnB=(t,c)=>{const n=scnN(t,c);return `<b class="mkn num" data-nt="${t}" data-nc="${esc(c||'')}"${n?'':' hidden'}>${n}</b>`};
+function scnNums(){document.querySelectorAll('#v-scout [data-nt]').forEach(b=>{const n=scnN(b.dataset.nt,b.dataset.nc);b.textContent=n;b.hidden=!n})}
+async function scnLoad(){if(!S.db||atOffline())return;const t=S.db.table,q='&at=gt.'+encodeURIComponent(scnCut())+'&limit=1000&select=id,at,';
+  try{const[a,b,c]=await Promise.all([SC.ar?null:t('acc_scout_ar',scArQ()+q+'cc,title,orig'),SC.yw?null:t('acc_scout_yw',scYwQ()+q+'cat,moq'),SC.fac?null:t('acc_scout_fac','?hid=is.false'+q+'fac,kind')]);if(a)SCN.R.ar=a;if(b)SCN.R.yw=b;if(c)SCN.R.fac=c;scnNums()}catch(e){}}
+/* القائمة: الجديد أول شي، وبعده خط، وبعده اللي شافه */
+function scSplit(L,cls,card,max){const N=L.filter(scNW);if(!N.length)return `<div class="${cls}">${L.slice(0,max).map(card).join('')}</div>`;const O=L.filter(x=>!SCN.nw.has(scnK(x))),g=A=>`<div class="${cls}">${A.map(card).join('')}</div>`,o=O.slice(0,Math.max(0,max-N.length));
+  return `<div class="nwbar"><b>🆕 <span class="num">${N.length}</span> جديد من آخر مرة</b><button class="btn sm" type="button" data-act="sc-seen">✓ شفتهن كلهن</button></div>${g(N.slice(0,max))}${o.length?`<div class="nwdiv"><span>من هون وتحت شفتهن قبل</span></div>${g(o)}`:''}`}
+const scNb=x=>scNW(x)?'<span class="nwb">جديد</span>':'';
+const scNk=x=>scnUn(x)?` data-nk="${scnK(x)}"`:'';
+const scIO=typeof IntersectionObserver==='function'?new IntersectionObserver(E=>{for(const e of E)if(e.isIntersecting)SCN.V.set(e.target,0);else SCN.V.delete(e.target);if(SCN.V.size&&!SCN.t)SCN.t=setInterval(scnTick,500)},{threshold:.5}):null;
+/* القفل أو نافذة فوق الشاشة: لسا ما شاف شي */
+function scnTick(){if(S.view!=='scout'||!SCN.V.size){clearInterval(SCN.t);SCN.t=0;return}
+  if(document.hidden||!$('#lock').hidden||!$('#scrim').hidden){for(const k of SCN.V.keys())SCN.V.set(k,0);return}
+  const K=[];for(const[e,n]of SCN.V){if(!e.isConnected){SCN.V.delete(e);continue}if(n>=1){K.push(e.dataset.nk);SCN.V.delete(e);scIO.unobserve(e)}else SCN.V.set(e,n+1)}scSaw(K)}
+function scnWatch(){if(!scIO)return;scIO.disconnect();SCN.V.clear();document.querySelectorAll('#v-scout [data-nk]').forEach(e=>scIO.observe(e))}
+/* زيارة جديدة: اللي انشاف بالمرة الماضية بتروح علامته. ورجعة للتطبيق بعد نص ساعة بتنحسب زيارة */
+document.addEventListener('visibilitychange',()=>{if(document.hidden){SCN.hid=Date.now();return}if(S.view!=='scout'||!scOK())return;const w=Date.now()-SCN.hid;scnSync().then(()=>{if(w>18e5&&!SA.on&&!($('#sain')&&$('#sain').value)&&$('#scrim').hidden&&!($('#scin')&&$('#scin').value)&&!$('#tripzoom')){SCN.nw.clear();scShow()}else scnNums()})});
 /* الرقم الأحمر للي ما انشاف بخانة «الجديد»: بتنفتح عليها، والجداد أول شي وعليهن علامة */
-async function scShow(){SC.mark=LS.get('thiqa-scout-at')||'';if(SC.un)SC.tab='new';renderScout();SA.on=!!SA.go;SA.go=0;saShow();if(scA())arLoad();await scLoad();if(!SC.err&&SC.L&&SC.L.length){LS.set('thiqa-scout-at',SC.L.reduce((m,x)=>x.at>m?x.at:m,SC.mark));SC.un=0;scBadge()}}
+async function scShow(){SCN.nw.clear();if(SC.un)SC.tab='new';const s=scnSync();renderScout();SA.on=!!SA.go;SA.go=0;saShow();if(scA())arLoad();const[ch]=await Promise.all([s,scLoad()]);if(ch&&S.view==='scout')renderScout();scnLoad();if(SCN.D&&!SC.err&&SC.L&&SC.L.length){const o=SC.L.reduce((m,x)=>x.at>m?x.at:m,SCN.D.o||'');if(o!==SCN.D.o){SCN.D.o=o;scnPut()}SC.un=0;scBadge()}}
 const scDay=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10);
 async function scLoad(){if(!scOK()||!S.db)return;const t=S.db.table;
   try{const[a,b,c,d]=await Promise.all([t('acc_scout','?hid=is.false&or=(star.is.true,day.is.null,day.gte.'+scDay(45)+')&select=*&order=day.desc.nullslast,id.desc&limit=300'),t('acc_scout_shops','?select=*&order=live.desc,id&limit=200'),t('acc_scout_run','?select=at,n,note&order=id.desc&limit=1'),t('acc_scout_shot','?select=id,at,txt,done,res&order=id.desc&limit=10')]);
     SC.L=a||[];SC.shops=b||[];SC.run=(c||[])[0]||null;SC.shots=d||[];SC.err=''}
   catch(e){SC.err=e&&e.code==='unavailable'?'ما في إنترنت. الكشّاف بيفتح لما يرجع النت.':'ما قدرت حمّل الكشّاف، جرّب بعد شوي.'}
   if(S.view==='scout')renderScout()}
-/* 🗓 تاريخين لكل شي: يوم ما نزل عند صاحبه (w)، ويوم ما لقاه الكشّاف. اللي مو معروف منقول مو معروف */
-const scWhen=(x,w)=>`<span class="scdt">🗓 ${x.day?`${w} <b class="num">${dmy(x.day)}</b>`:'تاريخ نزوله مو معروف'}${x.at?`<br>لقاه الكشّاف ${chD(x.at)==='اليوم'?'<b>اليوم</b>':`<b class="num">${chD(x.at)}</b>`}`:''}</span>`;
+/* 🗓 تاريخين لكل شي: يوم ما نزل عند صاحبه، ويوم ما لقاه الكشّاف. اللي مو معروف منقول مو معروف */
+const scAgo=d=>{const n=ddiff(today(),d);return n<=0?'اليوم':n===1?'مبارح':n<31?'من '+advDay(n):n<60?'من أكتر من شهر':n<90?'من أكتر من شهرين':n<330?'من '+Math.floor(n/30)+' شهور':'من سنة تقريباً أو أكتر'};
+const scYmd=a=>{const d=new Date(a);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+/* شي إن وترنديول: التاريخ مأخود من رابط الصورة، فهو تقدير */
+const scWhen=x=>`<span class="scdt">🗓 ${x.day?`نزل عندهم ${/^(شي إن|Trendyol)$/.test(x.shop||'')?'تقريباً ':''}<b>${scAgo(x.day)}</b> <span class="num muted">${dmy(x.day)}</span>`:x.cc==='WW'?'الموقع ما بيكتب تاريخ النزول':'تاريخ نزوله مو معروف'}${x.at?`<br>لقاه الكشّاف <b>${scAgo(scYmd(x.at))}</b>`:''}</span>`;
 /* الدليل بيبيّن لحاله بسطر 🔥، فما منعيده بالملاحظة */
 const scNote=x=>x.hot_t?String(x.note||'').replace(x.hot_t,'').replace(/^[\s.،]*(و(?=\d))?/,''):x.note||'';
-function scCard(x){const u=scUrl(x.url),nw=SC.mark&&x.at>SC.mark;
-  return `<div class="card sccard${nw?' scnew':''}"><div class="scr"><b>${esc(x.title)}</b><span class="advtg">${nw?'<span class="chun">جديد</span>':''}${x.have?`<span class="sctag ${x.have}">${SC_HAVE[x.have]}</span>`:''}</span></div>
-   <span class="small muted">${esc([x.shop,x.city].filter(Boolean).join('، '))}${x.code?` · <span class="num">${esc(x.code)}</span>`:''}</span>${scWhen(x,'تاريخ المنشور:')}
+function scCard(x){const u=scUrl(x.url),nw=scNW(x);
+  return `<div class="card sccard${nw?' scnew':''}"${scNk(x)}><div class="scr"><b>${esc(x.title)}</b><span class="advtg">${nw?'<span class="chun">جديد</span>':''}${x.have?`<span class="sctag ${x.have}">${SC_HAVE[x.have]}</span>`:''}</span></div>
+   <span class="small muted">${esc([x.shop,x.city].filter(Boolean).join('، '))}${x.code?` · <span class="num">${esc(x.code)}</span>`:''}</span>${scWhen(x)}
    ${x.price?`<div class="scr"><span class="scp">${esc(x.price)}${x.usd!=null?` <span class="small muted num">≈ ${money(nv(x.usd))}</span>`:''}</span><span class="sctag ${x.conf==='w'?'ok':'low'}">${SC_CONF[x.conf]||''}</span></div>`:''}
    ${x.hot_t?`<span class="arhot">🔥 ${esc(x.hot_t)}</span>`:''}${scNote(x)?`<span class="small">${esc(scNote(x))}</span>`:''}
    <div class="sca">${u?`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">شوف المصدر${x.src?' ('+esc(x.src)+')':''}</a>`:x.src?`<span class="small muted">من ${esc(x.src)}</span>`:''}<button class="btn sm" type="button" data-act="sc-star" data-id="${x.id}" aria-pressed="${!!x.star}">${x.star?'⭐ مهم':'☆ مهم'}</button><button class="btn sm" type="button" data-act="sc-hide" data-id="${x.id}">إخفاء</button></div></div>`}
 /* 🌍 عرب وتركيا + 🇨🇳 سوق ييوو: السيرفر بيقراهم مرتين باليوم (acc-scout-ar)، وبينحمّلوا بس لما تنفتح خانة منهم */
-const AR_C={TR:'تركيا',ER:'العراق (أربيل)',IQ:'العراق',LB:'لبنان',JO:'الأردن',EG:'مصر'},AR_M={JOD:'دينار أردني',EGP:'جنيه مصري',IQD:'دينار عراقي',TRY:'ليرة تركية'};
-async function arLoad(all){if(!scOK()||!S.db)return;if(SC.tab==='fac'&&!all)return facLoad();if(SC.tab==='gift')scMine();const t=S.db.table;if(!SC.ar){SC.arM=LS.get('thiqa-scoutar-at')||'';SC.ywM=LS.get('thiqa-scoutyw-at')||''}
-  /* قاعدة سام: الأحدث واللي عم ينباع بس. الجديد 45 يوم، واللي عليه دليل مبيع وييوو 90 يوم. بلا تاريخ: أربيل بس (متاجرها ما بتكتبه)، وبتبيّن بالآخر. المعلّم ⭐ بيضل */
-  try{const[a,b,c]=await Promise.all([t('acc_scout_ar','?hid=is.false&or=(star.is.true,day.gte.'+scDay(45)+',and(hot.not.is.null,day.gte.'+scDay(90)+'),and(day.is.null,cc.eq.ER))&select=id,at,day,cc,shop,title,orig,url,price,cur,usd,k,img,star,hot,hot_t,out&order=day.desc.nullslast,id.desc&limit=700'),t('acc_scout_ar_src','?live=is.true&select=cc,shop,base,path,ok_at&order=id'),t('acc_scout_yw','?hid=is.false&or=(star.is.true,day.gte.'+scDay(90)+')&select=id,at,day,cat,title,orig,url,price,price2,usd,moq,sup,sup_url,mart,k,img,star&order=day.desc.nullslast,id.desc&limit=500')]);
-    SC.ar=(a||[]).sort((x,y)=>(y.hot!=null)-(x.hot!=null));SC.arS=b||[];SC.yw=c||[];SC.arE='';const m=SC.tab==='yw'?SC.yw:SC.ar;arSeen(SC.tab,m)}
+const AR_C={WW:'🌐 عالمي',TR:'تركيا',ER:'العراق (أربيل)',IQ:'العراق',LB:'لبنان',JO:'الأردن',EG:'مصر'},AR_M={JOD:'دينار أردني',EGP:'جنيه مصري',IQD:'دينار عراقي',TRY:'ليرة تركية'};
+const scArQ=()=>'?hid=is.false&or=(star.is.true,day.gte.'+scDay(45)+',and(hot.not.is.null,day.gte.'+scDay(90)+'),and(day.is.null,cc.eq.ER),and(day.is.null,cc.eq.WW,at.gte.'+scDay(45)+'))',scYwQ=()=>'?hid=is.false&or=(star.is.true,day.gte.'+scDay(90)+')';
+async function arLoad(all){if(!scOK()||!S.db)return;if(SC.tab==='fac'&&!all)return facLoad();if(SC.tab==='gift')scMine();const t=S.db.table;
+  /* قاعدة سام: الأحدث واللي عم ينباع بس. الجديد 45 يوم، واللي عليه دليل مبيع وييوو 90 يوم. بلا تاريخ: أربيل (متاجرها ما بتكتبه)، والمواقع العالمية (علي إكسبرس) لـ 45 يوم من يوم ما لقيناها، وبتبيّن بعد اللي إلها تاريخ. المعلّم ⭐ بيضل */
+  try{const[a,b,c]=await Promise.all([t('acc_scout_ar',scArQ()+'&select=id,at,day,cc,shop,title,orig,url,price,cur,usd,k,img,star,hot,hot_t,out&order=day.desc.nullslast,id.desc&limit=1000'),t('acc_scout_ar_src','?live=is.true&select=cc,shop,base,path,ok_at&order=id'),t('acc_scout_yw',scYwQ()+'&select=id,at,day,cat,title,orig,url,price,price2,usd,moq,sup,sup_url,mart,k,img,star&order=day.desc.nullslast,id.desc&limit=500')]);
+    const o=x=>x.day||(x.cc==='WW'?scYmd(x.at):'');SC.ar=(a||[]).sort((x,y)=>(y.hot!=null)-(x.hot!=null)||(o(x)<o(y)?1:o(x)>o(y)?-1:y.id-x.id));SC.arS=b||[];SC.yw=c||[];SC.arE=''}
   catch(e){SC.arE=e&&e.code==='unavailable'?'ما في إنترنت. الخانة بتفتح لما يرجع النت.':'ما قدرت حمّل الأصناف، جرّب بعد شوي.'}
   if(S.view==='scout'&&scA())renderScout()}
-const arSeen=(t,m)=>{if((t==='yw'||t==='ar')&&m&&m.length)LS.set(t==='yw'?'thiqa-scoutyw-at':'thiqa-scoutar-at',m.reduce((z,x)=>x.at>z?x.at:z,''))};
-const arTab=t=>{SC.tab=t;SC.arN=60;arSeen(t,t==='yw'?SC.yw:SC.ar)};
+const arTab=t=>{SC.tab=t;SC.arN=60};
 const arSrc=x=>x.big||SB.url+(x.fac?'/functions/v1/acc-scout-img?k=':'/functions/v1/acc-scout-ar?k=')+encodeURIComponent(x.k);
 /* الصورة الكبيرة من المصدر (acc-scout-img): بتنزل مرة وحدة، ونفسها للعرض والتحميل والمشاركة */
 const PIC=new Map();
@@ -9005,10 +9051,10 @@ async function picJpg(b){if(b.type==='image/jpeg')return b;const m=await createI
 function scPic(id,V){const Y=!V&&SC.tab==='yw',L=V?V.map(v=>({...v.x,title:v.t,img:1,lab:saPlc(v),fac:v.x.fac,big:v.s==='px'?v.img.replace('w_300','w_1000').replace(/image_512$/,'image_1024'):''})):arShown().filter(x=>x.img);let i=V?V.indexOf(id):L.findIndex(x=>x.id===id);if(i<0)return;let ov=document.getElementById('tripzoom');if(ov)ov.remove();
   ov=document.createElement('div');ov.id='tripzoom';ov.className='scpic';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','صورة الصنف');
   const Z={sc:1,tx:0,ty:0,img:null},canShare=!!(window.Android&&typeof window.Android.share==='function')||!!navigator.canShare||!!(navigator.clipboard&&window.ClipboardItem);
-  const show=()=>{const x=L[i],u=scUrl(x.url);Z.sc=1;Z.tx=0;Z.ty=0;
+  const show=()=>{const x=L[i],u=scUrl(x.url);if(!x.big)scSaw([scnK(x)]);Z.sc=1;Z.tx=0;Z.ty=0;
     ov.innerHTML=`<div class="scpt"><button type="button" class="btn sm" data-z="x">✕ إغلاق</button><span class="num small">${i+1} / ${L.length}</span><span style="display:flex;gap:6px"><button type="button" class="btn sm" data-z="p" aria-label="السابقة" ${i>0?'':'disabled'}>→</button><button type="button" class="btn sm" data-z="n" aria-label="التالية" ${i<L.length-1?'':'disabled'}>←</button></span></div>
      <div class="scps"><img src="${arSrc(x)}" alt="${esc(x.title)}" draggable="false"></div>
-     <div class="scpb"><b>${esc(x.title)}</b><span class="small">${esc(x.lab?x.lab:Y?x.sup||'سوق ييوو':x.fac?(x.kind==='stock'?'':'معمل ')+x.fac:x.shop+(AR_C[x.cc]?'، '+AR_C[x.cc]:''))}</span>${x.big?'':scWhen(x,'نزل')}
+     <div class="scpb"><b>${esc(x.title)}</b><span class="small">${esc(x.lab?x.lab:Y?x.sup||'سوق ييوو':x.fac?(x.kind==='stock'?'':'معمل ')+x.fac:x.shop+(AR_C[x.cc]?'، '+AR_C[x.cc]:''))}</span>${x.big?'':scWhen(x)}
       <div>${x.big?'':`<button type="button" class="btn primary" data-z="save">💾 تحميل</button>${canShare?'<button type="button" class="btn" data-z="share">📤 مشاركة</button>':''}`}${u?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">🔗 ${Y||x.fac||x.lab?'صفحة الصنف':'بالمتجر'}</a>`:''}</div></div>`;
     const im=Z.img=ov.querySelector('.scps img');if(!x.big)picBig(x).then(z=>{if(Z.img===im)im.src=z.u}).catch(()=>{})};
   const out=async(b,share)=>{const x=L[i],t=b.textContent;b.disabled=true;b.textContent='⏳ لحظة…';
@@ -9024,19 +9070,19 @@ const arTtl=x=>`<b>${esc(x.title)}</b>${x.orig?`<small class="muted arorig" titl
 const arBtns=x=>`<div class="sca"><button class="btn sm" type="button" data-act="sc-arstar" data-id="${x.id}" aria-pressed="${!!x.star}">${x.star?'⭐ مهم':'☆ مهم'}</button><button class="btn sm" type="button" data-act="sc-arhide" data-id="${x.id}">إخفاء</button></div>`;
 const arUsd=(u,l)=>u!=null?`<small class="muted" style="display:block" dir="rtl">≈ <bdi class="num">${money(nv(u))}</bdi>${l||''}</small>`:'';
 function arCard(x){const p=x.price==null?'':x.cur==='USD'?money(nv(x.price)):Number(x.price).toLocaleString('en-US',{maximumFractionDigits:2})+' '+(AR_M[x.cur]||x.cur);
-  return `<div class="arcard${SC.arM&&x.at>SC.arM?' scnew':''}">${arPic(x)}${arTtl(x)}
+  return `<div class="arcard${scNW(x)?' scnew':''}"${scNk(x)}>${scNb(x)}${arPic(x)}${arTtl(x)}
    <span class="small muted">${esc(x.shop)}، ${AR_C[x.cc]||''}</span>
-   ${scWhen(x,'نزل')}
+   ${scWhen(x)}
    ${x.hot_t?`<span class="arhot">🔥 ${esc(x.hot_t)}</span>`:''}${x.out?'<span class="small muted">خلصت الكمية عندهم</span>':''}
    ${p?`<span class="scp">${esc(p)}${x.cur!=='USD'?arUsd(x.usd):''}</span>`:''}
    ${SC.tab==='gift'?scVv(giftVer(x)):''}${arBtns(x)}</div>`}
 /* سوق ييوو: سعر جملة باليوان بالصين، أقل كمية، والمورّد. مجال السعر = حسب الكمية والموديل */
 const ywMoq=m=>String(m||'').replace(/^(\d+)\s*(\w+)$/,(_,n,u)=>Number(n).toLocaleString('en-US')+' '+({pc:'قطعة',pcs:'قطعة',set:'طقم',sets:'طقم',pair:'جوز',pairs:'جوز',box:'علبة',boxes:'علبة',case:'كرتونة',cases:'كرتونة'}[u.toLowerCase()]||u));
 function ywCard(x){const f=v=>Number(v).toLocaleString('en-US',{maximumFractionDigits:2}),r=x.price&&x.usd!=null?x.usd/x.price:null,hi=x.price2>x.price;
-  return `<div class="arcard${SC.ywM&&x.at>SC.ywM?' scnew':''}">${arPic(x)}${arTtl(x)}
+  return `<div class="arcard${scNW(x)?' scnew':''}"${scNk(x)}>${scNb(x)}${arPic(x)}${arTtl(x)}
    ${x.price==null?'<span class="small muted">السعر بالسؤال</span>':`<span class="scp">${hi?`من ${f(x.price)} لـ ${f(x.price2)}`:f(x.price)} يوان${arUsd(x.usd,hi&&r?` لـ <bdi class="num">${money(nv(Math.round(x.price2*r*100)/100))}</bdi>`:'')}</span>`}
    ${x.moq?`<span class="small">أقل كمية: ${esc(ywMoq(x.moq))}</span>`:''}
-   <span class="small muted">${x.sup?`المورّد: ${scUrl(x.sup_url)?`<a href="${esc(x.sup_url)}" target="_blank" rel="noopener noreferrer">${esc(x.sup)}</a>`:esc(x.sup)}`:''}${x.mart?`<br>${esc(x.mart)}`:''}</span>${scWhen(x,'نزل')}
+   <span class="small muted">${x.sup?`المورّد: ${scUrl(x.sup_url)?`<a href="${esc(x.sup_url)}" target="_blank" rel="noopener noreferrer">${esc(x.sup)}</a>`:esc(x.sup)}`:''}${x.mart?`<br>${esc(x.mart)}`:''}</span>${scWhen(x)}
    ${arBtns(x)}</div>`}
 const arShown=()=>{const Y=SC.tab==='yw',cur=Y?SC.ywC:SC.arC;if(SC.tab==='gift')return giftShown();if(SC.tab==='fac')return facShown();return((Y?SC.yw:SC.ar)||[]).filter(x=>(!cur||(Y?x.cat:x.cc)===cur)&&(!SC.star||x.star)&&(Y||!SC.hot||x.hot!=null))};
 function arBody(){const Y=SC.tab==='yw',A=Y?SC.yw:SC.ar;if(SC.arE)return `<div class="empty"><b>${SC.arE}</b><button class="btn sm" type="button" data-act="sc-arload">جرّب مرة تانية</button></div>`;
@@ -9044,11 +9090,11 @@ function arBody(){const Y=SC.tab==='yw',A=Y?SC.yw:SC.ar;if(SC.arE)return `<div c
   const cur=Y?SC.ywC:SC.arC,src=SC.arS.filter(x=>(x.cc==='CN')===Y),L=arShown(),ok=src.reduce((m,x)=>x.ok_at>m?x.ok_at:m,''),Q=src.filter(x=>!cur||x.cc===cur),
     ch=[['','الكل'],...(Y?src.map(x=>[x.shop,x.shop]):Object.entries(AR_C))];
   return `${ok?`<div class="small muted">آخر قراءة: ${chD(ok)==='اليوم'?'اليوم '+chT(ok):chD(ok)+' '+chT(ok)}. ${Y?'آخر 3 شهور بس، الأحدث أول. أسعار جملة بالصين، بلا شحن ولا جمرك.':'الأكثر مبيعاً أول، وبعده الأحدث. الأسعار مفرق عندهم.'}</div>`:''}
-   <div class="archips">${ch.map(([k,l])=>`<button class="btn sm${cur===k?' primary':''}" type="button" data-act="sc-arc" data-k="${esc(k)}" aria-pressed="${cur===k}">${esc(l)}</button>`).join('')}</div>
+   <div class="archips">${ch.map(([k,l])=>`<button class="btn sm${cur===k?' primary':''}" type="button" data-act="sc-arc" data-k="${esc(k)}" aria-pressed="${cur===k}">${esc(l)}${k?scnB(SC.tab,k):''}</button>`).join('')}</div>
    <label class="small" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="scstar"${SC.star?' checked':''} style="width:auto"> المهم بس ⭐</label>
    ${Y?'':`<label class="small" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="schot"${SC.hot?' checked':''} style="width:auto"> اللي عم ينباع بس 🔥</label>`}
-   ${L.length?`<div class="argrid">${L.slice(0,SC.arN).map(Y?ywCard:arCard).join('')}</div>${L.length>SC.arN?`<button class="btn" type="button" data-act="sc-armore">كمان (${L.length-SC.arN})</button>`:''}`:`<div class="empty">${SC.star?'ما علّمت شي مهم بعد.':SC.hot&&!Y?'متاجر هالبلد ما بتنشر شو الأكثر مبيعاً. شيل علامة 🔥 لتشوف الجديد.':'ما في شي جديد هون بعد.'}</div>`}
-   ${Y?'<div class="small muted">ييوو ما بينشر شو عم ينباع، فهون في الجديد بس. المصدر: <a href="https://en.yiwugo.com/" target="_blank" rel="noopener noreferrer">Yiwugo</a>، موقع سوق ييوو. أسماء الأصناف مترجمة، فتأكد من الصورة والرابط قبل ما تطلب.</div>':`<div class="small muted">المتاجر اللي عم نتابعها:<div class="arsrc">${Q.map(x=>`<a href="${esc(scUrl(x.base))}" target="_blank" rel="noopener noreferrer">${esc(x.shop)} (${AR_C[x.cc]||''})</a>`).join('')}</div></div>`}`}
+   ${L.length?`${scSplit(L,'argrid',Y?ywCard:arCard,SC.arN)}${L.length>SC.arN?`<button class="btn" type="button" data-act="sc-armore">كمان (${L.length-SC.arN})</button>`:''}`:`<div class="empty">${SC.star?'ما علّمت شي مهم بعد.':SC.hot&&!Y?'متاجر هالبلد ما بتنشر شو الأكثر مبيعاً. شيل علامة 🔥 لتشوف الجديد.':'ما في شي جديد هون بعد.'}</div>`}
+   ${Y?'<div class="small muted">ييوو ما بينشر شو عم ينباع، فهون في الجديد بس. المصدر: <a href="https://en.yiwugo.com/" target="_blank" rel="noopener noreferrer">Yiwugo</a>، موقع سوق ييوو. أسماء الأصناف مترجمة، فتأكد من الصورة والرابط قبل ما تطلب.</div>':cur==='WW'?'<div class="small muted">شي إن وعلي إكسبرس بينقروا مرة بالأسبوع، كل سبت.</div>':`<div class="small muted">المتاجر اللي عم نتابعها:<div class="arsrc">${Q.map(x=>`<a href="${esc(scUrl(x.base))}" target="_blank" rel="noopener noreferrer">${esc(x.shop)} (${AR_C[x.cc]||''})</a>`).join('')}</div></div>`}`}
 /* 🎁 الهدايا: نفس أصناف المتاجر (SC.ar) مفروزة، ومعها رأي التاجر. الرأي بينحسب هون من بضاعته ومبيعه، وما بيطلع برّا الجهاز.
    قاعدة: ولا صنف جديد بيطلع «جيب كتير» من أول مرة */
 const GIFT_RE=/هدي[ةا]|جيفت|\bgift|hediye|فنجان|فناجين|\bfincan|coffee.{0,12}(cup|set)|طقم.{0,12}(قهوة|شاي|ضيافة|عصير)|(tea|coffee|water|juice).{0,6}set|çay seti|kahve seti|مك\b|مكات|\bmugs?\b|\bkupa\b|مبخر|بخور|incense|شمع|candle|\bmum(luk)?\b|فازة|مزهري|\bvase|vazo|علبة تمر|سكرية|sugar (set|bowl)|صينية (تقديم|ضيافة)|serving (tray|set)|sunum|كؤوس|كاسات|\btumbler|كوب|أكواب|دلة|dallah|ترمس.{0,8}(قهوة|شاي)|ornament|زينة|فانوس|lantern|شوكولا|لوكوم|lokumluk/i,
@@ -9080,13 +9126,13 @@ function giftVer(x){const t=gTx(x),y=gTy(t),m=y&&SC.my?SC.my[y[0]]||{n:0,w:0,z:0
 const scVv=v=>`<div class="vv ${v[0]}"><b>${esc(v[1])}</b><span>${esc(v[2])}</span></div>`;
 function giftShown(){const c=SC.gC,A=SC.ar||[];if(SC.gA!==A){SC.gA=A;const g={};for(const x of A){const y=gTy(gTx(x));if(y)(g[y[0]]=g[y[0]]||new Set()).add(x.shop)}SC.gS={};for(const k in g)SC.gS[k]=g[k].size}
   const O={ok:0,low:1,no:2};return A.filter(x=>{const t=gTx(x);if(SC.star&&!x.star||SC.hot&&x.hot==null)return false;return c==='cook'?COOK_RE.test(t):c==='ram'?RAM_RE.test(t):GIFT_RE.test(t)}).map(x=>[O[giftVer(x)[0]],x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}
-const scChips=(L,c)=>`<div class="archips">${L.map(([k,l])=>`<button class="btn sm${c===k?' primary':''}" type="button" data-act="sc-arc" data-k="${k}" aria-pressed="${c===k}">${l}</button>`).join('')}</div>`;
+const scChips=(L,c)=>`<div class="archips">${L.map(([k,l])=>`<button class="btn sm${c===k?' primary':''}" type="button" data-act="sc-arc" data-k="${k}" aria-pressed="${c===k}">${l}${k?scnB(SC.tab,k):''}</button>`).join('')}</div>`;
 const scErr=e=>`<div class="empty"><b>${e}</b><button class="btn sm" type="button" data-act="sc-arload">جرّب مرة تانية</button></div>`;
 function giftBody(){if(SC.arE)return scErr(SC.arE);if(!SC.ar)return '<div class="empty">عم حمّل…</div>';const L=giftShown();
   return `${scChips([['gift','🎁 هدايا'],['cook','🍳 أدوات طبخ'],['ram','🌙 رمضان']],SC.gC)}
    <label class="small" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="scstar"${SC.star?' checked':''} style="width:auto"> المهم بس ⭐</label>
    <label class="small" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="schot"${SC.hot?' checked':''} style="width:auto"> اللي عم ينباع بس 🔥</label>
-   ${L.length?`<div class="argrid">${L.slice(0,SC.arN).map(arCard).join('')}</div>${L.length>SC.arN?`<button class="btn" type="button" data-act="sc-armore">كمان (${L.length-SC.arN})</button>`:''}`:'<div class="empty">ما في شي هون هلق.</div>'}
+   ${L.length?`${scSplit(L,'argrid',arCard,SC.arN)}${L.length>SC.arN?`<button class="btn" type="button" data-act="sc-armore">كمان (${L.length-SC.arN})</button>`:''}`:'<div class="empty">ما في شي هون هلق.</div>'}
    <div class="small muted">الرأي محسوب من بضاعتك ومبيعك ومن المتاجر${SC.my?'':' (عم نقرا بضاعتك…)'}. الأسعار مفرق عندهم، مو سعر شراء.</div>`}
 /* 🏭 المعامل: بتنكتب من الجولة الأسبوعية (acc_scout_fac). الوصول بينحسب كل مرة من تاريخ اليوم */
 const FAC_K={porcelain:'بورسلان',glass:'بلور',steel:'ستانلس',gift:'هدايا',stock:'ستوكات'},FAC_V={go:['ok','🎯 قنصة: عيّنة هلق'],try:['low','جرّب بكمية قليلة'],wait:['low','اسأل أول'],no:['no','اتركه']};
@@ -9095,14 +9141,14 @@ async function facLoad(){try{SC.fac=await S.db.table('acc_scout_fac','?hid=is.fa
   if(S.view==='scout'&&SC.tab==='fac')renderScout()}
 const facShown=()=>{const O={go:0,try:1,wait:2,no:3};return(SC.fac||[]).filter(x=>(!SC.facC||x.kind===SC.facC)&&(!SC.star||x.star)).sort((a,b)=>O[a.verdict]-O[b.verdict])};
 function facCard(x){const u=scUrl(x.url),r=scArr(x.cc,x.ready),v=FAC_V[x.verdict]||FAC_V.wait,kv=[['مين عندو ياه؟',x.rival],['بيوصلك',scMo(r.a,r.b)+' (تقدير)'],['بيلحق',scFit(r.b)],['السعر',x.price||'بالسؤال'],['أقل طلبية',x.moq||'بالسؤال']];
-  return `<div class="card"><div class="fach">${arPic(x)}<div><b>${esc(x.title)}</b><span class="small muted">${x.kind==='stock'?'':'معمل '}${esc(x.fac)}${x.place?'، '+esc(x.place):''}</span><span class="small muted">${FAC_K[x.kind]||''}${x.day?` · <span class="num">${dmy(x.day)}</span>`:''}</span></div></div>
+  return `<div class="card faccard${scNW(x)?' scnew':''}"${scNk(x)}>${scNb(x)}<div class="fach">${arPic(x)}<div><b>${esc(x.title)}</b><span class="small muted">${x.kind==='stock'?'':'معمل '}${esc(x.fac)}${x.place?'، '+esc(x.place):''}</span><span class="small muted">${FAC_K[x.kind]||''}</span>${scWhen(x)}</div></div>
    <dl class="fackv">${kv.filter(z=>z[1]).map(z=>`<dt>${z[0]}</dt><dd>${esc(z[1])}</dd>`).join('')}</dl>${scVv([v[0],v[1],x.why])}
    ${x.sure?`<span class="small"><b>تأكدنا:</b> ${esc(x.sure)}</span>`:''}
    <div class="sca">${x.verdict==='no'?'':`<button class="btn sm" type="button" data-act="sc-ask" data-id="${x.id}">📋 ورقة المكتب والمعمل</button>`}${u?`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">🔗 صفحته</a>`:''}<button class="btn sm" type="button" data-act="sc-arstar" data-id="${x.id}" aria-pressed="${!!x.star}">${x.star?'⭐ مهم':'☆ مهم'}</button><button class="btn sm" type="button" data-act="sc-arhide" data-id="${x.id}">إخفاء</button></div></div>`}
 function facBody(){if(SC.facE)return scErr(SC.facE);if(!SC.fac)return '<div class="empty">عم حمّل…</div>';const L=facShown();
   return `${scChips([['','الكل'],...Object.entries(FAC_K)],SC.facC)}
    <label class="small" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="scstar"${SC.star?' checked':''} style="width:auto"> المهم بس ⭐</label>
-   ${L.length?`<div class="facg">${L.map(facCard).join('')}</div>`:'<div class="empty">ما في شي هون بعد. الجولة على المعامل مرة بالأسبوع.</div>'}
+   ${L.length?`${scSplit(L,'facg',facCard,1e4)}`:'<div class="empty">ما في شي هون بعد. الجولة على المعامل مرة بالأسبوع.</div>'}
    <div class="small muted">الأسعار متل ما هي مكتوبة عند المعمل، بلا شحن ولا جمرك. لا تدفع قبل عيّنة وفيديو حقيقي للبضاعة.</div>`}
 /* الورقتين بلا اسمه ولا اسم شركته: بينسخهم وبيبعتهم هو */
 function facAsk(x){const en=x.item_en||x.title,tr=x.cc==='TR';
@@ -9137,18 +9183,20 @@ async function scGoTick(){const g=SC.go;if(!g){clearInterval(SC.goT);return}if(d
   if(!g.ar&&!g.comp){clearInterval(SC.goT);if(!g.msg)SC.go=null}if(S.view==='scout'&&!($('#scin')&&$('#scin').value))renderScout()}
 const scGoLine=()=>{const g=SC.go;if(!g)return '';const p=[g.ar?'المتاجر وسوق ييوو':'',g.comp?'المنافسين بسوريا':''].filter(Boolean);return `<div class="note">${p.length?'⏳ عم يقرا: '+p.join('، و')+'. فيك تكمّل شغلك، الجديد بيوصلك إشعار.':''}${g.msg?(p.length?'<br>':'')+esc(g.msg):''}</div>`};
 function scBody(){if(SC.tab==='gift')return giftBody();if(SC.tab==='fac')return facBody();if(scA())return arBody();if(SC.tab==='price')return mkTabs()+(mkOwn()&&MK.m==='web'?mkWebBody():mkOwn()&&MK.m==='heard'?mkBody():scBody0());return scBody0()}
+/* اللي طالع هلق عالشاشة بعد الفلاتر */
+const scCur=()=>scA()?arShown():(SC.L||[]).filter(x=>(SC.tab!=='price'||x.price)&&(!SC.star||x.star)&&(!SC.hot||x.hot_t));
 function scBody0(){if(SC.err)return `<div class="empty"><b>${SC.err}</b><button class="btn sm" type="button" data-act="sc-load">جرّب مرة تانية</button></div>`;
   if(!SC.L)return '<div class="empty">عم حمّل…</div>';
   if(SC.tab==='shops')return `<form id="scform" class="chform"><input id="scin" maxlength="300" placeholder="اسم محل أو رابط صفحته" aria-label="اسم المنافس أو رابطه" style="flex:1;min-width:0;min-height:44px;border:1px solid var(--edge);border-radius:12px;background:var(--surface);padding:0 12px"><button class="btn primary" type="submit">ضيف</button></form>
     <div class="list">${SC.shops.map(h=>{const u=h.handle?({ig:'https://www.instagram.com/'+encodeURIComponent(h.handle)+'/',fb:'https://www.facebook.com/'+encodeURIComponent(h.handle),tt:'https://www.tiktok.com/@'+encodeURIComponent(h.handle)})[h.net]:'';return `<div class="row"><span class="who"><b>${esc(h.name)}</b><small>${esc([h.city,h.info].filter(Boolean).join(' · ')||'الكشّاف بيدوّر عليه بالجولة الجاية')}${h.wk&&!h.live?' · بينقرا مرة بالأسبوع':''}</small></span>${u?`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">صفحته</a>`:''}<button class="btn sm" type="button" data-act="sc-live" data-id="${h.id}">${h.live?'وقّف':h.wk?'كل يوم':'تابعه'}</button></div>`}).join('')||'<div class="empty">ما في منافسين بعد.</div>'}</div>`;
-  let L=SC.L;if(SC.tab==='price')L=L.filter(x=>x.price);if(SC.star)L=L.filter(x=>x.star);if(SC.hot)L=L.filter(x=>x.hot_t);if(SC.mark)L=L.slice().sort((a,b)=>(b.at>SC.mark)-(a.at>SC.mark));
-  return `<label class="small" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="scstar"${SC.star?' checked':''} style="width:auto"> المهم بس ⭐</label><label class="small" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="schot"${SC.hot?' checked':''} style="width:auto"> اللي عليه طلب بس 🔥</label>`+(L.length?`<div class="scgrid sec">${L.map(scCard).join('')}</div>`:`<div class="empty">${SC.star?'ما علّمت شي مهم بعد.':SC.hot?'ما في منشور عليه دليل طلب. شيل علامة 🔥 لتشوف الجديد.':'ما في شي بعد. أول ما الكشّاف يلاقي عرض بيطلع هون.'}</div>`)}
+  const L=scCur();
+  return `<label class="small" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="scstar"${SC.star?' checked':''} style="width:auto"> المهم بس ⭐</label><label class="small" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="schot"${SC.hot?' checked':''} style="width:auto"> اللي عليه طلب بس 🔥</label>`+(L.length?`<div class="sec">${scSplit(L,'scgrid',scCard,1e4)}</div>`:`<div class="empty">${SC.star?'ما علّمت شي مهم بعد.':SC.hot?'ما في منشور عليه دليل طلب. شيل علامة 🔥 لتشوف الجديد.':'ما في شي بعد. أول ما الكشّاف يلاقي عرض بيطلع هون.'}</div>`)}
 function renderScout(){const el=$('#scmain');if(!el||!scOK())return;const r=SC.run,A=scA(),w=SC.shots.filter(x=>!x.done).length,ld=SC.shots.find(x=>x.done&&x.res),WB=SC.tab==='price'&&mkOwn()&&MK.m==='web',qf=document.activeElement&&document.activeElement.id==='mk-wq'?document.activeElement.selectionStart:-1;
   el.innerHTML=`${A||WB?'':`<div class="small muted">${r?`آخر جولة: ${chD(r.at)==='اليوم'?'اليوم '+chT(r.at):chD(r.at)+' '+chT(r.at)} · ${r.n?r.n+' جديد':'ما في جديد'}${r.note?'<br>'+esc(r.note):''}`:'الكشّاف لسا ما عمل ولا جولة.'}</div>`}
-   <div class="seg">${[['new','الجديد'],['price','الأسعار'],['shops','المنافسين'],['ar','عرب وتركيا'],['yw','سوق ييوو'],['gift','🎁 الهدايا'],['fac','🏭 المعامل']].map(([k,l])=>`<button type="button" data-act="sc-tab" data-k="${k}" aria-pressed="${SC.tab===k}">${l}${k==='price'&&MK.un?` <b class="mkn num">${MK.un}</b>`:''}</button>`).join('')}</div>
+   <div class="seg">${[['new','الجديد'],['price','الأسعار'],['shops','المنافسين'],['ar','عرب وتركيا'],['yw','سوق ييوو'],['gift','🎁 الهدايا'],['fac','🏭 المعامل']].map(([k,l])=>`<button type="button" data-act="sc-tab" data-k="${k}" aria-pressed="${SC.tab===k}">${l}${['new','ar','yw','gift','fac'].includes(k)?' '+scnB(k):''}${k==='price'&&MK.un?` <b class="mkn num">${MK.un}</b>`:''}</button>`).join('')}</div>
    ${WB?'':`<button class="btn scgo" type="button" data-act="sc-goopen"${SC.go&&(SC.go.ar||SC.go.comp)?' disabled':''}>🔄 جولة هلق</button>${scGoLine()}`}
    ${SC.tab==='shops'||A||WB?'':'<button class="btn" type="button" data-act="sc-shot">📷 ضيف صورة أو نص من مجموعة واتساب</button>'}
-   ${w&&!A&&!WB&&SC.tab!=='shops'?`<div class="note">${w} من الواتساب ناطر، الكشّاف بيقراه بالجولة الجاية.</div>`:''}${!w&&ld&&!A&&!WB&&SC.tab!=='shops'?`<span class="small muted">آخر واتساب: ${esc(ld.res)}</span>`:''}${scBody()}`;if(qf>=0){const f=$('#mk-wq');if(f){f.focus();try{f.setSelectionRange(qf,qf)}catch(e){}}}}
+   ${w&&!A&&!WB&&SC.tab!=='shops'?`<div class="note">${w} من الواتساب ناطر، الكشّاف بيقراه بالجولة الجاية.</div>`:''}${!w&&ld&&!A&&!WB&&SC.tab!=='shops'?`<span class="small muted">آخر واتساب: ${esc(ld.res)}</span>`:''}${scBody()}`;if(qf>=0){const f=$('#mk-wq');if(f){f.focus();try{f.setSelectionRange(qf,qf)}catch(e){}}}scnWatch()}
 function scShotSheet(){openSheet(`<h2>📷 من مجموعة واتساب</h2><p class="small muted">حط صورة شاشة أو الصق النص، والكشّاف بيطلّع الصنف والسعر بالجولة الجاية. فيك تقصّ أرقام الناس من الصورة قبل.</p><form id="scshot"><div class="field"><label for="scfile">الصورة</label><input id="scfile" type="file" accept="image/*"></div><div class="field"><label for="sctxt">أو النص</label><textarea id="sctxt" rows="4" maxlength="3900"></textarea></div><div class="grid2"><button class="btn primary" type="submit">إرسال للكشّاف</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`)}
 const scFail=e=>toast(e&&e.code==='unavailable'?'ما في إنترنت، ما انحفظ.':'ما انحفظ، جرّب مرة تانية.');
 const scPost=(t,o)=>S.db.table(t,'',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([o])});
@@ -9165,6 +9213,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^
   else if(a==='sc-arload')arLoad();else if(a==='sc-ask'){const x=(SC.fac||[]).find(y=>y.id===id);if(x)facAsk(x)}else if(a==='sc-cp'){const e=$('#'+b.dataset.k);if(e)navigator.clipboard.writeText(e.value).then(()=>toast('انتسخ ✅')).catch(()=>{e.select();toast('ما قدرت انسخ، النص محدّد: انسخه بإيدك')})}
   else if(a==='sc-arc'){SC[{yw:'ywC',gift:'gC',fac:'facC'}[SC.tab]||'arC']=b.dataset.k;SC.arN=60;renderScout()}else if(a==='sc-armore'){SC.arN+=60;renderScout()}
   else if(a==='sc-pic')scPic(id);
+  else if(a==='sc-seen'){const L=scCur().filter(x=>SCN.nw.has(scnK(x)));scSaw(L.map(scnK));for(const x of L)SCN.nw.delete(scnK(x));renderScout();toast('تمام، صاروا مشافين ✅')}
   else if(a==='sc-arstar'){const x=scL().find(y=>y.id===id);if(!x)return;x.star=!x.star;renderScout();try{await scPatch(scT(),id,{star:x.star})}catch(z){x.star=!x.star;renderScout();scFail(z)}}
   else if(a==='sc-arhide'){const x=scL().find(y=>y.id===id);if(!x)return;try{const Y=SC.tab==='yw';await scPatch(scT(),id,{hid:true});if(Y)SC.yw=SC.yw.filter(y=>y!==x);else if(x.fac)SC.fac=SC.fac.filter(y=>y!==x);else SC.ar=SC.ar.filter(y=>y!==x);renderScout();toast('انخفى')}catch(z){scFail(z)}}
  else if(a==='sc-load')scLoad();else if(a==='sc-shot')scShotSheet();
@@ -9834,7 +9883,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261229-1700';
+const BUILD='20261229-1900';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
