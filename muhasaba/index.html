@@ -9283,8 +9283,8 @@ function mkPairs(){const D=MK.D||{},O=[],seen=new Set();for(const l of MK.W||[])
     const key=k+'|'+i[2];if(!mkP(k)||seen.has(key))return;seen.add(key);const m=nv(i[3])||1;
     O.push({id:[l.id,c,si,ii].join('~'),k,key,st,name:k===c?l.name:mkP(k).name||k,unit:l.unit,note:k===c?l.note:'',at:l.at,n:s.n,r:s.r,nm:i[0],px:nv(i[1]),m,p:r2(nv(i[1])*m),url:/^https:\/\//.test(i[2]||'')?i[2]:'',img:/^https:\/\//.test(i[4]||'')?i[4]:''})}));return O}
 const mkOkP=x=>x.st==='photo'||x.st==='sam';
-/* سعرنا المفرق هلق، على نفس وحدة المقارنة (قطعة أو دزينة) */
-const mkWebOur=x=>{const v=mkOur(x.k,'r'),a=isDz(mkP(x.k).unit),b=isDz(x.unit);return a===b?v:b?v*12:v/12};
+/* المقارنة على نصف جملتنا (طلب المدير 2026-12-29)، على نفس وحدة المقارنة (قطعة أو دزينة). سعرهم المعلن مفرق، ومكتوب هيك جنبه */
+const mkWebOur=x=>{const v=mkOur(x.k,'w'),a=isDz(mkP(x.k).unit),b=isDz(x.unit);return a===b?v:b?v*12:v/12};
 const mkN1=v=>`<bdi class="num">${pr(r2(v))}</bdi>`;
 /* نمر الموديلات (1896-5) بتنقلب بالنص العربي إذا ما انعزلت */
 const mkBd=t=>esc(t).replace(/[A-Za-z0-9.*]+(?:-[A-Za-z0-9.*]+)+/g,m=>`<bdi dir="ltr">${m}</bdi>`);
@@ -9298,17 +9298,17 @@ const mkNoP='<span class="mkno">📷</span>';
 const mkTheirs=x=>x.img?`<img class="mkci" src="${esc(x.img)}" alt="صورة ${esc(x.nm)} عند ${esc(x.n)}" loading="lazy" referrerpolicy="no-referrer">`:mkNoP;
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('mkci')){const s=document.createElement('span');s.className='mkno';s.textContent='📷';s.title='صورتهم ما فتحت';t.replaceWith(s)}},true);
 const mkOurs=(k,big)=>{const i=big&&hdUrl(k)||thumbImg(k);return i?`<img src="${esc(i)}" alt="صورة ${esc((mkP(k)||{}).name||k)} عندك" loading="lazy">`:mkNoP};
-const mkDuo=(x,big)=>`<span class="mkduo${big?' mkbg':''}"><span>${mkOurs(x.k,big)}<small>مفرقك${isDz(x.unit)?' للدزينة':''}</small><b>${mkN1(mkWebOur(x))}</b></span><span>${mkTheirs(x)}<small>${esc(x.n)}${isDz(x.unit)?' للدزينة':''}</small><b>${mkN1(x.p)}</b></span></span>`;
+const mkDuo=(x,big)=>`<span class="mkduo${big?' mkbg':''}"><span>${mkOurs(x.k,big)}<small>نصف جملتك${isDz(x.unit)?' للدزينة':''}</small><b>${mkN1(mkWebOur(x))}</b></span><span>${mkTheirs(x)}<small>${x.r?'مفرق ':''}${esc(x.n)}${isDz(x.unit)?' للدزينة':''}</small><b>${mkN1(x.p)}</b></span></span>`;
 const mkVt=v=>`<b style="color:var(--${v.c})">${v.t}${v.pct?` <span class="num">${v.pct}%</span>`:''}</b>`;
 const mkBtns=x=>`<button class="btn" type="button" data-act="mk-no" data-id="${esc(x.id)}">❌ مو نفسها</button>${x.st==='sam'?'':`<button class="btn" type="button" data-act="mk-yes" data-id="${esc(x.id)}">✅ نفسها</button>`}`;
 /* سطر واحد بالبيع وصفحة المادة: لصاحب الشركة لحاله، وما بيطلع بالجولة ولا بالنشرة. بس للمتأكدين منها */
 function mkWebLine(k){const L=mkPairs().filter(x=>x.k===k&&mkOkP(x)&&mkWebV(x)).sort((a,b)=>a.p-b.p),x=L[0];if(!x)return'';
-  return `<button class="mkwb mkwb2" type="button" data-act="mk-web" data-id="${esc(x.id)}"><span class="mk2i">${mkOurs(k)}${mkTheirs(x)}</span><span>🏪 ${esc(x.n)} <b>${mkN1(x.p)}</b>${isDz(x.unit)?' للدزينة':''} · مفرقك <b>${mkN1(mkWebOur(x))}</b><small>مفرق${x.r?'':' (نوع السعر مو مكتوب)'} · ${dmy(x.at)}${L.length>1?` · و${L.length-1} غيره`:''} · اكبس للتفاصيل</small></span></button>`}
+  return `<button class="mkwb mkwb2" type="button" data-act="mk-web" data-id="${esc(x.id)}"><span class="mk2i">${mkOurs(k)}${mkTheirs(x)}</span><span>🏪 ${esc(x.n)} <b>${mkN1(x.p)}</b>${isDz(x.unit)?' للدزينة':''} · نصف جملتك <b>${mkN1(mkWebOur(x))}</b><small>${x.r?'سعرهم مفرق':'نوع سعرهم مو مكتوب'} · ${dmy(x.at)}${L.length>1?` · و${L.length-1} غيره`:''} · اكبس للتفاصيل</small></span></button>`}
 function mkTabs(){if(!mkOwn())return'';return `<div class="seg">${[['web','🏪 المنافسين'+(MK.W?` (${mkWebRows().length})`:'')],['heard','🏷️ سمعناها'+(MK.L?` (${mkRows().length})`:'')],['posts','📣 منشورات']].map(([m,t])=>`<button type="button" data-act="mk-tab" data-m="${m}" aria-pressed="${MK.m===m}">${t}${m==='heard'&&MK.un?` <b class="mkn num">${MK.un}</b>`:''}</button>`).join('')}</div>`}
 function mkWebRows(){const O={ask:0,hi:1,mid:2,low:3};return mkPairs().filter(x=>x.st!=='no').map(x=>({x,v:mkWebV(x)})).filter(r=>r.v).sort((a,b)=>O[a.v.n]-O[b.v.n]||b.v.pct-a.v.pct||(a.x.k<b.x.k?-1:1))}
 function mkWebBody(){if(!MK.W)return `<div class="empty">${MK.werr||'عم حمّل…'}</div>`;const A=mkWebRows(),n=f=>A.filter(r=>r.v.n===f).length,N=mkPairs().filter(x=>x.st==='no');if(!A.length&&!N.length)return `<div class="empty">${MK.werr||'ما في مقارنة محفوظة لهلق.'}</div>`;
   const at=[...A.map(r=>r.x),...N].reduce((m,x)=>x.at<m?x.at:m,'9999');
-  return `<details class="mkadv d mkwn"><summary><b>بالصورة والسعر، مفرق مو جملة · انقرت <span class="num">${dmy(at)}</span>${mkWebOld({at})}</b></summary>كل سطر قطعتك جنب قطعتهم بالصورة. الصورة ما بتبيّن السماكة ولا الوزن، فزينها بإيدك قبل ما تغيّر سعر. ما بتتحدّث لحالها: لما بدك جديد، اطلب من كلود «حدّث أسعار المنافسين».</details>${MK.werr?`<span class="small muted">${MK.werr} هي آخر أسعار محفوظة عالجهاز.</span>`:''}
+  return `<details class="mkadv d mkwn"><summary><b>نصف جملتك مقابل مفرقهم · انقرت <span class="num">${dmy(at)}</span>${mkWebOld({at})}</b></summary>كل سطر قطعتك جنب قطعتهم بالصورة: نصف جملتك مقابل السعر المعلن عندهم. الصورة ما بتبيّن السماكة ولا الوزن، فزينها بإيدك قبل ما تغيّر سعر. ما بتتحدّث لحالها: لما بدك جديد، اطلب من كلود «حدّث أسعار المنافسين».</details>${MK.werr?`<span class="small muted">${MK.werr} هي آخر أسعار محفوظة عالجهاز.</span>`:''}
    <div class="field"><input id="mk-wq" type="search" autocomplete="off" aria-label="دوّر عالمادة أو المنافس" placeholder="🔍 دوّر: إبريق، F10-3، النديم…" value="${esc(MK.wq)}"></div>
    <div class="mkchips mkwc">${[['all','الكل',A.length],['hi','أغلى',n('hi')],['mid','متل سعرهم',n('mid')],['low','أرخص',n('low')]].map(([f,t,c])=>`<button class="btn sm${MK.wf===f?' primary':''}" type="button" data-act="mk-wf" data-f="${f}" aria-pressed="${MK.wf===f}">${t} <span class="num">${c}</span></button>`).join('')}</div>
    <div id="mkwebl">${mkWebList()}</div>
