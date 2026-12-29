@@ -147,7 +147,7 @@ body.role-sales .cxl [data-act=export],body.role-view .cxl [data-act=export]{dis
 #sectabs[hidden]{display:none}#sectabs{margin-bottom:14px}#sectabs button{flex:1;min-width:0}#sectabs .chun{margin-inline-start:4px}
 .noext [data-view=scout],.role-view [data-view=scout],.role-sales [data-view=scout],.noext [data-view=adv],.role-view [data-view=adv],.role-sales [data-view=adv]{display:none!important}
 /* 😎 المستشار */
-.advc{border-inline-start:5px solid;gap:7px!important}.advc>span{overflow-wrap:anywhere}.advt{font-family:var(--display);font-size:var(--fs-3);line-height:1.45}.advd{font-weight:600}.advdt{font-size:var(--fs-1);line-height:1.6}.scdt{font-size:var(--fs-1);line-height:1.6}.advc .chip,.advhome .chip{padding:3px 11px;font-size:var(--fs-1);flex:none}.advg{display:grid;gap:12px;align-items:start}.advg>*{min-width:0}.advb{display:flex;gap:7px;flex-wrap:wrap;margin-top:2px}.advb .primary{flex:1 1 130px}
+.advc{border-inline-start:5px solid;gap:7px!important}.advc>span{overflow-wrap:anywhere}.advt{font-family:var(--display);font-size:var(--fs-3);line-height:1.45}.advd{font-weight:600}.advtg{display:flex;gap:6px;align-items:center;flex:none}.advnw{font-size:var(--fs-2)}.advdt{font-size:var(--fs-1);line-height:1.6}.scdt{font-size:var(--fs-1);line-height:1.6}.advc .chip,.advhome .chip{padding:3px 11px;font-size:var(--fs-1);flex:none}.advg{display:grid;gap:12px;align-items:start}.advg>*{min-width:0}.advb{display:flex;gap:7px;flex-wrap:wrap;margin-top:2px}.advb .primary{flex:1 1 130px}
 .advw{background:var(--sunk);border-radius:10px;padding:10px 12px;font-size:var(--fs-2);display:flex;flex-direction:column;gap:6px}.advw .list{max-height:55vh;overflow:auto}.advs{max-height:44vh;overflow:auto}.advq{gap:9px!important}.advq ol{margin:0;padding-inline-start:22px;display:grid;gap:6px;line-height:1.6}.advqb{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:32px}.advqb>span{font-size:var(--fs-5);line-height:1;color:var(--muted)}.advqb:focus-visible{outline:2px solid var(--brand);outline-offset:4px;border-radius:6px}
 .advhome{width:100%;text-align:start;border:2px solid var(--brand)!important;gap:6px!important;margin-bottom:10px;cursor:pointer}.advhome .scr>b{font-family:var(--display);font-size:var(--fs-4)}.advl{overflow-wrap:anywhere}
 .pfbar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;font-size:var(--fs-2)}
@@ -8634,7 +8634,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^
   else if(a==='ntf-sub')nfSubGo();else if(a==='ntf-copy'){try{await navigator.clipboard.writeText(b.dataset.t);toast('انسخ. بتطبيق ntfy اضغط + والصقه.')}catch(x){toast(b.dataset.t)}}});
 document.addEventListener('change',async e=>{if(e.target&&e.target.id==='nf-big'){const v=Math.max(0,+e.target.value||0);if(!NTF.cfg)await nfCfgLoad();NTF.cfg.big=v;if(await nfSave())toast('انحفظ: المصروف من '+v+'$ وفوق')}});
 /* ===== 😎 المستشار (2026-12-24): نصايح للمدير بس، محسوبة على الجهاز من الدفاتر (بلا ذكاء اصطناعي ولا خدمة برّا). بيقرا وما بيغيّر شي. المقارنة: آخر 14 يوم كامل (لغاية امبارح) مع الـ 14 اللي قبلهن ===== */
-const ADV={L:null,at:0,busy:false,err:false,why:'',q:'',f:null,all:false,led:null,sg:null,k:null,tab:'',F:null,d:'',off:false};
+const ADV={L:null,at:0,busy:false,err:false,why:'',q:'',f:null,all:false,led:null,sg:null,k:null,tab:'',F:null,d:'',off:false,nw:{},nwAt:0,put:0};
 const ADV_T={r:['c-debt','--debt'],y:['c-due','--due'],g:['c-credit','--credit'],b:['c-zero','--brand']};
 /* لأي يوم الأرقام: h = لغاية امبارح (أيام كاملة)، m = المخزون هلق والمبيع لغاية امبارح، والباقي وقت المراجعة */
 const ADV_DT={profit:'h',exp:'h',loss:'h',out:'m',soon:'m'};
@@ -8684,7 +8684,7 @@ function advCalc(led){const T=today(),hi=addDays(T,-1),lo=addDays(T,-14),phi=add
   slow.sort((a,b)=>b.bal-a.bal);old.sort((a,b)=>b.o-a.o);grow.sort((a,b)=>(b.bal-b.was)-(a.bal-a.was));gone.sort((a,b)=>b.mo-a.mo);
   const cList=(L,k)=>L.length===1?['افتح كشفه',advCust(L[0].c)]:['شوف الزباين',`data-act="adv-why" data-k="${k}"`];
   if(slow.length){const x=slow[0],m=slow.length;
-    add({k:'slow',o:x.c.id,s:100,c:'r',g:'تحذير',v:sum(slow,y=>y.bal),t:m===1?`${esc(x.c.name)}: عليه ${advM(x.bal)} ودفعه واقف`:`${advCl(m)} دفعهم واقف، وعليهم ${advM(sum(slow,y=>y.bal))}`,
+    add({k:'slow',o:x.c.id,n:m,s:100,c:'r',g:'تحذير',v:sum(slow,y=>y.bal),t:m===1?`${esc(x.c.name)}: عليه ${advM(x.bal)} ودفعه واقف`:`${advCl(m)} دفعهم واقف، وعليهم ${advM(sum(slow,y=>y.bal))}`,
       x:`${m===1?'':esc(x.c.name)+' عليه '+advM(x.bal)+'. '}كان يدفع كل ${advDay(Math.max(1,x.ev))} تقريباً، حوالي ${advM(x.avg)} بالمرة. هلق صارله ${advDay(x.days)} ${x.got>0?'ما دفع غير '+advM(x.got):'ما دفع شي'}.`,
       y:`${x.li?`آخر بضاعة أخدها بـ ${advM(sum(x.tx.filter(t=>t.k==='inv'&&t.d===x.li.d),t=>t.a))} يوم ${advD(x.li.d)}. `:''}الدفاتر بتقول إيمتى وقف مو ليش، فاسأله هو.`,
       d:`احكي مع ${esc(x.c.name)} اليوم واطلب ${advM(Math.min(x.bal,Math.round(x.avg/50)*50||x.avg))} بيوم محدد. ولحد ما يدفع، بضاعته الجديدة نقدي.`,cf:x.ng>=4?[HI,'رصيده ودفعاته من كشفه']:[MD,'رصيده أكيد، بس دفعاته قليلة لنعرف عادته بالزبط'],b:cList(slow,'slow'),
@@ -8695,7 +8695,7 @@ function advCalc(led){const T=today(),hi=addDays(T,-1),lo=addDays(T,-14),phi=add
       y:x.lp&&ddiff(T,x.lp.d)<=30?`${esc(x.c.name)} عم يدفع (آخر مرة ${advM(x.lp.a)} يوم ${advD(x.lp.d)})، بس دفعاته أصغر من دينه القديم.`:x.lp?`${esc(x.c.name)} آخر دفعة إله يوم ${advD(x.lp.d)}.`:'',
       d:`اتفق مع ${esc(x.c.name)} على برنامج: ${advM(Math.ceil(x.o/8/10)*10)} كل أسبوع بيسكّر القديم بشهرين، وفوقها كل فاتورة جديدة بتندفع لحالها.`,cf:[HI,'كل دفعة محسوبة على أقدم فاتورة'],b:cList(old,'old'),
       w:'<div class="list">'+old.slice(0,20).map(y=>advRow(esc(y.c.name),`<span>أقدم فاتورة من ${y.d} يوم</span><span>كل دينه ${advM(y.bal)}</span>`,advM(y.o),advCust(y.c))).join('')+'</div>'})}
-  if(grow.length){const x=grow[0],m=grow.length;add({k:'grow',o:x.c.id,s:78,c:'r',g:'تحذير',v:sum(grow,y=>y.bal-y.was),t:m===1?`${esc(x.c.name)}: دينه عم يكبر وشراه عم ينقص`:`${advCl(m)} دينهم عم يكبر وشراهم عم ينقص`,
+  if(grow.length){const x=grow[0],m=grow.length;add({k:'grow',o:x.c.id,n:m,s:78,c:'r',g:'تحذير',v:sum(grow,y=>y.bal-y.was),t:m===1?`${esc(x.c.name)}: دينه عم يكبر وشراه عم ينقص`:`${advCl(m)} دينهم عم يكبر وشراهم عم ينقص`,
       x:`${esc(x.c.name)}: دينه صار ${advM(x.bal)} بعد ما كان ${advM(x.was)} قبل 4 أسابيع، وشراه نزل من ${advM(x.b0)} لـ ${advM(x.b1)}.`,y:'عم يدفع أقل من اللي عم ياخده.',d:`وقّف الزيادة عند ${esc(x.c.name)}: لا تعطيه فاتورة جديدة أكبر من آخر دفعة دفعها.`,cf:[HI,'من كشفه'],b:cList(grow,'grow'),
       w:'<div class="list">'+grow.slice(0,15).map(y=>advRow(esc(y.c.name),`<span>كان ${advM(y.was)}</span><span>شراه بآخر 4 أسابيع ${advM(y.b1)}</span>`,advM(y.bal),advCust(y.c))).join('')+'</div>'})}
 
@@ -8783,29 +8783,49 @@ async function advLoad(force){if(!advOK()||!S.db||ADV.busy)return;if(!force&&ADV
 /* 🗓 تاريخ النصيحة = أول يوم طلعت فيه، مو يوم فتح الشاشة. محفوظ بـ fin/adv {L:{مفتاح:{d:أول يوم,l:آخر يوم شفناها,b:1 إذا كانت موجودة قبل ما نبلّش نسجّل}}} ليطلع نفسه عالموبايل واللابتوب.
    ورقة لحالها مو fin/main، لأن هالحفظ بيصير بالخلفية وما لازم يدعس على حفظ تاني. المفتاح فيه الزبون أو المادة: إذا تغيّر صاحب النصيحة، تاريخها جديد. واللي غابت أكتر من أسبوع ورجعت بتنحسب جديدة. بلا نت منعرض وما منحفظ */
 const advKey=x=>x.k+(x.o?':'+x.o:'');
+/* 🔴 الرقم الأحمر = التحذيرات اللي المدير لسا ما شافها، مو كل التحذيرات. نفس الورقة بتحفظ شو انشاف: s قيمتها و n كم زبون وقت ما شافها، t إيمتى، z أجّلها (بترجع «تذكير»).
+   بترجع تنعدّ بس إذا جديدة، أو زادت الربع عن آخر مرة شافها، أو زاد عدد زباينها، أو خلصت مدة تأجيلها. sv:1 = الورقة بلّشت تحفظ المشاهدة (اللي كان طالع قبلها بينحسب مشاف) */
+const advDrop=F=>Object.fromEntries(Object.entries(F).filter(([,p])=>ddiff(ADV.d,p.l)<=7));
+function advMerge(a,b){const N={...a};for(const k in b||{}){const p=N[k],q=b[k];if(!p){N[k]=q;continue}const o=q.d<p.d?q:p,w=(q.t||'')>(p.t||'')?q:p,x={d:o.d,l:q.l>p.l?q.l:p.l};if(o.b)x.b=1;for(const f of['s','n','t','z'])if(w[f]!=null)x[f]=w[f];N[k]=x}return N}
+const advCanon=F=>JSON.stringify(Object.keys(F||{}).sort().map(k=>[k,...['d','l','b','s','n','t','z'].map(f=>F[k][f]??0)]));
+const advSaw=x=>({s:r2(nv(x.v)),n:nv(x.n)});
 function advStamp(fd){const T=ADV.d,ok=!!(fd&&fd.ok);let c=null;try{c=JSON.parse(LS.get('thiqa-advf')||'null')}catch(e){}
-  const F=(ok&&fd.v&&fd.v.L)||c;if(!F&&!ok){ADV.F=null;return}
-  const N={};let ch=false;for(const k in F||{})if(ddiff(T,F[k].l)<=7)N[k]=F[k];else ch=true;
-  for(const x of ADV.L){const k=advKey(x),p=N[k];if(!p){N[k]=F?{d:T,l:T}:{d:T,l:T,b:1};ch=true}else if(p.l<T){N[k]={...p,l:T};ch=true}}
-  ADV.F=N;if(!ok)return;LS.set('thiqa-advf',JSON.stringify(N));if(ch)S.db.doc('fin/adv').set({L:N,at:new Date().toISOString()}).catch(()=>{})}
+  const sv=ok&&fd.v&&fd.v.L;if(!sv&&!c&&!ok){ADV.F=null;return}
+  const F=sv||c?advMerge(sv||{},c):null,N=F?advDrop(F):{};
+  for(const x of ADV.L){const k=advKey(x),p=N[k];if(!p)N[k]=F?{d:T,l:T}:{d:T,l:T,b:1};else{N[k]=p.l<T?{...p,l:T}:p;if(ok&&!(fd.v&&fd.v.sv)&&x.c==='r'&&!p.t)Object.assign(N[k]={...N[k]},advSaw(x),{t:new Date().toISOString()})}}
+  ADV.F=N;LS.set('thiqa-advf',JSON.stringify(N));if(ok&&(!(fd.v&&fd.v.sv)||advCanon(N)!==advCanon(sv)))advPut()}
+/* الحفظ بيدمج مع آخر نسخة بالسيرفر، لأن الموبايل واللابتوب ممكن يكتبوا سوا */
+function advPut(){LS.set('thiqa-advf',JSON.stringify(ADV.F));clearTimeout(ADV.put);ADV.put=setTimeout(async()=>{if(atOffline())return;const f=await freshDoc('fin/adv');if(!f.ok||!ADV.F)return;ADV.F=advDrop(advMerge((f.v&&f.v.L)||{},ADV.F));LS.set('thiqa-advf',JSON.stringify(ADV.F));S.db.doc('fin/adv').set({L:ADV.F,sv:1,at:new Date().toISOString()}).catch(()=>{})},500)}
+/* ليش هالتحذير بينعدّ؟ '' = مشاف وما تغيّر */
+function advNew(x){if(x.c!=='r'||!ADV.F)return'';const p=ADV.F[advKey(x)];if(!p||p.s==null)return p&&p.z?'تذكير':'جديد';return nv(x.v)>p.s+Math.max(1,Math.abs(p.s)*.25)||nv(x.n)>nv(p.n)?'زاد':''}
+const advNewL=()=>advLive().filter(advNew);
+/* فتح النصايح = شافهن: الرقم بيروح من الزر، والعلامة بتضل عالكرت نص ساعة ليعرف مين هنن */
+function advSee(){if(document.hidden||S.view!=='adv')return;if(!$('#lock').hidden){clearTimeout(ADV.lk);ADV.lk=setTimeout(()=>{if(S.view==='adv'&&ADV.tab!=='k'&&advNewL().length)renderAdv()},2000);return} /* القفل فوق الشاشة: لسا ما شاف شي */
+  const L=advNewL(),low=advLive().filter(x=>{const p=x.c==='r'&&ADV.F&&ADV.F[advKey(x)];return p&&p.s!=null&&!advNew(x)&&nv(x.v)<p.s-Math.max(1,Math.abs(p.s)*.25)});if(!L.length&&!low.length)return;
+  if(L.length&&!Object.keys(ADV.nw).length)ADV.nwAt=Date.now();for(const x of L)ADV.nw[advKey(x)]=advNew(x);
+  for(const x of L.concat(low)){const k=advKey(x),{z,...p}=ADV.F[k]||{d:ADV.d,l:ADV.d};ADV.F[k]={...p,...advSaw(x),t:new Date().toISOString()}}
+  advPut();advMemo();advBadge()}
+/* شافهن من الجهاز التاني؟ الرقم بيروح من هون كمان */
+async function advSync(){if(!advOK()||!S.db||document.hidden||atOffline()||!ADV.L||!ADV.F||!advNewL().length)return;const f=await freshDoc('fin/adv');if(f.ok&&f.v&&f.v.L&&ADV.F){ADV.F=advMerge(ADV.F,f.v.L);advMemo();advBadge()}}
+function advBadge(){const b=$('#advbadge');if(b){const n=ADV.L?advNewL().length:0;b.hidden=!n;b.textContent=n}}
 const advAt=()=>`${chD(ADV.at)==='اليوم'?'اليوم':`<span class="num">${chD(ADV.at)}</span>`} ${chT(ADV.at)}`;
 const advDate=x=>{const p=ADV.F&&(ADV.F[advKey(x)]||{d:ADV.d}),n=p?ddiff(ADV.d,p.d):0,hi=`لغاية <span class="num">${dmy(addDays(ADV.d,-1))}</span>`;
   return`<small class="advdt">🗓 ${p?`<b>تاريخ النصيحة: <span class="num">${dmy(p.d)}</span></b>${p.b?' أو قبل':` (${n<1?'اليوم':n===1?'مبارح':'من '+advDay(n)})`}<br>`:''}<span class="muted">أرقامها: ${ADV_DT[x.k]==='h'?hi:ADV_DT[x.k]==='m'?`المخزون ${advAt()}، والمبيع ${hi}`:advAt()}</span></small>`};
 /* آخر حساب محفوظ عالجهاز، مشان ما ينعاد كل مرة */
-function advMemo(){const L=advLive();LS.set('thiqa-adv',JSON.stringify({d:today(),at:Date.now(),n:L.length,hot:L.filter(x=>x.c==='r').length,t:L.slice(0,2).map(x=>x.t)}))}
+function advMemo(){const L=advLive();LS.set('thiqa-adv',JSON.stringify({d:today(),at:ADV.at||Date.now(),n:L.length,nw:advNewL().length,t:L.slice(0,2).map(x=>x.t)}))}
 function advPaint(){
-  const b=$('#advbadge');if(b){const n=ADV.L?advLive().filter(x=>x.c==='r').length:0;b.hidden=!n;b.textContent=n}if(S.view==='adv')renderAdv()}
+  advBadge();if(S.view==='adv')renderAdv()}
 /* بالخلفية بعد ما تفتح الرئيسية: مرة كل 3 ساعات، مشان ما يبطّئ شي */
-function advIdle(){if(!advOK()||document.hidden||ADV.busy||!S.loaded)return;let m=null;try{m=JSON.parse(LS.get('thiqa-adv')||'null')}catch(e){}if(m&&m.d===today()&&Date.now()-m.at<108e5)return;advLoad()}
-function advShow(){ADV.tab='';ADV.why='';ADV.q='';ADV.all=false;renderAdv();advLoad(repStale())}
-const advCard=x=>`<div class="card advc" style="border-inline-start-color:var(${ADV_T[x.c][1]})"><div class="scr"><b class="advt">${x.t}</b><span class="chip ${ADV_T[x.c][0]}">${x.g}</span></div>${advDate(x)}<span>${x.x}</span>${x.y?`<span><b>ليش؟</b> ${x.y}</span>`:''}<span class="advd">👈 ${x.d}</span><small class="muted">الثقة ${x.cf[0]}: ${x.cf[1]}</small>
+function advIdle(){if(!advOK()||document.hidden||ADV.busy||!S.loaded)return;let m=null;try{m=JSON.parse(LS.get('thiqa-adv')||'null')}catch(e){}if(m&&m.d===today()&&Date.now()-m.at<108e5&&(ADV.L||!m.nw)){advSync();return}advLoad()}
+function advShow(){if(Date.now()-ADV.nwAt>18e5)ADV.nw={};ADV.tab='';ADV.why='';ADV.q='';ADV.all=false;renderAdv();advLoad(repStale())}
+const advCard=x=>`<div class="card advc" style="border-inline-start-color:var(${ADV_T[x.c][1]})"><div class="scr"><b class="advt">${x.t}</b><span class="advtg">${ADV.nw[advKey(x)]?`<span class="chun">${ADV.nw[advKey(x)]}</span>`:''}<span class="chip ${ADV_T[x.c][0]}">${x.g}</span></span></div>${advDate(x)}<span>${x.x}</span>${x.y?`<span><b>ليش؟</b> ${x.y}</span>`:''}<span class="advd">👈 ${x.d}</span><small class="muted">الثقة ${x.cf[0]}: ${x.cf[1]}</small>
   ${ADV.why===x.k?`<div class="advw">${x.w}</div>`:''}<div class="advb"><button class="btn sm primary" type="button" ${x.b[1]}>${x.b[0]}</button><button class="btn sm" type="button" data-act="adv-why" data-k="${x.k}" aria-expanded="${ADV.why===x.k}">${ADV.why===x.k?'إخفاء':'من وين الرقم؟'}</button><button class="btn sm" type="button" data-act="adv-later" data-k="${x.k}">بعدين</button></div></div>`;
 function renderAdv(){const el=$('#v-adv');if(!el||!advOK())return;
   if(!ADV.L){el.innerHTML=ADV.err?'<div class="empty"><b>ما قدرت اقرا الدفاتر</b><span>تأكد من الإنترنت وجرّب كمان مرة.</span></div><button class="btn primary" type="button" data-act="adv-go">جرّب مرة تانية</button>':'<div class="empty">عم راجع دفاترك…</div>';return}
-  const L=advLive(),V=ADV.all?L:L.slice(0,6),h=new Date().getHours(),z=ADV.L.length-L.length,nm=n=>n===1?'شغلة وحدة':n===2?'شغلتين':n<=10?n+' شغلات':n+' شغلة';
+  if(ADV.tab!=='k')advSee();const isN=x=>ADV.nw[advKey(x)]?1:0,L=advLive().sort((a,b)=>isN(b)-isN(a)),nw=L.filter(isN).length,V=ADV.all?L:L.slice(0,6),h=new Date().getHours(),z=ADV.L.length-L.length,nm=n=>n===1?'شغلة وحدة':n===2?'شغلتين':n<=10?n+' شغلات':n+' شغلة';
   const lt=$('#advlt'),lf=lt&&document.activeElement===lt?lt.value:null,seg=`<div class="seg" role="group" aria-label="المستشار">${[['','💡 نصايح'],['k','📊 لوحة القيادة']].map(([v,t])=>`<button type="button" data-act="adv-tab" data-k="${v}" aria-pressed="${ADV.tab===v}">${t}</button>`).join('')}</div>`;
   if(ADV.tab==='k'){el.innerHTML=advU(seg+pfBar()+advKpis());if(lf!=null&&$('#advlt')){$('#advlt').value=lf;$('#advlt').focus()}return}
-  el.innerHTML=advU(seg+pfBar()+`<div class="card" style="gap:3px"><b class="advt">${h<12?'صباح الخير':'مسا الخير'} 👋 ${L.length?'عندي '+nm(L.length):'ما عندي شي مهم هلق'}</b><span class="small muted">الأهم أول. من دفاترك، وأنا بقرا بس وما بغيّر شي.${ADV.err?' ⚠️ ما قدرت حدّث، هي آخر مراجعة.':''}</span><small class="muted">آخر مراجعة: ${advAt()}.${ADV.off?' بلا إنترنت، الأرقام من آخر نسخة عجهازك.':''}${ADV.F&&L.some(x=>(ADV.F[advKey(x)]||{}).b)?' «أو قبل» يعني كانت طالعة قبل ما نبلّش نسجّل التواريخ.':''}</small></div>
+  el.innerHTML=advU(seg+pfBar()+`<div class="card" style="gap:3px"><b class="advt">${h<12?'صباح الخير':'مسا الخير'} 👋 ${L.length?'عندي '+nm(L.length):'ما عندي شي مهم هلق'}</b>${L.length?`<span class="advnw">${nw?`<span class="chun">${nw}</span> ${nw===1?'تحذير لازم تشوفه، هو أول واحد تحت.':'تحذيرات لازم تشوفهن، هنن أول شي تحت.'}`:'✓ ما في تحذير جديد.'}</span>`:''}<span class="small muted">الأهم أول. من دفاترك، وأنا بقرا بس وما بغيّر شي.${ADV.err?' ⚠️ ما قدرت حدّث، هي آخر مراجعة.':''}</span><small class="muted">آخر مراجعة: ${advAt()}.${ADV.off?' بلا إنترنت، الأرقام من آخر نسخة عجهازك.':''}${ADV.F&&L.some(x=>(ADV.F[advKey(x)]||{}).b)?' «أو قبل» يعني كانت طالعة قبل ما نبلّش نسجّل التواريخ.':''}</small></div>
    <div class="advg">${V.map(advCard).join('')}</div>
    ${L.length>V.length?`<button class="btn" type="button" data-act="adv-all">وكمان ${nm(L.length-V.length)} ←</button>`:''}
    ${z?`<button class="btn sm" type="button" data-act="adv-back">↩️ رجّع اللي أجّلته (${z})</button>`:''}${advQs()}`)}
@@ -8896,9 +8916,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="adv-
   else if(a==='adv-go'){ADV.err=false;renderAdv();advLoad(true)}
   else if(a==='adv-sug')advSugSheet();
   else if(a==='adv-saveq'||a==='adv-savel')fguard(()=>advSave(a==='adv-saveq'?'q':'l'));
-  else if(a==='adv-later'){const x=(ADV.L||[]).find(y=>y.k===k);if(x)fguard(async()=>{await finSave({advZ:{...advZ(),[k]:{u:addDays(today(),3),v:r2(nv(x.v))}}});advMemo();advPaint();toast('بذكّرك فيها بعد 3 أيام، أو قبل إذا ساء الوضع')})}
+  else if(a==='adv-later'){const x=(ADV.L||[]).find(y=>y.k===k);if(x)fguard(async()=>{await finSave({advZ:{...advZ(),[k]:{u:addDays(today(),3),v:r2(nv(x.v))}}});if(ADV.F){const q=advKey(x),{s,n,...p}=ADV.F[q]||{d:ADV.d,l:ADV.d};ADV.F[q]={...p,z:1,t:new Date().toISOString()};delete ADV.nw[q];advPut()}advMemo();advPaint();toast('بذكّرك فيها بعد 3 أيام، أو قبل إذا ساء الوضع')})}
   else if(a==='adv-back')fguard(async()=>{await finSave({advZ:{}});advMemo();advPaint()})});
 setTimeout(advIdle,9000);setInterval(advIdle,6e5);
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!ADV.L)return;if(S.view==='adv'&&ADV.tab!=='k'&&advNewL().length)renderAdv();else advSync()});
 
 /* ===== 🕵️ الكشّاف (2026-12-23): عروض المنافسين من المنشورات العلنية. الجولات بتشتغل برّا التطبيق وبتكتب بالسيرفر (scout.sql)، هون العرض للمدير بس ===== */
 const SC={ar:null,fac:null,facE:'',facC:'',gC:'gift',arS:[],arE:'',arC:'',arN:60,arM:'',yw:null,ywC:'',ywM:'',go:null,goT:0,key:null,tab:'new',L:null,shops:[],run:null,shots:[],un:0,err:'',star:false,busy:false,mark:''};
@@ -8907,7 +8928,8 @@ const SC_HAVE={no:'ناقصك',low:'رصيدك خلص',ok:'عندك متلها'}
 const scUrl=u=>/^https:\/\//.test(u||'')?u:'';
 function scBadge(){for(const i of['#scbadge']){const b=$(i);if(b){const n=SC.un+MK.un;b.hidden=!n;b.textContent=n>99?'99+':n}}}
 async function scCount(){if(!scOK()||!S.db||document.hidden)return;try{const a=await S.db.table('acc_scout','?select=id&hid=is.false&at=gt.'+encodeURIComponent(LS.get('thiqa-scout-at')||'2000-01-01')+'&limit=100')||[];SC.un=a.length;scBadge()}catch(e){}}
-async function scShow(){SC.mark=LS.get('thiqa-scout-at')||'';renderScout();if(scA())arLoad();await scLoad();if(!SC.err&&SC.L&&SC.L.length){LS.set('thiqa-scout-at',SC.L.reduce((m,x)=>x.at>m?x.at:m,SC.mark));SC.un=0;scBadge()}}
+/* الرقم الأحمر للي ما انشاف بخانة «الجديد»: بتنفتح عليها، والجداد أول شي وعليهن علامة */
+async function scShow(){SC.mark=LS.get('thiqa-scout-at')||'';if(SC.un)SC.tab='new';renderScout();if(scA())arLoad();await scLoad();if(!SC.err&&SC.L&&SC.L.length){LS.set('thiqa-scout-at',SC.L.reduce((m,x)=>x.at>m?x.at:m,SC.mark));SC.un=0;scBadge()}}
 const scDay=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10);
 async function scLoad(){if(!scOK()||!S.db)return;const t=S.db.table;
   try{const[a,b,c,d]=await Promise.all([t('acc_scout','?hid=is.false&or=(star.is.true,day.is.null,day.gte.'+scDay(45)+')&select=*&order=day.desc.nullslast,id.desc&limit=300'),t('acc_scout_shops','?select=*&order=live.desc,id&limit=200'),t('acc_scout_run','?select=at,n,note&order=id.desc&limit=1'),t('acc_scout_shot','?select=id,at,txt,done,res&order=id.desc&limit=10')]);
@@ -8919,7 +8941,7 @@ const scWhen=(x,w)=>`<span class="scdt">🗓 ${x.day?`${w} <b class="num">${dmy(
 /* الدليل بيبيّن لحاله بسطر 🔥، فما منعيده بالملاحظة */
 const scNote=x=>x.hot_t?String(x.note||'').replace(x.hot_t,'').replace(/^[\s.،]*(و(?=\d))?/,''):x.note||'';
 function scCard(x){const u=scUrl(x.url),nw=SC.mark&&x.at>SC.mark;
-  return `<div class="card sccard${nw?' scnew':''}"><div class="scr"><b>${esc(x.title)}</b>${x.have?`<span class="sctag ${x.have}">${SC_HAVE[x.have]}</span>`:''}</div>
+  return `<div class="card sccard${nw?' scnew':''}"><div class="scr"><b>${esc(x.title)}</b><span class="advtg">${nw?'<span class="chun">جديد</span>':''}${x.have?`<span class="sctag ${x.have}">${SC_HAVE[x.have]}</span>`:''}</span></div>
    <span class="small muted">${esc([x.shop,x.city].filter(Boolean).join('، '))}${x.code?` · <span class="num">${esc(x.code)}</span>`:''}</span>${scWhen(x,'تاريخ المنشور:')}
    ${x.price?`<div class="scr"><span class="scp">${esc(x.price)}${x.usd!=null?` <span class="small muted num">≈ ${money(nv(x.usd))}</span>`:''}</span><span class="sctag ${x.conf==='w'?'ok':'low'}">${SC_CONF[x.conf]||''}</span></div>`:''}
    ${x.hot_t?`<span class="arhot">🔥 ${esc(x.hot_t)}</span>`:''}${scNote(x)?`<span class="small">${esc(scNote(x))}</span>`:''}
@@ -9079,7 +9101,7 @@ function scBody0(){if(SC.err)return `<div class="empty"><b>${SC.err}</b><button 
   if(!SC.L)return '<div class="empty">عم حمّل…</div>';
   if(SC.tab==='shops')return `<form id="scform" class="chform"><input id="scin" maxlength="300" placeholder="اسم محل أو رابط صفحته" aria-label="اسم المنافس أو رابطه" style="flex:1;min-width:0;min-height:44px;border:1px solid var(--edge);border-radius:12px;background:var(--surface);padding:0 12px"><button class="btn primary" type="submit">ضيف</button></form>
     <div class="list">${SC.shops.map(h=>{const u=h.handle?({ig:'https://www.instagram.com/'+encodeURIComponent(h.handle)+'/',fb:'https://www.facebook.com/'+encodeURIComponent(h.handle),tt:'https://www.tiktok.com/@'+encodeURIComponent(h.handle)})[h.net]:'';return `<div class="row"><span class="who"><b>${esc(h.name)}</b><small>${esc([h.city,h.info].filter(Boolean).join(' · ')||'الكشّاف بيدوّر عليه بالجولة الجاية')}${h.wk&&!h.live?' · بينقرا مرة بالأسبوع':''}</small></span>${u?`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">صفحته</a>`:''}<button class="btn sm" type="button" data-act="sc-live" data-id="${h.id}">${h.live?'وقّف':h.wk?'كل يوم':'تابعه'}</button></div>`}).join('')||'<div class="empty">ما في منافسين بعد.</div>'}</div>`;
-  let L=SC.L;if(SC.tab==='price')L=L.filter(x=>x.price);if(SC.star)L=L.filter(x=>x.star);if(SC.hot)L=L.filter(x=>x.hot_t);
+  let L=SC.L;if(SC.tab==='price')L=L.filter(x=>x.price);if(SC.star)L=L.filter(x=>x.star);if(SC.hot)L=L.filter(x=>x.hot_t);if(SC.mark)L=L.slice().sort((a,b)=>(b.at>SC.mark)-(a.at>SC.mark));
   return `<label class="small" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="scstar"${SC.star?' checked':''} style="width:auto"> المهم بس ⭐</label><label class="small" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="schot"${SC.hot?' checked':''} style="width:auto"> اللي عليه طلب بس 🔥</label>`+(L.length?`<div class="scgrid sec">${L.map(scCard).join('')}</div>`:`<div class="empty">${SC.star?'ما علّمت شي مهم بعد.':SC.hot?'ما في منشور عليه دليل طلب. شيل علامة 🔥 لتشوف الجديد.':'ما في شي بعد. أول ما الكشّاف يلاقي عرض بيطلع هون.'}</div>`)}
 function renderScout(){const el=$('#v-scout');if(!el||!scOK())return;const r=SC.run,A=scA(),w=SC.shots.filter(x=>!x.done).length,ld=SC.shots.find(x=>x.done&&x.res),WB=SC.tab==='price'&&mkOwn()&&MK.m==='web',qf=document.activeElement&&document.activeElement.id==='mk-wq'?document.activeElement.selectionStart:-1;
   el.innerHTML=`${A||WB?'':`<div class="small muted">${r?`آخر جولة: ${chD(r.at)==='اليوم'?'اليوم '+chT(r.at):chD(r.at)+' '+chT(r.at)} · ${r.n?r.n+' جديد':'ما في جديد'}${r.note?'<br>'+esc(r.note):''}`:'الكشّاف لسا ما عمل ولا جولة.'}</div>`}
