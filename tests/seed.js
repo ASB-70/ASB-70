@@ -25,6 +25,7 @@ for(let k=0;k<25;k++)put('cash/'+day(k),{date:day(k),rate:152,open:{usd:1840,syp
 put('fin/main',{cats:[]});
 put('roles/saif@thiqa.local',{role:'sales',name:'سيف'});put('roles/asb70@thiqa.local',{role:'view',name:'المؤسس'});
 put('pimg/a',{list:[]});
+{const s=docs['meta/stock'].data;put('sx/stock',{...s,items:Object.fromEntries(Object.entries(s.items).map(([k,{q,w}])=>[k,{q,w}]))})}
 put('sx/customers',{list:N.map((n,i)=>({id:'c'+i,name:n,city:C[i%8],phone:'09440000'+pad(i)}))});
 const img=Object.entries(pi);for(let i=0;i<img.length;i+=40)put('pimg/p'+i/40,{list:img.slice(i,i+40).map(([k,d])=>({c:k,d}))});
 module.exports={docs,codes,imgs,day,N};
