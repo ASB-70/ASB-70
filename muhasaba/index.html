@@ -1604,16 +1604,22 @@ async function stmtSheet(n){
 function outBox(cv,name,extra,re){
   const box=$('#stmtbox');if(!box)return;S.stmtCv=cv;S.outName=name;S.outRe=re||null;S.outNP=false;S.npL=null;S.outCtx=S.nextCtx||null;S.nextCtx=null;const c=cust(S.cid),num=c?waNum(c.phone):'';
   S.outM='c';box.className='sec';box.innerHTML=`${S.dl?`<div class="grid2"><button class="btn primary" type="button" data-act="save-stmt">حفظ كصورة</button><button class="btn primary" type="button" data-act="save-pdf">حفظ كملف PDF</button></div>`:`<div class="note">اضغط مطوّلاً على الصورة ثم «حفظ» أو «مشاركة».</div>`}
-    ${window.Android&&typeof window.Android.sendToCompany==='function'&&num?`<div class="grid2"><button class="btn wa" type="button" data-act="wa-direct" data-kind="png">إرسال الصورة لواتساب الزبون</button><button class="btn wa" type="button" data-act="wa-direct" data-kind="pdf">إرسال PDF لواتساب الزبون</button></div>`:''}
-    ${!(window.Android&&typeof window.Android.sendToCompany==='function')?`<div class="grid2"><button class="btn wa" type="button" data-act="share-out" data-kind="png">إرسال الصورة</button><button class="btn wa" type="button" data-act="share-out" data-kind="pdf">إرسال PDF</button></div>`:''}
+    <div id="out-wa" style="display:contents"></div>
     ${S.outRe?`<div class="seg" role="group" aria-label="نوع النسخة" id="out-seg" style="margin:0"><button type="button" data-act="out-mode" data-m="c" aria-pressed="true">🧾 الزبون</button><button type="button" data-act="out-mode" data-m="w" aria-pressed="false">${S.wh.length>1?'👷 الصانع':'🙈 بلا أسعار'}</button><button type="button" data-act="out-mode" data-m="s" aria-pressed="false">🚚 الشحن</button>${/^(فاتورة|مسودة) /.test(name)?'<button type="button" data-act="out-mode" data-m="a" aria-pressed="false">🕶 بلا اسم</button>':''}</div>`:''}
     ${S.outCtx?`<div class="small" id="prline">${prLine(S.outCtx.printed)}</div>`:''}<button class="btn" type="button" data-act="print-out">🖨 طباعة</button>
-    ${num?`<a class="btn wa" href="https://wa.me/${num}" target="_blank" rel="noopener">فتح محادثة الزبون في واتساب</a>`:''}
-    <span class="small muted">«إرسال الصورة» يفتح قائمة المشاركة ← اختر واتساب ثم الزبون. إذا ما ظهرت القائمة (اللابتوب) تُنسخ الصورة ويُفتح واتساب الزبون فتلصقها بـ Ctrl+V.</span>
-    <span class="small muted">على الآيفون تظهر قائمة المشاركة وتختار واتساب مباشرة. على أندرويد يُحفظ الملف ثم ترفقه في محادثة الزبون.</span>
+    <div id="out-tip" style="display:contents"></div>
     ${extra||''}
     <img alt="${esc(name)}" src="${cv.toDataURL('image/png')}" style="width:100%;border:1px solid var(--line);border-radius:10px">
-    <button class="btn" type="button" data-act="close">إغلاق</button>`;
+    <button class="btn" type="button" data-act="close">إغلاق</button>`;outWa();
+}
+/* مين بيستلم الورقة؟ نسخة الصانع والشحن بتروح لمجموعة الموظفين أو مكتب الشحن، فالمحادثة بيختارها اللي عم يبعت من قائمة المشاركة. وباقي النسخ دغري لرقم الزبون (سام 2026-12-30) */
+const outPick=()=>S.outM==='w'||S.outM==='s';
+function outWa(){const A=$('#out-wa'),T=$('#out-tip');if(!A||!T)return;const c=cust(S.cid),num=c?waNum(c.phone):'';
+  if(outPick()){const w=S.outM==='s'?'لمكتب الشحن':'للموظفين';
+    A.innerHTML=`<div class="grid2"><button class="btn wa" type="button" data-act="share-out" data-kind="png">إرسال الصورة ${w}</button><button class="btn wa" type="button" data-act="share-out" data-kind="pdf">إرسال PDF ${w}</button></div>`;
+    T.innerHTML=`<span class="small muted">إنت بتختار المحادثة: اختار واتساب من القائمة، وبعدها ${S.outM==='s'?'محادثة مكتب الشحن':'مجموعة الموظفين'} أو أي محادثة بدك ياها.${pvMob()?'':' إذا ما طلعت القائمة، الصورة بتنتسخ: افتح المحادثة واكبس Ctrl+V.'}</span>`;return}
+  A.innerHTML=`${window.Android&&typeof window.Android.sendToCompany==='function'&&num?`<div class="grid2"><button class="btn wa" type="button" data-act="wa-direct" data-kind="png">إرسال الصورة لواتساب الزبون</button><button class="btn wa" type="button" data-act="wa-direct" data-kind="pdf">إرسال PDF لواتساب الزبون</button></div>`:''}${!(window.Android&&typeof window.Android.sendToCompany==='function')?`<div class="grid2"><button class="btn wa" type="button" data-act="share-out" data-kind="png">إرسال الصورة</button><button class="btn wa" type="button" data-act="share-out" data-kind="pdf">إرسال PDF</button></div>`:''}`;
+  T.innerHTML=`${num?`<a class="btn wa" href="https://wa.me/${num}" target="_blank" rel="noopener">فتح محادثة الزبون في واتساب</a>`:''}<span class="small muted">«إرسال الصورة» يفتح قائمة المشاركة ← اختر واتساب ثم الزبون. إذا ما ظهرت القائمة (اللابتوب) تُنسخ الصورة ويُفتح واتساب الزبون فتلصقها بـ Ctrl+V.</span><span class="small muted">على الآيفون تظهر قائمة المشاركة وتختار واتساب مباشرة. على أندرويد يُحفظ الملف ثم ترفقه في محادثة الزبون.</span>`;
 }
 
 /* ---------- invoices ---------- */
@@ -2027,7 +2033,7 @@ async function invView(id){
   outBox(cv,'فاتورة '+inv.no+' '+c.name,`${inv.void?`<div class="note" style="background:var(--debt-bg);color:var(--debt);order:-1"><b>🚫 فاتورة ملغاة</b> · ${esc(whenTxt(inv.void.at))} · السبب: ${esc(inv.void.why||'')}</div>`:''}<div class="card" ${isSeller()?'hidden style="display:none"':''}><div class="sechead"><b>ربح الفاتورة</b>${pmode()!=='num'?`<button class="btn sm" type="button" data-act="pshow">${S.pshow?'🙈 إخفاء الربح':'👁 إظهار الربح'}</button>`:'<small>يظهر لك فقط، لا يُطبع</small>'}</div>${inv.profit==null?'<span class="muted small">أُنشئت قبل نظام المخزون، لا يوجد حساب ربح.</span>':`<div class="trio"><div style="background:var(--sunk)"><span style="color:var(--muted)">رأس المال</span><b class="num" style="color:var(--ink)">${pc(money(inv.costTotal||0))}</b></div><div style="background:var(--sunk)"><span style="color:var(--muted)">البيع</span><b class="num" style="color:var(--ink)">${money(inv.total)}</b></div><div style="background:var(--credit-bg)"><span style="color:var(--credit)">الربح${inv.costTotal?' '+pc(Math.round(inv.profit/inv.costTotal*100)+'%'):''}</span><b class="num" style="color:var(--credit)">${pc(money(inv.profit))}</b></div></div>${profList(inv)}${inv.noCost?`<span class="note">${inv.noCost} مادة بدون تكلفة مسجّلة، لم تدخل في رأس المال ولا في الربح.</span>`:''}`}</div>${retsHTML(inv)}${imvCard(c,inv)}${c.walkin?'':`<button class="btn" type="button" data-open="${esc(c.id)}">👤 فتح حساب الزبون (الكشف والحركات)</button>`}${inv.void?'':isOwner()?`<button class="btn" type="button" data-act="f-ret">↩️ إرجاع بضاعة من هالفاتورة</button>${imvOK(c,inv)?`<button class="btn" type="button" data-act="f-imv">🔀 نقل الفاتورة لحساب زبون تاني</button>`:''}<div class="grid2"><button class="btn" type="button" data-act="edit-inv">تعديل الفاتورة</button><button class="btn danger" type="button" data-act="f-inv-void">إلغاء الفاتورة</button></div>`:''}`,np=>drawInvoice(c,inv,{noPrice:np}));S.npL=npW();{const nb=$('#np-btn');if(nb&&S.npL)nb.textContent=S.npL[0]}
 }
 const SHAM={name:'عبدالسلام عبدالملك بادنجكي',code:'04cf902ccf1826f782db2c391cb0e48b',img:new Image()};SHAM.img.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAVwAAAFcAQAAAACsbTuBAAABmklEQVR42u1bMW4DMQwji+7y/3/XH9gvYAfJPhfp0KwVhQwOzIkRKEpyKPw51gfeCIMNNvi/giFdyhHSrANCL1emrhX4EwAiEwIEmF8XtaifV6auJ5gkBwBoQhOIRzHOlanrqBtXMFQqEeIWDVPn3AAggID22dQ5N04aZGIwJrfZkKnrDF7MyH6k3EVajvvK1PXTjbt2VHvye1kxdV3nGykUOdnYJjTbFk1Inm901Y01AGgNLWrx7mGftDF1DXUjlBJR80/pGXRcemLd6Kkb5S5KNwZiIsStHvJctKtu1CA0toAc3diSYt3oXFOyfLxmxXah9qKt/cbToYROb/J4UetGY90ocZBuR1pXcm70nZk/K7Z0not1v3gt3UxdPy96xRGKOu+yYr/RE8wTZ5OydYOj6guHqev+7iv3KQyd+oK9YTF16P3uiwMc0Bc1awn7bGZNXe+3PbmKRepGTMbk4h6cmrreuRGTISyevZvWAMCYpq75u6/qYUP5wTYepq5pbqzr91+sFz5lSudetJm6bmD6P48GG2zwm+BvVX8sVLjwmCwAAAAASUVORK5CYII=';
-const outSeg=m=>{S.outM=m;document.querySelectorAll('#out-seg [data-act=out-mode]').forEach(z=>z.setAttribute('aria-pressed',String(z.dataset.m===m)))};
+const outSeg=m=>{S.outM=m;document.querySelectorAll('#out-seg [data-act=out-mode]').forEach(z=>z.setAttribute('aria-pressed',String(z.dataset.m===m)));outWa()};
 /* كود المادة على كل نسخ الفاتورة وبكل الأوضاع (Sam 2026-12-22): السطر المحفوظ بلا كود بياخد كوده من اسم المادة، والمادة الحرة ما إلها كود */
 const lineCode=it=>it.fr?String(it.code||''):(codeOf(it)||String(it.code||''));
 /* الكود الطويل (طقم B16-1..4) بيصغر خطه بدل ما ينقص */
@@ -5640,13 +5646,13 @@ document.addEventListener('click',e=>{
   if(a==='lg-del'){const id=b.dataset.id;if(S.armed!=='lg'+id){S.armed='lg'+id;renderEmp();return}const e=emp(S.eid),l=e&&(e.log||[]).find(x=>x.id===id);if(!l)return;
     guard(async()=>{if(l.cash&&(!lockGuard(l.cash)||!await dlNeed(l.cash)))return;audit('staff-del','حذف حركة موظف',{name:e.name,k:LGL[l.type]||l.type,a:l.a,cur:l.cur,d:l.d});await S.db.doc('staff/'+e.id).update({log:e.log.filter(x=>x.id!==id&&x.hset!==id&&!(l.hset&&x.id===l.hset))});if(l.cash)await cashRemove(l.cash,x=>x.ltx===id);S.armed=null;toast('حُذفت')});return}
   if(a==='emp-del'){if(S.armed!=='emp'){S.armed='emp';renderEmp();return}guard(async()=>{audit('emp-del','حذف موظف',{name:(emp(S.eid)||{}).name});await S.db.doc('staff/'+S.eid).delete();toast('حُذف الموظف');show('staff')});return}
-  if(a==='share-out'){if(!S.stmtCv)return;const c=cust(S.cid),num=c&&waNum(c.phone),kind=b.dataset.kind,nm=(S.outName||'كشف حساب')+(S.outNP?' NoPrices':'')+' '+today();b.disabled=true;
+  if(a==='share-out'){if(!S.stmtCv)return;const c=cust(S.cid),pick=outPick(),num=!pick&&c&&waNum(c.phone),kind=b.dataset.kind,nm=(S.outName||'كشف حساب')+(S.outNP?' NoPrices':'')+' '+today();b.disabled=true;
     (async()=>{try{
       const blob=kind==='pdf'?stmtPDF(S.stmtCv):await new Promise(r=>S.stmtCv.toBlob(r,'image/png'));if(!blob)throw 0;
       const file=new File([blob],fileName(nm,kind==='pdf'?'pdf':'png'),{type:kind==='pdf'?'application/pdf':'image/png'});
-      if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:S.outName});return}catch(er){if(er&&er.name==='AbortError')return}}
-      if(kind==='png'&&navigator.clipboard&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast('نُسخت الصورة. الصقها في محادثة الزبون (Ctrl+V)');if(num)window.open('https://wa.me/'+num,'_blank','noopener');return}catch(er){}}
-      if(S.dl){await S.dl.save({filename:fileName(nm,kind==='pdf'?'pdf':'png'),data:blob});toast('حُفظ الملف، أرفقه في محادثة الزبون');if(num)window.open('https://wa.me/'+num,'_blank','noopener')}else toast('المشاركة غير متاحة هنا. اضغط مطوّلاً على الصورة.')
+      if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:S.outName,...(pick&&pvMob()?{text:S.outName}:{})});return}catch(er){if(er&&er.name==='AbortError')return}}
+      if(kind==='png'&&navigator.clipboard&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast(pick?'انتسخت الصورة. افتح المحادثة اللي بدك ياها واكبس Ctrl+V':'نُسخت الصورة. الصقها في محادثة الزبون (Ctrl+V)');if(num)window.open('https://wa.me/'+num,'_blank','noopener');return}catch(er){}}
+      if(S.dl){await S.dl.save({filename:fileName(nm,kind==='pdf'?'pdf':'png'),data:blob});toast(pick?'انحفظ الملف بالتنزيلات. اسحبه للمحادثة اللي بدك ياها':'حُفظ الملف، أرفقه في محادثة الزبون');if(num)window.open('https://wa.me/'+num,'_blank','noopener')}else toast('المشاركة غير متاحة هنا. اضغط مطوّلاً على الصورة.')
     }catch(er){if(!er||er.code!=='declined')toast('تعذّر الإرسال')}finally{b.disabled=false}})();return}
   if(a==='wa-direct'){const c=cust(S.cid),num=c&&waNum(c.phone);if(!num||!S.stmtCv)return;const send=(b64,ext,mime)=>window.Android.sendToCompany(num,S.outName,fileName(S.outName+(S.outNP?' NoPrices':'')+' '+today(),ext),mime,b64);
     try{if(b.dataset.kind==='png')send(S.stmtCv.toDataURL('image/png').split(',')[1],'png','image/png');else{const r=new FileReader();r.onload=()=>send(String(r.result).split(',')[1],'pdf','application/pdf');r.readAsDataURL(stmtPDF(S.stmtCv))}}catch(er){toast('تعذّر الإرسال المباشر')}return}
@@ -10161,7 +10167,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261230-1800';
+const BUILD='20261230-2000';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
