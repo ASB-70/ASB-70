@@ -23,4 +23,5 @@ ok(!/eyJhbGciOi[\w-]{20,}\.[\w-]{40,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{3
    if(role==='sales'){const r=await p.evaluate(()=>{ordSheet('o0');const a=!!document.querySelector('[data-act="ord-del"]');ordSheet('o2');const b=!!document.querySelector('[data-act="ord-del"]');closeSheet();return{a,b}});ok(!r.a&&r.b,T+': بيحذف مسودته هو بس')}
    ok(!p.errs.length,T+': بلا أخطاء '+p.errs.slice(0,3).join(' | '))}catch(e){ok(false,T+': '+String(e).slice(0,300))}finally{if(c)await c.ctx.close()}}};
  await Promise.all([work(),work(),work()]);
+ await require('./two')(b,ok);
  await b.close();console.log(bad.length?`\n${bad.length} FAILED`:'\nALL OK');process.exit(bad.length?1:0)})();
