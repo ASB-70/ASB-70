@@ -16,7 +16,7 @@ module.exports=async(b,ok)=>{
   ok(!p.urls.some(u=>u.includes('imgs.json')),`المتجر ${n}: ما نزّل ملف الصور الكبير`);
   await p.evaluate(()=>openProduct(0));ok(await p.evaluate(()=>!/prodimg\/t\//.test(document.querySelector('.ps-img img').src)),`المتجر ${n}: صفحة الصنف بالصورة الواضحة`);
   ok(!p.errs.length,`المتجر ${n}: بلا أخطاء ${p.errs}`);await p.context().close()}
- let p=await open({width:390,height:844},{noThumb:1}),s=await first(p);ok(s.w>0&&!/prodimg\/t\//.test(s.src),'المتجر: صورة خفيفة ناقصة ← الأصلية مكانها');await p.context().close();
+ let p=await open({width:390,height:844},{noThumb:1}),s=await first(p);ok(s.w>0&&/prodimg\/[^/]+\?v=/.test(s.src),'المتجر: صورة خفيفة ناقصة ← الأصلية مكانها '+s.src);await p.context().close();
  p=await open({width:390,height:844},{down:1});await p.waitForFunction(()=>R.every((r,i)=>imgU(i)),null,{timeout:15000}).catch(()=>{});s=await first(p);ok(!s.no&&/يتحدّث/.test(s.price)&&!s.usd&&!p.errs.length,'المتجر: السيرفر واقف ← الأصناف بتبين وبلا سعر '+p.errs);await p.context().close();
  // البرنامج: كل صورة واضحة بينعمل إلها نسخة خفيفة بالاسم اللي بيتوقعه المتجر، ومرة وحدة بس
  const o={browser:b},c=await require('./lib').open('l1366','owner',o),put=[];

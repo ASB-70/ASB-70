@@ -616,8 +616,10 @@ function thumbU(u){var m=/^(https?:\/\/[^?]+\/prodimg\/)([^?]+)\.jpg\?v=(\d+)$/.
 function putImg(list,v){var u=imgSrc(v),k="L"+(IMN++);IMG[k]=/^data:/.test(u)?u:thumbU(u);IMGH[k]=u;list.forEach(function(i){R[i][7]=k})}
 function byCode(){var a={};R.forEach(function(r,i){var k=nkC(r[0]);(a[k]=a[k]||[]).push(i)});return a}
 function ownImgs(){if(!OWN)return 0;var a=byCode(),n=0;for(var k in a){if(!OWN[k]||String(R[a[k][0]][7]).charAt(0)==="L")continue;putImg(a[k],OWN[k]);n++}return n}
-/* الخفيفة ما وصلت ← الأصلية مكانها */
-document.addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!=="IMG")return;var s=t.getAttribute("src")||"";for(var k in IMG)if(IMG[k]===s&&IMGH[k]&&IMGH[k]!==s){IMG[k]=IMGH[k];break}var m=/^(.+\/prodimg\/)t\/(.+)-(\d+)\.jpg$/.exec(s);if(m)t.src=m[1]+m[2]+".jpg?v="+m[3]},true);
+/* الخفيفة مو موجودة على السيرفر ← نسختها بمجلد الموقع store/t ← الأصلية */
+function nextSrc(s){var m=/^(.+\/prodimg\/)t\/(.+-\d+\.jpg)$/.exec(s);if(m)return"store/t/"+m[2];m=/^store\/t\/(.+)-(\d+)\.jpg$/.exec(s);return m?ORD1()+"/storage/v1/object/public/prodimg/"+m[1]+".jpg?v="+m[2]:""}
+function ORD1(){var o=(SET&&SET.ord)||{};return(String(o.url||ORD0.url).match(/^https?:\/\/[^\/\s]+/)||[""])[0]}
+document.addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!=="IMG")return;var s=t.getAttribute("src")||"",n=nextSrc(s);if(!n)return;for(var k in IMG)if(IMG[k]===s)IMG[k]=n;t.src=n},true);
 function noImg(){var a=byCode(),o=[];for(var k in a)if(!imgU(a[k][0]))o.push(k);return o}
 function lateImgs(){var o=(SET&&SET.ord)||{},u=o.url&&(o.url.match(/^https?:\/\/[^\/\s]+/)||[o.url])[0];
  window.IMGP=Promise.race([OWNP||Promise.resolve(),new Promise(function(x){setTimeout(x,20000)})]).then(function(){return lateFill(u,o.key)}).catch(function(){}).then(function(){
