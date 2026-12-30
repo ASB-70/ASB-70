@@ -1,7 +1,7 @@
 // acc-cont: تتبع الحاويات بالبحر. بيكتب المدير رقم الحاوية، والسيرفر بيجيب الخط والباخرة والمكان وموعد الوصول.
 // - مفتاح المزوّد (Traqo) ما بيطلع من السيرفر: سر TRAQO_KEY، أو سطر traqo بجدول acc_vault المقفول (بيلصقه المدير مرة وحدة من التطبيق).
 // - كل العمليات لصاحب الشركة بس، ما عدا tick (الموعد التلقائي): ما بترجّع بيانات، وما بتشتغل لنفس الحاوية أكتر من مرة كل 3 ساعات.
-// - الحاوية المضافة من قبل بتنقرا ببلاش من /shipments. /container بتنطلب بس لحاوية جديدة، لأنها بتصرف خانة من الاشتراك.
+// - الحاوية المضافة من قبل بتنقرا ببلاش من /shipments، وبتتجدّد ببلاش من /container كل نص يوم. الحاوية الجديدة بس بتصرف خانة من الاشتراك.
 // - لتبديل المزوّد: بيتغيّر قسم «المزوّد» تحت بس، والباقي بيشتغل على الشكل الموحّد Track.
 const SB = Deno.env.get('SUPABASE_URL')!;
 const SK = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -79,12 +79,33 @@ async function norm(k: string, d: Any): Promise<Track> {
   if (!pos) { const p = ll(d.latitude, d.longitude); if (p) pos = { lat: p[0], lng: p[1], at: null, kind: 'last', sp: null, port: '' } }
   return { line: str(d.sealine, 8), lineName: str(d.sealine_name, 60), st: str(d.status, 30), from: str(d.origin), to: str(d.destination), eta: day(d.eta), ata, upd: utc(d.last_synced_at || d.last_updated_at), size: str(d.containers_table?.[0]?.size_type || '', 12), ship: str(ship), atSea, dep: !atSea && next && /^VD/.test(next.code) ? next.d : null, pos, route, ev };
 }
-/* قراءة ببلاش لحاوية موجودة بالحساب. null = مو موجودة */
-async function stored(k: string, no: string): Promise<Track | 'wait' | null> {
+/* قراءة ببلاش لحاوية موجودة بالحساب. null = مو موجودة.
+   Traqo ما بيحدّث لحاله (التحديث التلقائي عنده مطفي)، و/shipments بيرجّع آخر نسخة محفوظة وبس. فإذا النسخة صار عمرها LIVE_H ساعة
+   والحاوية لسا ما وصلت، منطلب نسخة جديدة من شركة الشحن بـ/container: ببلاش للحاوية الموجودة، وإلها حد يومي، فإذا رفض منضل عالمحفوظ.
+   ونسخة /container الجديدة ما بتنحفظ عند Traqo، فـ/shipments بيضل يرجّع القديمة: have = آخر نسخة عنا، وما منرجع لأقدم منها أبداً
+   (وإلا الموعد بيرجع لورا وبيطلع إشعار غلط). من القديمة مناخد بس مكان الباخرة، لأنه بينطلب لحاله كل مرة. */
+const LIVE_H = 11;
+async function doc(k: string, no: string): Promise<Any> {
   const r = await call(k, `/shipments/${no}?include=full`);
   if (r.s === 404) return r.j?.discovery === 'queued' || r.j?.data?.discovery === 'queued' ? 'wait' : null;
-  const d = { ...(r.j.document || {}), ...(r.j.data || {}) };
-  return d.eta || d.ata || d.events_table?.length ? await norm(k, d) : 'wait';
+  return { ...(r.j.document || {}), ...(r.j.data || {}) };
+}
+async function stored(k: string, no: string, have: Track | null = null): Promise<Track | 'wait' | null> {
+  if (have?.ata) return have;
+  let d = await doc(k, no); if (!d || d === 'wait') return d;
+  const T = (x: Any) => +new Date(utc(x?.last_synced_at || x?.last_updated_at) || 0), H = +new Date(have?.upd || 0), old = Date.now() - Math.max(T(d), H) > LIVE_H * 36e5;
+  if (old && !d.ata && +(d.is_active ?? 1)) {
+    try {
+      const r = await call(k, `/container/${no}` + (/^[A-Z]{4}$/.test(d.sealine || '') ? '?sealine=' + d.sealine : ''), 60000), l = r.j?.data || {};
+      const n = await doc(k, no);
+      console.info(no, 'live', r.s, JSON.stringify({ stale: r.j?.stale ?? l.stale, why: r.j?.stale_reason ?? l.stale_reason, code: l.code ?? l.error, got: l.last_synced_at, kept: n?.last_synced_at, next: n?.next_refresh_eligible_at, now: n?.refresh_eligible_now, ata: l.ata }));
+      for (const x of [n, l.events_table?.length ? { ...d, ...l } : null]) if (x && x !== 'wait' && !x.journey_stale && T(x) >= T(d)) d = x;
+    } catch (e) { if (e instanceof Bad && e.code === 'badkey') throw e; console.warn(no, 'live', e instanceof Bad ? e.code : 'up') }
+  }
+  if (!(d.eta || d.ata || d.events_table?.length)) return have || 'wait';
+  const t = await norm(k, d);
+  if (!have || T(d) >= H) return t;
+  return have.atSea && t.pos?.kind === 'ship' && t.ship === have.ship ? { ...have, pos: t.pos } : have;
 }
 /* حاوية جديدة: بتصرف خانة وحدة */
 async function fresh(k: string, no: string, line: string): Promise<Track | 'wait' | null> {
@@ -110,18 +131,22 @@ async function pull(k: string) {
 /* gap: أقل وقت بين تحديثين لنفس الحاوية (بالثواني) */
 async function sync(k: string, gap: number, no: string | null = null) {
   const L: { no: string; line: string; fresh: boolean; age_h: number }[] = await rpc('acc_cont_claim', { p_no: no, p_gap: gap });
-  let n = 0, err = '';
-  for (const c of L) {
+  const has: Record<string, Track | null> = {}; if (L.length) for (const x of await db('acc_cont?select=no,t')) has[x.no] = x.t;
+  let n = 0, err = '', stop = false;
+  const one = async (c: typeof L[0]) => {
+    if (stop) return;
     try {
-      let t = await stored(k, c.no);
+      let t = await stored(k, c.no, has[c.no]);
       if (!t && c.fresh && c.age_h < 72) t = await fresh(k, c.no, c.line);
       if (t && t !== 'wait') { await save(c.no, t.line, t, null); n++ } else await save(c.no, '', null, t === 'wait' || c.age_h < 72 ? 'wait' : 'notfound');
     } catch (e) {
       const code = e instanceof Bad ? e.code : 'up'; if (!(e instanceof Bad)) console.error(c.no, e);
       err = code; await save(c.no, '', null, code);
-      if (code === 'badkey' || code === 'dev' || code === 'rate') break;
+      if (code === 'badkey' || code === 'dev' || code === 'rate') stop = true;
     }
-  }
+  };
+  // أربعة سوا: الطلب الجديد من شركة الشحن بياخد لحد 50 ثانية، وواحد ورا واحد بيطوّل أكتر من عمر الفنكشن
+  for (let i = 0; i < L.length; i += 4) await Promise.all(L.slice(i, i + 4).map(one));
   return { n, err };
 }
 
