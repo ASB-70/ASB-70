@@ -4602,12 +4602,12 @@ function svcTxt(e){if(!e||!e.start)return'';const to=e.end&&e.end<today()?e.end:
   const w=(n,one,two,few,many)=>n===1?one:n===2?two:n<=10?n+' '+few:n+' '+many,yy=n=>w(n,'سنة','سنتين','سنوات','سنة'),mm=n=>w(n,'شهر','شهرين','أشهر','شهر'),dd=n=>w(n,'يوم','يومين','أيام','يوم');
   if(Y>0)return yy(Y)+(M?' و'+mm(M):'');if(M>=2)return mm(M);if(M===1)return mm(1)+(D?' و'+dd(D):'');return D?dd(D):'من اليوم'}
 function weekCalc(e,ws){const we=addDays(ws,6),on=(!e.start||e.start<=we)&&(!e.end||e.end>=ws),z=()=>({usd:0,syp:0});
-  const own=ownerRole(e),r={exp:z(),sal:{usd:on&&!own?nv(e.usd):0,syp:on&&!own?nv(e.syp):0},ot:z(),late:z(),unp:z(),cut:z(),adv:z(),draw:z(),paid:z(),days:0,rows:[]};
+  const own=ownerRole(e),r={exp:z(),sal:{usd:on&&!own?nv(e.usd):0,syp:on&&!own?nv(e.syp):0},ot:z(),late:z(),fp:z(),unp:z(),cut:z(),adv:z(),draw:z(),paid:z(),days:0,rows:[]};
   for(const l of e.log||[]){if(l.type==='pay'){if(l.w===ws){r.paid.usd+=nv(l.usd);r.paid.syp+=nv(l.syp);r.rows.push(l)}continue}
     if(l.d<ws||l.d>we)continue;r.rows.push(l);
-    if(l.type==='ot')r.ot[l.cur]+=nv(l.a);else if(l.type==='late')r.late[l.cur]+=nv(l.a);else if(l.type==='advcut')r.cut[l.cur]+=nv(l.a);else if(l.type==='draw')r.draw[l.cur]+=nv(l.a);else if(l.type==='exp')r.exp[l.cur]+=nv(l.a);else if(l.type==='adv')r.adv[l.cur]+=nv(l.a);else if(l.type==='leave'&&!l.paid)r.days+=nv(l.days)}
-  for(const c of['usd','syp']){r.ot[c]=r2(r.ot[c]);r.late[c]=r2(r.late[c]);r.cut[c]=r2(r.cut[c]);r.draw[c]=r2(r.draw[c]);r.exp[c]=r2(r.exp[c]);r.adv[c]=r2(r.adv[c]);r.paid[c]=r2(r.paid[c]);r.unp[c]=r2(Math.min(r.days,WD)*r.sal[c]/WD)}
-  r.net={usd:r2(r.sal.usd+r.ot.usd-r.late.usd-r.unp.usd-r.cut.usd-r.draw.usd),syp:r2(r.sal.syp+r.ot.syp-r.late.syp-r.unp.syp-r.cut.syp-r.draw.syp)};
+    if(l.type==='ot')r.ot[l.cur]+=nv(l.a);else if(l.type==='late')r.late[l.cur]+=nv(l.a);else if(l.type==='fpcut')r.fp[l.cur]+=nv(l.a);else if(l.type==='advcut')r.cut[l.cur]+=nv(l.a);else if(l.type==='draw')r.draw[l.cur]+=nv(l.a);else if(l.type==='exp')r.exp[l.cur]+=nv(l.a);else if(l.type==='adv')r.adv[l.cur]+=nv(l.a);else if(l.type==='leave'&&!l.paid)r.days+=nv(l.days)}
+  for(const c of['usd','syp']){r.ot[c]=r2(r.ot[c]);r.late[c]=r2(r.late[c]);r.fp[c]=r2(r.fp[c]);r.cut[c]=r2(r.cut[c]);r.draw[c]=r2(r.draw[c]);r.exp[c]=r2(r.exp[c]);r.adv[c]=r2(r.adv[c]);r.paid[c]=r2(r.paid[c]);r.unp[c]=r2(Math.min(r.days,WD)*r.sal[c]/WD)}
+  r.net={usd:r2(r.sal.usd+r.ot.usd-r.late.usd-r.fp.usd-r.unp.usd-r.cut.usd-r.draw.usd),syp:r2(r.sal.syp+r.ot.syp-r.late.syp-r.fp.syp-r.unp.syp-r.cut.syp-r.draw.syp)};
   r.rem={usd:r2(r.net.usd-r.paid.usd),syp:r2(r.net.syp-r.paid.syp)};r.done=r.rows.some(l=>l.type==='pay')&&r.rem.usd<0.005&&r.rem.syp<0.005;return r}
 const fh=h=>{const m=Math.round(Math.abs(h)*60),H=Math.floor(m/60),M=m%60,w=(n,a,b,c,d)=>n===1?a:n===2?b:n+' '+(n<=10?c:d);return (H?w(H,'ساعة','ساعتين','ساعات','ساعة'):'')+(H&&M?' و':'')+(M?w(M,'دقيقة','دقيقتين','دقايق','دقيقة'):'')||'0'};
 /* رصيد الساعات بكلمات سام (2026-12-25): ناقص = «لازم يعوّض»، زايد = «إلو عندي». نفس الجملة بكل الشاشات */
@@ -4624,11 +4624,11 @@ function staffPrev(ws){const A=S.staff.filter(x=>empActive(x)&&!ownerRole(x));re
 function renderStaff(){const el=$('#v-staff');if(!S.staffLoaded){el.innerHTML='<div class="empty">جارٍ تحميل الموظفين…</div>';return}
   const ws=wkStart(today()),L=S.staff.filter(e=>S.showOld||empActive(e)).sort((a,b)=>ROLE_RK[roleOf(a)]-ROLE_RK[roleOf(b)]||(a.name||'').localeCompare(b.name||'','ar')),old=S.staff.some(e=>!empActive(e));
   el.innerHTML=`<div class="grid2"><button class="btn primary" type="button" data-act="emp-new">＋ موظف جديد</button>${old?`<button class="btn" type="button" data-act="emp-old">${S.showOld?'إخفاء من انتهى عملهم':'عرض من انتهى عملهم'}</button>`:'<span></span>'}</div>`+
-   (L.length?`<div class="list">${L.map(e=>{const r=weekCalc(e,ws),q=ownerRole(e)?r.exp:r.net;return `<button class="row" type="button" data-emp="${esc(e.id)}">${ava(e,46)}<span class="who"><b>${esc(e.name)}</b><small><span class="chip c-zero">${ROLES[roleOf(e)]}</span>${e.start?`<span>منذ <span class="num">${dmy(e.start)}</span></span>`:''}${!empActive(e)?'<span class="chip c-zero">انتهى عمله</span>':(ownerRole(e)?'':`<span class="chip ${r.done?'c-credit':'c-due'}">${r.done?'قبض راتبه':'لم يقبض بعد'}</span>${hbChip(hBal(e))}`)}</small></span>${svcMedal(e)}
+   (L.length?`<div class="list">${L.map(e=>{const r=weekCalc(e,ws),q=ownerRole(e)?r.exp:r.net;return `<button class="row" type="button" data-emp="${esc(e.id)}">${ava(e,46)}<span class="who"><b>${esc(e.name)}</b><small><span class="chip c-zero">${ROLES[roleOf(e)]}</span>${e.start?`<span>منذ <span class="num">${dmy(e.start)}</span></span>`:''}${!empActive(e)?'<span class="chip c-zero">انتهى عمله</span>':(ownerRole(e)?'':`<span class="chip ${r.done?'c-credit':'c-due'}">${r.done?'قبض راتبه':'لم يقبض بعد'}</span>${r.fp.syp||r.fp.usd?`<span class="chip c-debt">👆 حسم بصمة ${[r.fp.syp?sy(r.fp.syp):'',r.fp.usd?money(r.fp.usd):''].filter(Boolean).join(' + ')}</span>`:''}${hbChip(hBal(e))}`)}</small></span>${svcMedal(e)}
      ${ownerRole(e)||!empActive(e)?`<span class="amt"><b>${q.usd||!q.syp?money(q.usd):sy(q.syp)}</b>${q.usd&&q.syp?`<small class="num">${sy(q.syp)}</small>`:''}</span>`:(m=>`<span class="amt"><b class="${r.done?'t-credit':''}">${m.usd>0.005?money(m.usd):m.syp>0.005?sy(m.syp):nv(e.usd)&&!nv(e.syp)?money(0):sy(0)}${r.done?' ✅':''}</b>${m.usd>0.005&&m.syp>0.005?`<small class="num">${sy(m.syp)}</small>`:''}<small class="muted">المتبقي · الصافي <span class="num">${[q.usd?money(q.usd):'',q.syp||!q.usd?sy(q.syp):''].filter(Boolean).join(' + ')}</span></small></span>`)(r.rem)}</button>`}).join('')}</div>`
     :`<div class="empty"><b>لا يوجد موظفون بعد</b><span>أضف أول موظف ببياناته وراتبه الأسبوعي.</span></div>`)+staffPrev(ws)+
-   `<span class="small muted">الدوام من السبت إلى الخميس (${WD} أيام)، من 9:30 صباحاً حتى 9 مساءً، والجمعة عطلة. إجا متأخر أو طلع بكير: لازم يعوّض. بقي بعد 9 المسا: إلو عندي ساعات. بيانات الموظفين تظهر لك وحدك حتى لو شاركت الصفحة.</span>`}
-const LGL={hot:'إلو عندي ساعات',hlate:'لازم يعوّض ساعات',hset:'تسكير الساعات بالمصاري',ot:'إضافي',late:'حسم تأخير',leave:'إجازة',pay:'دفع راتب',adv:'سلفة',advcut:'خصم سلفة',draw:'استجرار',exp:'مصروف شخصي'};
+   `<span class="small muted">الدوام من السبت إلى الخميس (${WD} أيام)، من 9:30 صباحاً حتى 9 مساءً، والجمعة عطلة. إجا متأخر أو طلع بكير: لازم يعوّض. بقي بعد 9 المسا: إلو عندي ساعات. كل 3 بصمات ناقصة بنفس الأسبوع: حسم 500 ليرة. بيانات الموظفين تظهر لك وحدك حتى لو شاركت الصفحة.</span>`}
+const LGL={hot:'إلو عندي ساعات',hlate:'لازم يعوّض ساعات',hset:'تسكير الساعات بالمصاري',ot:'إضافي',late:'حسم تأخير',fpcut:'حسم بصمة',leave:'إجازة',pay:'دفع راتب',adv:'سلفة',advcut:'خصم سلفة',draw:'استجرار',exp:'مصروف شخصي'};
 function renderEmp(){const el=$('#v-emp'),e=emp(S.eid);if(!e){el.innerHTML=S.staffLoaded?'<div class="empty">هذا الموظف غير موجود.</div>':'<div class="empty">جارٍ التحميل…</div>';return}
   const ws=S.ews||wkStart(today()),we=addDays(ws,6),r=weekCalc(e,ws),isCur=ws===wkStart(today());
   const row=(l,o,sign,cls,t)=>`<span class="l ${t||''}">${l}</span><span class="n ${cls||''} ${t||''}">${sign}${money(o.usd)}</span><span class="n ${cls||''} ${t||''}">${sign}${sy(o.syp)}</span>`;
@@ -4638,8 +4638,9 @@ function renderEmp(){const el=$('#v-emp'),e=emp(S.eid);if(!e){el.innerHTML=S.sta
    ${ownerRole(e)?`<div class="ctab"><span class="h"></span><span class="h">دولار</span><span class="h">ليرة سورية</span>${row('مصروف هذا الأسبوع',r.exp,'')}${row('إجمالي كل المسحوبات',expTot(e),'','','t')}</div>
    <button class="btn primary" type="button" data-act="lg-new" data-type="exp">＋ تسجيل مصروف</button>
    <div class="note">${esc(ROLES[roleOf(e)])} لا يأخذ راتباً ثابتاً. يأخذ مصروفه بشكل مفتوح، وكل مبلغ تسجّله هون بيطلع من الصندوق إذا اخترت ذلك.</div>`:`<div class="ctab"><span class="h"></span><span class="h">دولار</span><span class="h">ليرة سورية</span>
-    ${row('الراتب الأسبوعي',r.sal,'')}${row('الإضافي',r.ot,'+','t-credit')}${row('حسم التأخير',r.late,'−','t-debt')}${row(`إجازة غير مدفوعة${r.days?' ('+f1(r.days)+' يوم)':''}`,r.unp,'−','t-debt')}${row('استجرار',r.draw,'−','t-debt')}${row('خصم السلف',r.cut,'−','t-debt')}
+    ${row('الراتب الأسبوعي',r.sal,'')}${row('الإضافي',r.ot,'+','t-credit')}${row('حسم التأخير',r.late,'−','t-debt')}${row(`إجازة غير مدفوعة${r.days?' ('+f1(r.days)+' يوم)':''}`,r.unp,'−','t-debt')}${row('حسم البصمة',r.fp,'−','t-debt')}${row('استجرار',r.draw,'−','t-debt')}${row('خصم السلف',r.cut,'−','t-debt')}
     ${row('الصافي',r.net,'')}${row('المدفوع',r.paid,'')}${row('المتبقي',r.rem,'','','t')}</div>
+   ${fpHTML(e,ws)}
    ${hrsHTML(e,ws,isCur)}
    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><button class="btn sm" type="button" data-act="lg-new" data-type="ot">＋ إضافي (مصاري)</button><button class="btn sm" type="button" data-act="lg-new" data-type="late">＋ حسم (مصاري)</button><button class="btn sm" type="button" data-act="lg-new" data-type="leave">＋ إجازة</button></div>
    <div class="grid2"><button class="btn sm" type="button" data-act="lg-new" data-type="adv">＋ سلفة</button><button class="btn sm" type="button" data-act="lg-new" data-type="advcut">− خصم سلفة</button></div>
@@ -4649,7 +4650,7 @@ function renderEmp(){const el=$('#v-emp'),e=emp(S.eid);if(!e){el.innerHTML=S.sta
    <div class="sec"><div class="sechead"><h2>حركات الأسبوع</h2><small>${r.rows.length}</small></div>
    ${r.rows.length?`<div class="list">${r.rows.map((l,i)=>[l,i]).sort((x,y)=>String(x[0].d||'').localeCompare(String(y[0].d||''))||x[1]-y[1]).map(x=>x[0]).map(l=>`<div class="row"><span class="who"><b>${l.type==='leave'?(l.kind==='sick'?'إجازة مرضية':'إجازة')+(l.paid?' مدفوعة':' غير مدفوعة'):LGL[l.type]}</b><small><span class="num">${dmy(l.d)}</span>${l.type==='leave'?`<span>${f1(nv(l.days))} يوم</span>`:''}${l.n?`<span>${esc(l.n)}</span>`:''}${l.cash?'<span class="chip c-zero">من الصندوق</span>':''}</small></span>
      <span class="amt">${l.type==='hot'||l.type==='hlate'||l.type==='hset'?(v=>`<b class="${v>0?'t-credit':'t-debt'}">${v>0?'+':'−'}${fh(v)}</b><small>ساعات</small>`)(hLog(l)):l.type==='pay'?`<b>${l.usd?money(l.usd):''}</b><small class="num">${l.syp?sy(l.syp):''}</small>`:l.type==='leave'?'':`<b class="${l.type==='ot'?'t-credit':l.type==='adv'||l.type==='exp'?'':'t-debt'}">${l.type==='ot'?'+':l.type==='adv'||l.type==='exp'?'':'−'}${cm(l.cur,nv(l.a))}</b>`}</span>
-     <button class="btn sm danger" type="button" data-act="lg-del" data-id="${esc(l.id)}">${S.armed==='lg'+l.id?'تأكيد':'حذف'}</button></div>`).join('')}</div>`:'<div class="empty">لا توجد حركات في هذا الأسبوع.</div>'}</div>
+     ${l.type==='fpcut'?`<button class="btn sm" type="button" data-act="fp-ok" data-ws="${esc(l.w||ws)}">🤝 سامحه</button>`:`<button class="btn sm danger" type="button" data-act="lg-del" data-id="${esc(l.id)}">${S.armed==='lg'+l.id?'تأكيد':'حذف'}</button>`}</div>`).join('')}</div>`:'<div class="empty">لا توجد حركات في هذا الأسبوع.</div>'}</div>
    <div class="card"><div class="sechead"><b>بيانات الموظف</b><button class="btn sm" type="button" data-act="emp-edit">تعديل</button></div>
     ${info('المنصب',ROLES[roleOf(e)])}${info('تاريخ بدء العمل',e.start&&dmy(e.start),1)}${svcTxt(e)?`<div class="sechead" style="align-items:center"><span class="muted small">مدّة الخدمة</span><span style="display:flex;align-items:center;gap:4px"><b>${esc(svcTxt(e))}</b>${svcMedal(e,true)}</span></div>`:''}${info('تاريخ نهاية العمل',e.end&&dmy(e.end),1)}${info('المواليد',e.birth&&dmy(e.birth),1)}${info('الرقم الوطني',e.nid,1)}${info('اسم الأب',e.father)}${info('اسم الأم',e.mother)}${info('الموبايل',e.phone,1)}
     ${info('الراتب الأسبوعي',[nv(e.usd)?money(nv(e.usd)):'',nv(e.syp)?sy(nv(e.syp)):''].filter(Boolean).join(' + '),1,'sal')}${info('الحالة الصحية والأمراض',e.health)}${info('ملاحظات',e.note)}
@@ -4721,6 +4722,7 @@ function paySheet(){const e=emp(S.eid);if(!e)return;const ws=S.ews||wkStart(toda
   const owe=[r.rem.syp>0.005?`<b class="num">${sy(r.rem.syp)}</b>`:'',r.rem.usd>0.005?`<b class="num">${money(r.rem.usd)}</b>`:''].filter(Boolean).join(' و ')||'<b>ولا شي</b>';
   openSheet(`<h2>دفع راتب ${esc(e.name)}</h2><span class="small muted">أسبوع <span class="num">${dmy(ws)}</span> إلى <span class="num">${dmy(addDays(ws,5))}</span></span>
    <div class="card" style="font-size:var(--fs-4);text-align:center"><span>إلو عندك: ${owe}</span></div>
+   ${fpHTML(e,ws,1)}
    ${hrsPayHTML(e,ws)}
    <form id="payform"><div class="field"><label for="pay-u">سلّمته دولار ($)</label><input id="pay-u" type="number" step="any" min="0" inputmode="decimal" placeholder="0"></div>
    <div class="field"><label for="pay-rate">سعر الصرف</label><input id="pay-rate" type="number" step="any" min="0" inputmode="decimal" value="${curRate()||''}"></div>
@@ -8446,6 +8448,36 @@ function hrsHTML(e,ws,isCur){const hb=hBal(e),L=(e.log||[]).filter(l=>l.d>=ws&&l
    ${used||man.length?`<div class="hdays">${used?rows:''}${man.length?`<div class="hday"><b>تسجيل بإيدك</b><span class="hio"></span><span class="hwhy">${man.map(l=>esc(l.n||LGL[l.type])).join(' · ')}</span>${hbNet(mv)}</div>`:''}<div class="hday tot"><b>مجموع الأسبوع</b><span class="hio"></span><span class="hwhy"></span>${hbNet(wk)}</div></div>`:''}</div>`}
 function hrsPayHTML(e,ws){const hb=hBal(e);return`<div class="card"><div class="sechead"><b>⏱ الساعات</b><b class="${hbCls(hb)}">${hbTxt(hb)}</b></div><span class="small muted">للعلم بس، ما بتغيّر الراتب.</span>${Math.abs(hb)>0.005&&ws===wkStart(today())?hrsSet(e,hb,'pay'):''}</div>`}
 {const _r=renderEmp;renderEmp=function(){_r.apply(this,arguments);const id=S.eid,ws=S.ews||wkStart(today());if(!emp(id)||ownerRole(emp(id)))return;atLoadWk(ws).then(ch=>{if(ch&&S.view==='emp'&&S.eid===id&&(S.ews||wkStart(today()))===ws)renderEmp()}).catch(()=>{})}}
+/* ---------- حسم البصمة (سام 2026-12-30): كل 3 بصمات ناقصة بنفس الأسبوع = 500 ليرة ----------
+   الحساب بالسيرفر (fp-cut.sql). هون منكتبه حركة fpcut بسجل الموظف، فبينزل من الراتب بكل الشاشات وبلا نت كمان.
+   أسبوع انقبض راتبه: ما منزيد عليه حسم، بس إذا وصلت بصمة متأخرة منشيله. */
+const FP_START='2027-01-02',fpK={in:'دخول',out:'خروج'},fpPaid=(e,ws)=>(e.log||[]).some(l=>l.type==='pay'&&l.w===ws),fpTot=x=>x.fines+x.forgiven,fpNow=(e,ws)=>((AT.fp||{})[ws]||{})[e.id];
+function fpRows(e,ws,x){const M=x.miss||[],nM=Math.floor(x.n/3),old={},out=[];for(const l of e.log||[])if(l.type==='fpcut')old[l.id]=l;
+  for(let k=x.forgiven+1;k<=fpTot(x);k++){const id='fp-'+ws+'-'+k,g=k<=nM?M.slice(k*3-3,k*3):[],d=g.length?g[2].d:ws,u=!nv(e.syp)&&nv(e.usd)>0&&nlr(curRate())>0,o=old[id];
+    out.push({id,type:'fpcut',w:ws,d:d<ws?ws:d,cur:o?o.cur:u?'usd':'syp',a:o?o.a:u?r2(x.amount/nlr(curRate())):x.amount,n:g.length?'ناقصة: '+g.map(m=>fpK[m.k]+' '+arDay(m.d)).join('، '):'3 غيابات ورا بعض'})}return out}
+async function fpSync(ws,force){if(!atOwner()||atOffline()||ws<FP_START||ws>wkStart(today()))return false;AT.fpAt=AT.fpAt||{};AT.fp=AT.fp||{};if(!force&&AT.fpAt[ws]&&Date.now()-AT.fpAt[ws]<60000)return false;AT.fpAt[ws]=Date.now();
+  let a;try{a=await S.db.table('rpc/acc_fp_week','',{method:'POST',body:JSON.stringify({p_ws:ws}),quiet:true})}catch(e){AT.fpAt[ws]=0;return false}if(!Array.isArray(a))return false;
+  const m={};for(const x of a)m[x.emp]=x;let ch=JSON.stringify(m)!==JSON.stringify(AT.fp[ws]||{});AT.fp[ws]=m;
+  const mine=l=>l.type==='fpcut'&&l.w===ws,sig=L=>JSON.stringify(L.map(l=>[l.id,l.d,l.n]).sort());
+  for(const x of a){const c=emp(x.emp);if(!c)continue;const pick=b=>{const w=fpRows(b,ws,x);return fpPaid(b,ws)?w.filter(l=>(b.log||[]).some(o=>o.id===l.id)):w};if(sig(pick(c))===sig((c.log||[]).filter(mine)))continue;
+    try{const fr=await freshDoc('staff/'+x.emp);if(!fr.ok||!fr.v)continue;const was=(fr.v.log||[]).filter(mine),w=pick(fr.v);if(sig(w)===sig(was))continue;
+      const log=[...(fr.v.log||[]).filter(l=>!mine(l)),...w];await S.db.doc('staff/'+x.emp).update({log});c.log=log;ch=true;if(w.length!==was.length)audit('fpcut',w.length>was.length?'نزل حسم بصمة':'انشال حسم بصمة',{name:c.name,a:w.reduce((n,l)=>n+l.a,0),n:w.map(l=>l.n).join(' / ')})}catch(e){console.error(e);AT.fpAt[ws]=0}}
+  return ch}
+function fpHTML(e,ws,pay){const x=fpNow(e,ws);if(!x||!atOwner())return'';const R=(e.log||[]).filter(l=>l.type==='fpcut'&&l.w===ws),sum=c=>r2(R.filter(l=>l.cur===c).reduce((n,l)=>n+nv(l.a),0)),amt=[sum('syp')?sy(sum('syp')):'',sum('usd')?money(sum('usd')):''].filter(Boolean).join(' + ');
+  if(!x.n&&!R.length&&!x.forgiven||pay&&!R.length&&!x.forgiven)return'';
+  const left=3-x.n%3;return`<div class="card fpcard"><div class="sechead"><b>👆 بصمات ناقصة</b>${R.length?`<span class="chip c-debt">حسم ${amt}</span>`:x.forgiven?'<span class="chip c-credit">🤝 سامحته</span>':`<span class="chip c-due">${x.n} من 3</span>`}</div>
+   ${(x.miss||[]).map(m=>`<span class="small">${arDay(m.d)} <span class="num">${m.d.slice(8)}/${m.d.slice(5,7)}</span>: ما بصم ${fpK[m.k]}</span>`).join('')}${x.abs3?'<span class="small">3 غيابات ورا بعض</span>':''}
+   ${R.length||x.forgiven?'':`<span class="small muted">إذا نقص ${left===1?'بصمة كمان':'بصمتين كمان'} بينزل حسم ${sy(x.amount)}.</span>`}
+   ${R.length?`<button class="btn sm" type="button" data-act="fp-ok" data-ws="${ws}">🤝 سامحه وشيل الحسم</button>`:x.forgiven&&!fpPaid(e,ws)?`<button class="btn sm" type="button" data-act="fp-back" data-ws="${ws}">↩️ رجّع الحسم</button>`:''}</div>`}
+async function fpForgive(ws,on){const e=emp(S.eid);if(!e)return;const inPay=!!$('#payform'),x=fpNow(e,ws),fr=await freshDoc('staff/'+e.id);if(!fr.ok||!fr.v){toast('ما في نت، جرّب بعد شوي');return}
+  const R=(fr.v.log||[]).filter(l=>l.type==='fpcut'&&l.w===ws),fpf={...(fr.v.fpf||{})},k=Math.max(x?fpTot(x):0,...R.map(l=>+l.id.split('-').pop()||0));if(on)fpf[ws]=k;else delete fpf[ws];
+  const log=(fr.v.log||[]).filter(l=>!(on&&l.type==='fpcut'&&l.w===ws));await S.db.doc('staff/'+e.id).update({log,fpf});e.log=log;e.fpf=fpf;audit('fpcut',on?'سامحه بحسم البصمة':'رجّع حسم البصمة',{name:e.name,a:R.reduce((n,l)=>n+l.a,0),d:ws});
+  await fpSync(ws,true);refresh();if(inPay)paySheet();toast(on?'🤝 انشال الحسم':'↩️ رجع الحسم')}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="fp-ok"],[data-act="fp-back"]');if(!b||b.disabled)return;b.disabled=true;fguard(()=>fpForgive(b.dataset.ws,b.dataset.act==='fp-ok')).finally(()=>{b.disabled=false})});
+{const _r=renderEmp;renderEmp=function(){_r.apply(this,arguments);const id=S.eid,ws=S.ews||wkStart(today());if(!emp(id)||ownerRole(emp(id)))return;fpSync(ws).then(ch=>{if(ch&&S.view==='emp'&&S.eid===id)refresh()}).catch(()=>{})}}
+{const _r=renderStaff;renderStaff=function(){_r.apply(this,arguments);if(!S.staffLoaded)return;const ws=wkStart(today());Promise.all([fpSync(ws),fpSync(addDays(ws,-7))]).then(c=>{if(c.some(Boolean)&&S.view==='staff')refresh()}).catch(()=>{})}}
+/* دفع الراتب: منتأكد من البصمات بآخر لحظة، وإذا تغيّر شي وما كتب مبلغ لسا منعيد الشاشة */
+{const _p=paySheet;paySheet=function(){_p.apply(this,arguments);const id=S.eid,ws=S.ews||wkStart(today());fpSync(ws,true).then(ch=>{const f=$('#payform');if(!ch||!f||S.eid!==id)return;if(!$('#pay-u').value&&!$('#pay-s').value)_p();else{S.payRem=weekCalc(emp(id),ws).rem;payCalc();toast('⚠️ تغيّر حسم البصمة، راجع الباقي')}}).catch(()=>{})}}
 async function saveAtt(){const day=S.F.attD;if(!lockGuard(day))return;const L=(S.staff||[]).filter(e=>empActive(e)&&!ownerRole(e));let n=0;
   for(const e of L){const g=k=>document.querySelector(`[data-att="${e.id}"][data-k="${k}"]`),tin=(g('in')||{}).value||'',tout=(g('out')||{}).value||'',abs=!!(g('abs')&&g('abs').checked),old=((e.att||{})[day])||{};
     if(!tin&&!tout&&!abs&&!old.in&&!old.out&&!old.abs)continue;if(old.in===tin&&old.out===tout&&!!old.abs===abs)continue;
@@ -10218,7 +10250,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261230-2300';
+const BUILD='20261231-0000';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
