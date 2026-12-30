@@ -2647,6 +2647,7 @@ async function drawBulletin(o){try{await Promise.race([Promise.all([document.fon
   const SR=LMo?ORate():o.cur==='syp'?nlr(curRate()):0,PX=v=>LMo?lmM(v):SR>0?syT(v,SR):pr(v),CT=!ST&&o.tier==='pt'?'pt':'price';
   const W=1080,H=1527,P=36,RH=o.imgs?92:58,first=ST?190:TR?180:300,head=86,foot=64,DF='"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif',BF='"IBM Plex Sans Arabic",Tahoma,sans-serif';
   const pics={};if(o.imgs&&TR){/* the clear photo itself (cover places belong to it), a few at a time, kept small */const Q=[...codes],run=async()=>{while(Q.length){const k=Q.shift();if(!prodImg(k))continue;const im=await loadPic(k,12000,false,true);if(!im)continue;const z=Math.min(1,700/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*z));c.height=Math.max(1,Math.round(im.naturalHeight*z));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const f=wlFill(c,wlRects(k)),q=Math.min(1,260/Math.max(f.width,f.height)),t=document.createElement('canvas');t.width=Math.max(1,Math.round(f.width*q));t.height=Math.max(1,Math.round(f.height*q));const g=t.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(f,0,0,t.width,t.height);pics[k]=t}};await Promise.all([1,2,3,4,5,6].map(run))}
+  else if(o.imgs&&LMo){if(await wlAn()){const Q=codes.filter(k=>prodImg(k)),run=async()=>{while(Q.length){const k=Q.shift(),im=await anPic(k,12000,true);if(im)pics[k]=im}};await Promise.all(Array.from({length:12},run))}}
   else if(o.imgs)await Promise.all(codes.map(k=>prodImg(k)?loadPic(k,6000,true).then(im=>{if(im)pics[k]=im}):0));
   const FB={};if(o.imgs){const F=famCollapse(codes).F;for(const c in F)for(const m of F[c].L)FB[m]=c}
   const pages=[];let pn=0,num=0;const GH=48,PG=[];{let cur=[],room=H-foot-first-56-4,last=null;const np=()=>{PG.push(cur);cur=[];room=H-foot-head-56-4};
@@ -2705,10 +2706,10 @@ const whtMain=()=>window.whiteRun?Promise.resolve():new Promise((res,rej)=>{cons
 async function whtRun(im,max,q){await whtInit();if(WHT.L.length){try{const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height,z=Math.min(1,max/Math.max(W,H)),bm=await createImageBitmap(im,{resizeWidth:Math.max(1,Math.round(W*z)),resizeHeight:Math.max(1,Math.round(H*z)),resizeQuality:'high'}),id=++WHT.n,w=WHT.L[WHT.i++%WHT.L.length];
     const o=await new Promise(r=>{const t=setTimeout(()=>{delete WHT.q[id];r(null)},20000);WHT.q[id]=v=>{clearTimeout(t);r(v)};w.postMessage({id,im:bm,max,q},[bm])});if(o&&o.b)return o}catch(e){console.error(e)}}
   await whtMain();return window.whiteRun(im,max,q)}
-/* the photo of an item or a set, whitened: {b:blob,w,h,clean}. tr = trader copy: the company sticker is covered first */
+/* the photo of an item or a set, whitened: {b:blob,w,h,clean}. tr = anonymous paper (true = trader, 2 = lira/points mode): the company sticker is covered first */
 async function whtPic(k,max,q,tr){const u=prodImg(k);if(!u)return null;const rc=tr?wlRects(k):[],key=location.origin+'/white-1/'+max+'-'+q+'/'+encodeURIComponent((u.length>400?wlHash(u):u)+(rc.length?JSON.stringify(rc):''));let c=null;
   try{c=await caches.open('muhasaba-img');const m=await c.match(key);if(m){const s=JSON.parse(m.headers.get('x-wht'));return{...s,b:await m.blob()}}}catch(e){}
-  let im=await loadPic(k,15000,false,!!tr);if(!im)return null;if(rc.length)im=wlFill(im,rc);const o=await whtRun(im,max,q);if(!o||!o.b)return null;
+  let im=await loadPic(k,15000,false,tr===true||rc.length>0);if(!im)return null;if(rc.length)im=wlFill(im,rc);const o=await whtRun(im,max,q);if(!o||!o.b)return null;
   if(c)try{await c.put(key,new Response(o.b,{headers:{'content-type':'image/jpeg','x-wht':JSON.stringify({w:o.w,h:o.h,clean:o.clean})}}))}catch(e){}return{b:o.b,w:o.w,h:o.h,clean:o.clean}}
 const ctgIm=b=>new Promise(r=>{const u=URL.createObjectURL(b),i=new Image(),f=v=>{URL.revokeObjectURL(u);r(v)};i.onload=()=>f(i);i.onerror=()=>f(null);i.src=u});
 const ctgZip=async u=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
@@ -2756,7 +2757,8 @@ async function drawCatalog(o){try{await Promise.race([Promise.all(['700 40px "Re
   const has=new Set(rows.map(r=>r.c)),setPic={};for(const r of rows)if(r.grp&&!setPic[r.grp]){const s=setOfG(r.grp);if(s)setPic[r.grp]={s,full:s.L.every(k=>has.has(k)),k:(!TR||s.L.every(k=>has.has(k)))&&prodImg(s.code)?s.code:''}}
   const need=new Map();for(const r of rows){const g=setPic[r.grp];if(g&&g.k){g.h='u'+wlHash(prodImg(g.k));need.set(g.h,g.k)}else if(r.h)need.set(r.h,r.c)}
   const max=o.hq===false?720:1000,ql=o.hq===false?.68:.74,sg=document.createElement('canvas');sg.width=sg.height=24;let di=0;const nN=need.size;
-  {const Q=[...need],run=async()=>{while(Q.length){live();const [h,k]=Q.shift();try{const R=await whtPic(k,max,ql,TR);if(R)ims[h]={w:R.w,h:R.h,b:R.b,j:new Uint8Array(await R.b.arrayBuffer())}}catch(e){console.error(e)}di++;if(o.prog)o.prog(di,nN,'الصور')}};await Promise.all([1,2,3,4,5,6].map(run))}live();
+  if(LMo&&!TR&&!await wlAn())throw new Error('covers');
+  {const Q=[...need],run=async()=>{while(Q.length){live();const [h,k]=Q.shift();try{const R=await whtPic(k,max,ql,TR||(LMo?2:false));if(R)ims[h]={w:R.w,h:R.h,b:R.b,j:new Uint8Array(await R.b.arrayBuffer())}}catch(e){console.error(e)}di++;if(o.prog)o.prog(di,nN,'الصور')}};await Promise.all([1,2,3,4,5,6].map(run))}live();
   /* the same photo saved again for another size = one photo */
   {const SG=[],sx=sg.getContext('2d',{willReadFrequently:true}),sets=new Set(Object.values(setPic).map(g=>g.h)),as={};for(const h in ims){if(sets.has(h))continue;const m=ims[h],im=await ctgIm(m.b);if(!im){delete ims[h];continue}sx.imageSmoothingQuality='high';sx.drawImage(im,0,0,24,24);const s=sx.getImageData(0,0,24,24).data.filter((v,i)=>i%4<3),a=m.w/m.h,f=SG.find(g=>Math.abs(g.a-a)<.01&&g.s.reduce((t,v,i)=>t+Math.abs(v-s[i]),0)/s.length<1.6);if(f){as[h]=f.h;delete ims[h]}else SG.push({h,a,s})}for(const r of rows)if(as[r.h])r.h=as[r.h]}
   const box=(k,bx,by,bw,bh)=>{const m=ims[k];if(!m){tx('بدون صورة',bx+bw/2,by+bh/2,'500 11px '+BF,'#8A94AE','center');return null}const r=Math.min(bw/m.w,bh/m.h),w=m.w*r,h=m.h*r;return{k,x:bx+(bw-w)/2,y:by+(bh-h)/2,w,h}};
@@ -2860,8 +2862,10 @@ function wlFill(im,rects){if(!im||!rects||!rects.length)return im;const W=im.nat
       for(const [i,j] of fill){let A=0,r=0,gg=0,b=0;for(const z of ring){const e=(z[0]-i)*(z[0]-i)+(z[1]-j)*(z[1]-j),v=1/(e*Math.sqrt(e)+.01);A+=v;r+=v*z[2];gg+=v*z[3];b+=v*z[4]}const o=(j*N+i)*4;d[o]=r/A;d[o+1]=gg/A;d[o+2]=b/A;d[o+3]=255}
       tg.putImageData(D,0,0);g.imageSmoothingQuality='high';g.drawImage(t,(q.x-X)/sx,(q.y-Y)/sy,w/sx,h/sy,q.x,q.y,w,h)}catch(e){g.fillStyle='#8E8A84';g.fillRect(q.x,q.y,w,h)}});
   return c}
-/* the photo for an anonymous paper row: sticker covered, kept small. The cover places belong to the clear photo, so a photo that has them (or places not loaded yet) never falls back to another copy */
-async function anPic(k){const y=S.wlc&&S.wlc[wlKey(k)],rc=y||[];if(!S.wlc)return null;const im=await loadPic(k,6000,false,rc.length>0);if(!im||!rc.length)return im;
+/* lira / points mode papers: load the cover places first. false = not known yet, so photos stay out instead of showing the company name */
+async function wlAn(){const ok=await Promise.race([wlLoad(),sleep(8000).then(()=>!!S.wlc)]);if(!ok)toast('ما قدرت جيب أماكن الستيكرات، فالورقة بلا صور. تأكد من النت وجرّب مرة تانية');return ok}
+/* the photo for an anonymous paper: sticker covered, kept small. The cover places belong to the clear photo, so a photo that has them never falls back to another copy. sm = the small copy is enough for photos with nothing to cover */
+async function anPic(k,ms,sm){if(!S.wlc)return null;const rc=wlRects(k),im=await loadPic(k,ms||6000,sm&&!rc.length,rc.length>0);if(!im||!rc.length)return im;
   const W=im.naturalWidth,H=im.naturalHeight,cut=(s,z)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round((s.naturalWidth||s.width)*z));c.height=Math.max(1,Math.round((s.naturalHeight||s.height)*z));const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(s,0,0,c.width,c.height);return c};
   const f=wlFill(cut(im,Math.min(1,700/Math.max(W,H))),rc);return cut(f,Math.min(1,260/Math.max(f.width,f.height)))}
 /* trader fields, same in «إرسال للزبون» and in the ZIP sheet. act = the sheet's own button action */
@@ -2936,9 +2940,11 @@ async function drawCards(o){try{await Promise.race([Promise.all([document.fonts.
   try{await Promise.race([loadImgs().then(phReady),new Promise(r=>setTimeout(r,6000))])}catch(e){}
   /* الصور بتنزل 16 سوا بالدور وكل كرت بيترسم أول ما توصل صورتو، وبعدها بتنفضى الصورة من الذاكرة (قبل كانت كل الصور بتنزل سوا وبتعبّي ذاكرة الجوال بالقوائم الكبيرة) */
   const CF=o.bare||o.fm?{codes:setCollapse(o.codes),F:o.bare?{}:o.fm}:famCollapse(setCollapse(o.codes)),FM=CF.F,codes=CF.codes,pics={},pq={},AH=16,PK={},HV={};let ci=0;
+  /* وضع الليرة والنقاط: ستيكر الشركة بيتغطّى بكل أشكال الكروت، متل كرت التاجر (سام 2026-12-30) */
+  const CVR=LM(),CVK=!CVR||await wlAn();
   /* كروت انعملت قبل شوي ومحفوظة على الجهاز: بترجع فوراً */
   if(o.keep&&codes.length<=150){const xr=[S.settings.company,LM()?ORate():0,PTM()?S.settings.ptsMul:0,nlr(curRate())];await Promise.all(codes.map(async k=>{PK[k]=await kpPic.key(k,o,FM[k]?[...xr,FM[k],FM[k].L.map(c=>S.products[c])]:xr);HV[k]=await kpPic.get(PK[k])}))}
-  const getP=k=>k===undefined||HV[k]?null:pq[k]||(pq[k]=prodImg(k)?loadPic(k,8000,false,o.tpl==='trader').then(async im=>{if(im&&T==='cat')try{const w=await whtPic(k,1500,.9);im=w&&await ctgIm(w.b)||im}catch(e){console.error(e)}if(im)pics[k]=im;return im}):Promise.resolve(null));
+  const getP=k=>k===undefined||HV[k]?null:pq[k]||(pq[k]=CVK&&prodImg(k)?loadPic(k,8000,false,o.tpl==='trader'||CVR&&wlRects(k).length>0).then(async im=>{if(im&&T==='cat'){let w=null;try{const r=await whtPic(k,1500,.9,CVR?2:false);w=r&&await ctgIm(r.b)}catch(e){console.error(e)}im=w||(CVR?wlFill(im,wlRects(k)):im)}if(im)pics[k]=im;return im}):Promise.resolve(null));
   const T=SHC_TPL.some(t=>t[0]===o.tpl)?o.tpl:'classic';
   for(let i=0;i<AH&&i<codes.length;i++)getP(codes[i]);
   const LMo=LM();if(LMo)o={...o,cur:'syp',phone:'',addr:'',wm:false};const LG=(...a)=>!LMo&&drawLogo(...a),CO=d=>LMo?'':(S.settings.company||d||'');
@@ -2981,7 +2987,7 @@ async function drawCards(o){try{await Promise.race([Promise.all([document.fonts.
     x.beginPath();x.moveTo(txr-TW,ty+tb);x.lineTo(txr,ty+tb);x.stroke();
     if(ft){tx(fit((ad&&!tr?'📍 '+ad+' · ':'')+(SP?'الأسعار قابلة للتغيير':'جملة فقط')+(SR>0&&SP&&!LMo&&!tr?' · الصرف '+SR.toLocaleString('en-US')+' ل.س':''),W-280,'500 22px '+BF),W-40,H-19,'500 22px '+BF,C.mu);tx(dmy(today()),40,H-19,'500 22px '+DF,C.mu,'left','ltr')}
     if(T!=='post'&&T!=='cat'&&!tr)wmk(T==='navy'?'#FFFFFF':NV,.04)};
-  for(const k of codes){getP(codes[ci+AH]);if(HV[k]){ci++;if(o.prog)try{o.prog(ci,codes.length)}catch(e){}pages.push(await cardOf(HV[k].b,HV[k].w,HV[k].h));continue}await getP(k);if(T==='trader'&&pics[k])pics[k]=wlFill(pics[k],wlRects(k));if(o.onPic&&pics[k])for(const c of FM[k]?FM[k].L:[k])try{o.onPic(c,pics[k])}catch(e){}ci++;if(o.prog)try{o.prog(ci,codes.length)}catch(e){}const p=S.products[k]||setProd(k)||{};x.setTransform(SC,0,0,SC,0,0);x.globalAlpha=1;noSh();
+  for(const k of codes){getP(codes[ci+AH]);if(HV[k]){ci++;if(o.prog)try{o.prog(ci,codes.length)}catch(e){}pages.push(await cardOf(HV[k].b,HV[k].w,HV[k].h));continue}await getP(k);if((T==='trader'||CVR&&T!=='cat')&&pics[k])pics[k]=wlFill(pics[k],wlRects(k));if(o.onPic&&pics[k])for(const c of FM[k]?FM[k].L:[k])try{o.onPic(c,pics[k])}catch(e){}ci++;if(o.prog)try{o.prog(ci,codes.length)}catch(e){}const p=S.products[k]||setProd(k)||{};x.setTransform(SC,0,0,SC,0,0);x.globalAlpha=1;noSh();
     const tier=o.tier==='pt'?'pt':'price',v=effP(p,tier)||shcPx(p),u=String(p.unit||'قطعة').trim(),uAl=/^ال/.test(u)?u:'ال'+u,pk=nv(p.pack),pkT=pk>0?f1(pk)+' '+u:'—',pT=v>0?PX(v):'—',pL='سعر '+uAl+(tier==='pt'?' · مفرق':'');
     const NS=shcSize(p.name),typ=shcType(k,p),dt=dmy(today());
     if(FM[k])famCard(k,FM[k],tier);
@@ -3837,7 +3843,8 @@ async function tripQuoteImg(){const T=S.trip,c=cust(T.cid),L=Object.entries(T.it
   g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#13265C';g.fillRect(0,0,W,200);g.direction='rtl';g.textAlign='right';g.fillStyle='#fff';g.font='600 44px '+F;g.fillText(LM()?'عرض سعر':(S.settings.company||'شركة الثقة'),W-P,78);
   g.font='500 30px '+F;g.fillStyle='#C9D3F0';g.fillText('عرض سعر · '+(c?c.name:'')+' · '+dmy(today()),W-P,140);
   const ld=src=>new Promise(r=>{if(!src)return r(null);const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=src});let y=230;
-  for(const [k,it] of L){const p=S.products[k]||{},im=await loadPic(k);g.fillStyle='#F3F5FA';g.fillRect(P,y,W-2*P,RH-14);
+  const an=LM();if(an)await wlAn();
+  for(const [k,it] of L){const p=S.products[k]||{},im=await(an?anPic(k):loadPic(k));g.fillStyle='#F3F5FA';g.fillRect(P,y,W-2*P,RH-14);
     if(im){const s2=RH-34,sc=Math.min(s2/im.width,s2/im.height),w=im.width*sc,h=im.height*sc;g.drawImage(im,W-P-10-s2+(s2-w)/2,y+10+(s2-h)/2,w,h)}
     g.textAlign='right';g.fillStyle='#13265C';g.font='600 30px '+F;let nm=String(p.name||k);while(g.measureText(nm).width>560&&nm.length>4)nm=nm.slice(0,-2);if(nm!==String(p.name||k))nm+='…';g.fillText(nm,W-P-RH,y+50);
     g.font='400 25px '+F;g.fillStyle='#5A6684';g.fillText(k+' · '+tripUnits(k,it)+' × '+dpx(nv(it.price))+(nv(it.dp)>0?' (حسم '+f1(nv(it.dp))+'%)':''),W-P-RH,y+95);
@@ -7899,7 +7906,7 @@ async function drawPriceList(c,L,tier,SR){try{await Promise.race([document.fonts
   x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#13265C';x.fillRect(0,0,W,headH);const LMo=LM();if(!LMo)ar(fit(S.settings.company,W-2*P-210,'600 32px '+DF),W-P,66,'600 32px '+DF,'#F3F6FF');ar('لائحة أسعار خاصة',W-P,124,'700 40px '+DF,'#fff');ar(fit('السيد '+c.name,W-2*P-210,'400 27px '+BF),W-P,180,'400 27px '+BF,'#AEBBE0');
   const lg=!LMo&&drawLogo(x,P,22,150);nu(dmy(today()),P,lg?205:70,'500 24px '+DF,'#AEBBE0','left');
   let y=headH;x.fillStyle='#E3E8F1';x.fillRect(0,y,W,thH);const c0=W-P,c1=c0-150,c2=c1-90,c3=P+330,c4=P+170;ar('الكود',c0-6,y+37,'600 22px '+BF,'#101B33');ar('المادة',c2-6,y+37,'600 22px '+BF,'#101B33');ar('التعبئة',c3,y+37,'600 22px '+BF,'#101B33');ar(LM()&&PTM()?'السعر':SR>0?'السعر ل.س':'السعر $',c4,y+37,'600 22px '+BF,'#101B33');y+=thH;
-  const pics=await Promise.all(L.map(([k])=>prodImg(k)?loadPic(k):null));
+  if(LMo)await wlAn();const pics=await Promise.all(L.map(([k])=>!prodImg(k)?null:LMo?anPic(k):loadPic(k)));
   L.forEach(([k,p],i)=>{if(i%2){x.fillStyle='#F4F6FB';x.fillRect(0,y,W,RH)}const ty=y+54;nu(fit(k,136,'500 23px '+DF),c0-6,ty,'500 23px '+DF,'#5A6684');const pc2=pics[i];if(pc2){drawFit(x,pc2,c1-82,y+6,76,76)}
     ar(fit(p.name,c2-c3-40,'600 25px '+BF),c2-6,ty,'600 25px '+BF,'#101B33');ar(nv(p.pack)>0?f1(nv(p.pack))+' '+(p.unit||''):'—',c3,ty,'400 22px '+BF,'#5A6684');nu(LMo?lmM(effP(p,tier)):SR>0?syT(effP(p,tier),SR):pr(effP(p,tier)),P+10,ty,'700 28px '+DF,'#0B7447','left');y+=RH});
   ar(LMo?(PTM()?'الأسعار بتاريخ ':'الأسعار بالليرة السورية بتاريخ ')+dmy(today())+'، وقابلة للتغيير.':SR>0?'الأسعار بالليرة السورية الجديدة على سعر صرف '+SR.toLocaleString('en-US')+' بتاريخ اليوم، وقابلة للتغيير.':'الأسعار بالدولار وقابلة للتغيير. للطلب تواصل معنا على واتساب.',W-P,y+60,'400 22px '+BF,'#5A6684');return cv}
@@ -10281,7 +10288,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261231-0200';
+const BUILD='20261231-0300';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -10602,7 +10609,7 @@ setInterval(()=>{if(!document.hidden)kpSave()},4000);
 const kpHide=()=>{kpSave(true);if(S.wlDirty&&Object.keys(S.wlDirty).length)wlFlush().then(kpSoon);if(S.ro&&S.ro.dirty)roSave().catch(()=>{})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)kpHide();else UT.at=Date.now()});window.addEventListener('pagehide',kpHide);
 /* كروت الصور الجاهزة: بتضل يوم على الجهاز، فإذا تسكّر البرنامج بالنص أو وأنت بالواتس ما بترجع تنعمل من أول وجديد */
-const kpPic={async key(k,o,extra){const p=S.products[k]||setProd(k),im=String(prodImg(k)||'');return JSON.stringify([BUILD,today(),k,o.tpl,o.cur,o.tier,o.px,o.nocode,o.tn,o.tp,o.phone,o.addr,o.wm,o.sc,o.jq,extra,p,im.length>300?im.length+im.slice(-60):im,o.tpl==='trader'?wlRects(k):o.bare?1:0,shcType(k,p||{})])},
+const kpPic={async key(k,o,extra){const p=S.products[k]||setProd(k),im=String(prodImg(k)||'');return JSON.stringify([BUILD,today(),k,o.tpl,o.cur,o.tier,o.px,o.nocode,o.tn,o.tp,o.phone,o.addr,o.wm,o.sc,o.jq,extra,p,im.length>300?im.length+im.slice(-60):im,[o.bare?1:0,o.tpl==='trader'||LM()?wlRects(k):0],shcType(k,p||{})])},
   async get(k){const v=await KEEP.get('pics',k);return v&&v.b?v:null},put(k,b,w,h){KEEP.set('pics',k,{at:Date.now(),b,w,h})},clear(){KEEP.clear('pics')}};
 /* رجعنا من تحديث تلقائي: نفس الشاشة، وبلا بصمة تانية إذا كان البرنامج مفتوح قدامه قبل ثواني */
 const UPB=(()=>{try{const v=JSON.parse(sessionStorage.getItem('thiqa-upd-back')||'null');sessionStorage.removeItem('thiqa-upd-back');return v&&Date.now()-v.at<20000?v:null}catch(e){return null}})();
