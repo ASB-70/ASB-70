@@ -663,6 +663,19 @@ button.limb{cursor:pointer}.limt{display:flex;flex-wrap:wrap;justify-content:spa
     <span id="lockerr" class="small" style="color:var(--on-cover);min-height:1.5em"></span><span id="lockhelp" class="small" style="color:var(--on-cover-muted)" hidden>نسيت الرمز؟ بتلغيه من Supabase، الطريقة بدليل الطوارئ.</span><button class="btn sm" id="lockforgot" type="button" data-act="sp-forgot" hidden>نسيت الرمز؟ اطلع وفوت من جديد بكلمة السر</button></div>
 </div>
 
+<script>/* إذا نسخة جديدة نزلت مكسورة وما فتح البرنامج: شاشة طوارئ مستقلة عن باقي الكود، فيها رجوع للنسخة السابقة */
+(function(){if(!/(^|\.)github\.io$/.test(location.hostname))return;var U='https://ecvzyptrpekgsouhgbdb.supabase.co',K='sb_publishable_UpaManLT8I-L0lcQi53BaQ_Y52DzNpt',box;
+function post(p,b,t){return fetch(U+p,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+(t||K),'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()})}
+function show(){if(window.__up||box)return;box=document.createElement('div');box.id='emg';box.style.cssText='position:fixed;inset:0;z-index:99999;background:#13265C;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font:17px/1.7 Tahoma,sans-serif';
+var B='min-height:52px;width:min(320px,90%);border:0;border-radius:14px;font:inherit;font-weight:700;';
+box.innerHTML='<b style="font-size:21px">البرنامج ما عم يفتح</b><span id="emg-m">حساباتك محفوظة وما صار عليها شي. جرّب تفتحو من جديد أول.</span><button id="emg-r" style="'+B+'background:#fff;color:#13265C">🔄 افتحو من جديد</button><button id="emg-b" style="'+B+'background:#FCEFCF;color:#5c3c00">↩️ ارجع للنسخة السابقة (للمدير)</button>';
+document.body.appendChild(box);var m=document.getElementById('emg-m'),b=document.getElementById('emg-b');
+document.getElementById('emg-r').onclick=function(){location.replace(location.pathname+'?v='+Date.now())};
+b.onclick=function(){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='متأكد؟ اكبس مرة تانية';return}b.disabled=true;m.textContent='عم رجّع النسخة السابقة…';
+var rt=localStorage.getItem('thiqa-rt'),tk;post('/auth/v1/token?grant_type=refresh_token',{refresh_token:rt}).then(function(j){if(!j.access_token)throw 0;localStorage.setItem('thiqa-rt',j.refresh_token);tk=j.access_token;return post('/functions/v1/acc-rollback',{op:'list'},tk)})
+.then(function(j){if(j.error==='owner')throw 'هالزر للمدير بس.';if(!j.ok||!j.list[0])throw 0;return post('/functions/v1/acc-rollback',{op:'go',sha:j.list[0].sha,v:j.list[0].v},tk)})
+.then(function(j){if(!j.ok)throw 0;m.textContent='✓ رجعت النسخة السابقة. استنى دقيقتين واكبس «افتحو من جديد».';b.remove()}).catch(function(e){m.textContent=typeof e==='string'?e:'ما زبط الرجوع. تأكد من النت وجرّب مرة تانية.';b.disabled=false})}}
+window.addEventListener('load',function(){setTimeout(show,10000)});window.__emgOff=function(){window.__up=1;if(box){box.remove();box=null}}})();</script>
 <script>
 document.documentElement.lang='ar';
 /* ---------- تقرير الأخطاء إلى Sentry: نوع الخطأ والشاشة والجهاز فقط، بدون أي بيانات زبائن أو مبالغ ---------- */
@@ -1402,9 +1415,9 @@ function abkCard(){const A=S.abk;let body;
   if(A.err==='no_table')body='<div class="note">النسخ التلقائية لم تُفعَّل بعد على السيرفر. شغّل سكربت النسخ الاحتياطي (auto-backup.sql) مرة واحدة في Supabase.</div>';
   else if(A.err)body='<div class="note">تعذّر جلب النسخ التلقائية. تحقق من الاتصال.</div><button class="btn sm" type="button" data-act="abk-reload">إعادة المحاولة</button>';
   else if(!A.list)body='<span class="small muted">جارٍ التحميل…</span>';
-  else if(!A.list.length)body='<span class="small muted">لا توجد نسخ تلقائية بعد. أول نسخة تنزل فجر الجمعة القادمة.</span>';
+  else if(!A.list.length)body='<span class="small muted">لا توجد نسخ تلقائية بعد. أول نسخة تنزل بكرا فجراً.</span>';
   else body=`<div class="list">${A.list.map(x=>`<div class="row"><span class="who"><b>${esc(whenTxt(x.created_at))}</b><small><span>${x.n} سجل</span><span>${fmtSize(x.bytes)}</span></small></span><button class="btn sm" type="button" data-act="abk-dl" data-id="${esc(x.id)}" ${S.dl?'':'disabled'}>تنزيل</button><button class="btn sm danger" type="button" data-act="abk-rs" data-id="${esc(x.id)}">${S.armed==='abk'+x.id?'تأكيد الاسترجاع':'استرجاع'}</button></div>`).join('')}</div>`;
-  return `<div class="card"><b>النسخ الاحتياطية التلقائية</b><span class="muted small">كل جمعة فجراً ينسخ السيرفر كل بياناتك تلقائياً ويحتفظ بآخر 8 نسخ. لا تحتاج أي تدخل. الاسترجاع يعيد كتابة بيانات تلك النسخة فوق الحالية.</span>${body}<span class="small" id="abkmsg"></span></div>`}
+  return `<div class="card"><b>النسخ الاحتياطية التلقائية</b><span class="muted small">كل يوم فجراً ينسخ السيرفر كل بياناتك تلقائياً، ومعها طلبات المتجر والدوام ومحادثة الموظفين، ويحتفظ بآخر 14 يوم. لا تحتاج أي تدخل. الاسترجاع يعيد كتابة بيانات تلك النسخة فوق الحالية.</span>${body}<span class="small" id="abkmsg"></span></div>`}
 function loadAbk(){const A=S.abk;if(!EXT||!S.db||!S.db.backups||A.loading)return;A.loading=true;A.err=null;
   S.db.backups.list().then(l=>{A.list=l;A.loading=false;if(l[0])S.abkLast=String(l[0].created_at).slice(0,10);if(S.view==='settings')renderSettings();if(S.view==='home')refresh()}).catch(e=>{A.loading=false;A.err=e&&e.code==='no_table'?'no_table':'x';if(S.view==='settings')renderSettings()})}
 function lmCard(){const pt=PTM(),on=!!S.settings.liraMode&&!pt;return `<div class="card" style="${on||pt?'border:2px solid var(--credit)':''}"><b>🇸🇾 وضع الليرة / 🔢 النقاط</b>
@@ -1418,7 +1431,7 @@ function renderSettings(){
     <button class="btn primary" type="submit">حفظ الإعدادات</button></form>
    ${themeCard()}
    ${nfCard()}
-   <div class="card"><b>النسخة الاحتياطية الكاملة</b><span class="muted small">ملف واحد فيه كل شيء: الزبائن والكشوف والفواتير والمخزون والصندوق والموظفون. نزّله كل أسبوع واحفظه خارج الموبايل. ${S.settings.lastBackup?'آخر نسخة: '+dmy(S.settings.lastBackup):'لم تُنزَّل أي نسخة بعد.'}</span>${EXT&&!window.Android&&/Windows/i.test(navigator.userAgent)?`<span class="small">💾 نسخة يومية تلقائية على هالكمبيوتر: ${LS.get('thiqa-autobk-off')?'<b>موقّفة</b>':'شغّالة'+(LS.get('thiqa-autobk')?' · آخر وحدة '+dmy(LS.get('thiqa-autobk')):'')} <button class="btn sm" type="button" data-act="f-abk-tog">${LS.get('thiqa-autobk-off')?'تشغيل':'إيقاف'}</button></span>`:''}
+   <div class="card"><b>النسخة الاحتياطية الكاملة</b><span class="muted small">ملف واحد فيه كل شيء: الزبائن والكشوف والفواتير والمخزون والصندوق والموظفون. نزّله كل أسبوع واحفظه خارج الموبايل. ${S.settings.lastBackup?'آخر نسخة: '+dmy(S.settings.lastBackup):'لم تُنزَّل أي نسخة بعد.'}</span>${EXT&&!window.Android&&/Windows/i.test(navigator.userAgent)?`<span class="small">💾 نسخة يومية تلقائية على هالكمبيوتر: ${LS.get('thiqa-autobk-off')?'<b>موقّفة</b>':'شغّالة'+(LS.get('thiqa-autobk')?' · آخر وحدة '+dmy(LS.get('thiqa-autobk')):'')} <button class="btn sm" type="button" data-act="f-abk-tog">${LS.get('thiqa-autobk-off')?'تشغيل':'إيقاف'}</button></span>`:phBkOn()?`<span class="small">📱 نسخة يومية تلقائية على هالجهاز: ${LS.get('thiqa-phbk')?'آخر وحدة '+dmy(LS.get('thiqa-phbk')):'أول وحدة بتنعمل اليوم'} <button class="btn sm" type="button" data-act="f-phbk">احفظها كملف</button></span>`:''}
      <button class="btn" type="button" data-act="f-buzz-test">📳 تجربة الهزّة</button>
      <button class="btn primary" type="button" data-act="backup-xlsx" ${S.dl?'':'disabled'}>📊 تنزيل نسخة احتياطية إكسل (كل البيانات)</button>
      <button class="btn" type="button" data-act="backup" ${S.dl?'':'disabled'}>تنزيل نسخة احتياطية للاسترجاع (ملف JSON)</button>
@@ -1439,7 +1452,7 @@ function renderSettings(){
      return BIO.on?'<span class="muted small">مفعّلة على هذا الجهاز. عند فتح البرنامج تُطلب بصمتك، والرمز يبقى بديلاً.</span><button class="btn danger" type="button" data-act="bio-off">إيقاف الدخول بالبصمة</button>'
        :'<span class="muted small">'+(k==='native'?'ادخل ببصمة الإصبع أو الوجه المسجّلة في جوالك بدل كتابة الرمز.':'ادخل ببصمة أو وجه أو رمز الجهاز (Windows Hello أو قفل الجوال) بدل كتابة الرمز.')+' تُفعَّل لكل جهاز على حدة.</span><button class="btn primary" type="button" data-act="bio-on">تفعيل الدخول بالبصمة</button>'})()}</div>
    ${EXT?'<div class="card"><b>تنزيل البرنامج</b><span class="muted small">نسخة أندرويد ونسخة ويندوز 11. كلاهما يفتح نفس بياناتك.</span><a class="btn" href="../apk/muhasaba.apk">تطبيق أندرويد (APK)</a><a class="btn" href="app/Muhasaba-Althiqa.exe">برنامج ويندوز (EXE)</a></div>':''}
-   ${EXT?`<div class="card"><b>إصدار البرنامج</b><span class="muted small">الإصدار الحالي: <span class="num">${BUILD}</span>. النسخة الجديدة بتشتغل لحالها على كل الأجهزة.</span><button class="btn" type="button" data-act="app-update">تحديث البرنامج الآن</button></div>`:''}
+   ${EXT?`<div class="card"><b>إصدار البرنامج</b><span class="muted small">الإصدار الحالي: <span class="num">${BUILD}</span>. النسخة الجديدة بتشتغل لحالها على كل الأجهزة.</span><button class="btn" type="button" data-act="app-update">تحديث البرنامج الآن</button>${isOwner()&&!isView()?'<button class="btn" type="button" data-act="f-rb">↩️ رجوع لنسخة سابقة</button>':''}</div>`:''}
    ${EXT?'<div class="card"><b>الحساب</b><span class="muted small">أنت داخل بحسابك على قاعدة بيانات الشركة.</span>'+(!isSeller()&&!isView()?'<div class="card" style="gap:8px"><b>🛡 حماية الحساب</b><span class="small" id="ac-st">'+acStTxt()+'</span><button class="btn" type="button" data-act="f-ac-mfa">الخطوة الثانية للدخول</button><button class="btn" type="button" data-act="f-ac-pw">🔑 تغيير كلمة سر الحساب</button></div>':'')+'<button class="btn danger" type="button" data-act="logout">تسجيل الخروج من هذا الجهاز</button><button class="btn danger" type="button" data-act="logout-all">🚪 تسجيل خروج من كل الأجهزة</button><span class="small muted">إذا ضاع موبايل أو انسرق لابتوب: اكبسها من أي جهاز، فبيطلع كل جهاز من الحساب وبيلزم كلمة السر للدخول من جديد.</span></div>':''}`;
 }
 
@@ -1457,7 +1470,7 @@ function customerSheet(c){
    <div class="field"><label for="c-name">اسم الزبون</label><input id="c-name" required value="${esc(c?.name||'')}"></div>
    <div class="field"><label for="c-city">المحافظة / المدينة</label><input id="c-city" data-sug="city" autocomplete="off" value="${esc(c?.city||'')}"></div><div class="sug" id="sug-c"></div>
    <div class="field"><label for="c-phone">رقم واتساب</label><input id="c-phone" inputmode="tel" dir="ltr" placeholder="09xxxxxxxx" value="${esc(c?.phone||'')}">${canPick()?'<button class="btn sm" type="button" data-act="pick-contact">اختيار من جهات الاتصال</button>':''}<span class="small muted">الرقم السوري يُحوَّل تلقائياً إلى ‎+963. لرقم خارج سوريا اكتبه مع رمز الدولة مسبوقاً بـ 00.</span></div>
-   ${c?'':`<div class="grid2"><div class="field"><label for="c-open">رصيد سابق ${sCur()}</label><input id="c-open" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
+   ${c||isSeller()?'':`<div class="grid2"><div class="field"><label for="c-open">رصيد سابق ${sCur()}</label><input id="c-open" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
      <div class="field"><label for="c-dir">طبيعة الرصيد</label><select id="c-dir"><option value="debt">مدين (لنا عنده)</option><option value="credit">دائن (له عندنا)</option></select></div></div>`}
    <div class="field"><label for="c-src">من وين وصلك هالزبون؟</label><select id="c-src"><option value="">غير محدد</option>${SRCS.map(x=>`<option ${c&&c.src===x?'selected':''}>${x}</option>`).join('')}</select></div>
    <div class="field"><label for="c-limit">سقف الدين ${sCur()} · اختياري</label><input id="c-limit" type="number" step="any" min="0" inputmode="decimal" value="${sOut(nv(c?.limit))||''}" placeholder="بدون سقف"><span class="small muted">إذا فاتورة آجلة رح تخلّي رصيده أكتر من السقف، البرنامج بينبهك قبل الحفظ.</span></div>
@@ -1699,11 +1712,36 @@ async function offRenum(){let L=offGet();if(!L.length||S.renBusy||!S.db||S.net.o
   catch(e){}finally{S.renBusy=false}}
 /* daily local backup file on the Windows computer */
 const abkOn=()=>EXT&&!window.Android&&/Windows/i.test(navigator.userAgent)&&!LS.get('thiqa-autobk-off');
-async function autoLocalBackup(){if(!abkOn()||LS.get('thiqa-autobk')===today()||S.abkRun||!S.db||S.net.on===false)return;S.abkRun=true;
-  try{const out={app:'thiqa-accounting',v:1,at:new Date().toISOString(),auto:true,data:{},truncated:[]};
-    for(const c of BCOLS){const sn=await S.db.collection(c).limit(1000).get();out.data[c]=sn.docs.map(d=>({id:d.id,d:d.data()}));if(sn.docs.length>=1000)out.truncated.push(c)}
-    await browserDl.save({filename:'نسخة يومية محاسبة الثقة '+today()+'.json',data:JSON.stringify(out)});LS.set('thiqa-autobk',today());toast('💾 انحفظت نسخة اليوم الاحتياطية على هالكمبيوتر (مجلد التنزيلات)')}
+/* النسخة اليومية برا قاعدة البيانات (سام 2026-12-30): على اللابتوب ملف كامل بالتنزيلات، وعلى موبايل المدير نسخة مخفية جوّا البرنامج (آخر 14 يوم، بلا صور المواد).
+   فيها كل السجلات بلا حد 1000، ومعها طلبات المتجر والدوام ومحادثة الموظفين (extra) */
+const BKX=[['orders','created_at'],['acc_att','at'],['acc_chat','id']];
+async function bkAll(pics,say){const out={app:'thiqa-accounting',v:1,at:new Date().toISOString(),data:{},truncated:[],pics:!!pics,extra:{}},T=(t,q)=>S.db.table(t,q,{ms:90000,force:true});
+  if(!EXT||!S.db.table){for(const c of BCOLS){if(c==='pimg'&&!pics)continue;if(say)say(c);const s=await S.db.collection(c).limit(1000).get();out.data[c]=s.docs.map(d=>({id:d.id,d:d.data()}));if(s.docs.length>=1000)out.truncated.push(c)}return out}
+  const add=a=>{for(const r of a){const k=r.path.lastIndexOf('/');(out.data[r.path.slice(0,k)]=out.data[r.path.slice(0,k)]||[]).push({id:r.path.slice(k+1),d:r.data})}};
+  for(let off=0;;off+=500){if(say)say('');const a=await T('acc_docs','?col=neq.pimg&select=path,data&order=path&limit=500&offset='+off)||[];add(a);if(a.length<500)break}
+  if(pics)for(let off=0;;off+=40){if(say)say('الصور');const a=await T('acc_docs','?col=eq.pimg&select=path,data&order=path&limit=40&offset='+off)||[];add(a);if(a.length<40)break}
+  for(const [t,o] of BKX){const L=[];for(let off=0;;off+=1000){const a=await T(t,'?select=*&order='+o+'&limit=1000&offset='+off)||[];L.push(...a);if(a.length<1000)break}out.extra[t]=L}
+  if(!(out.data.customers||[]).length||!(out.data.meta||[]).length)throw new Error('empty backup');return out}
+/* مخزن النسخ على الموبايل: قاعدة لحالها، ما بتنمسح مع تسجيل الخروج */
+const BKD=(()=>{const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('thiqa-backup',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+  const run=async(m,f)=>{const db=await open();try{return await new Promise((res,rej)=>{const t=db.transaction('d',m),q=f(t.objectStore('d'));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error)})}finally{db.close()}};
+  return{keys:()=>run('readonly',o=>o.getAllKeys()),get:k=>run('readonly',o=>o.get(k)),put:(k,v)=>run('readwrite',o=>o.put(v,k)),drop:k=>run('readwrite',o=>o.delete(k))}})();
+const gzOk=()=>typeof CompressionStream==='function'&&typeof DecompressionStream==='function';
+const gz=t=>new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).blob(),ungz=b=>new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+const bkMine=()=>EXT&&!!S.db&&!!S.F&&S.F.roleOK&&isOwner()&&!isView()&&S.net.on!==false,phBkOn=()=>EXT&&!/Windows/i.test(navigator.userAgent)&&!!window.indexedDB;
+async function autoLocalBackup(){if(S.abkRun||!bkMine())return;S.abkRun=true;
+  try{if(abkOn()&&LS.get('thiqa-autobk')!==today()){const out=await bkAll(true);out.auto=true;
+      await browserDl.save({filename:'نسخة يومية محاسبة الثقة '+today()+'.json',data:JSON.stringify(out)});LS.set('thiqa-autobk',today());toast('💾 انحفظت نسخة اليوم الاحتياطية على هالكمبيوتر (مجلد التنزيلات)')}
+    else if(phBkOn()&&LS.get('thiqa-phbk')!==today()){const out=await bkAll(false);out.auto=true;const t=JSON.stringify(out),z=gzOk();
+      await BKD.put(today(),{z,b:z?await gz(t):new Blob([t]),n:Object.values(out.data).reduce((a,l)=>a+l.length,0)});LS.set('thiqa-phbk',today());
+      try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+      const K=(await BKD.keys()).sort();for(const k of K.slice(0,Math.max(0,K.length-14)))await BKD.drop(k)}}
   catch(e){}finally{S.abkRun=false}}
+/* «احفظها كملف»: آخر نسخة من الموبايل بتنزل بالتنزيلات */
+async function phBkFile(){const K=(await BKD.keys()).sort(),k=K.pop();if(!k){toast('لسا ما في نسخة على هالموبايل. بتنعمل لحالها بعد شوي من فتح البرنامج');return}
+  const v=await BKD.get(k),t=v.z?await ungz(v.b):await v.b.text(),nm='نسخة محاسبة الثقة '+k+'.json';
+  if(window.Android&&typeof window.Android.saveFile==='function'){const r=new FileReader();r.onload=()=>{try{window.Android.saveFile(nm,'application/json',String(r.result).split(',')[1])}catch(e){toast('تعذّر الحفظ')}};r.readAsDataURL(new Blob([t]));return}
+  await (S.dl||browserDl).save({filename:nm,data:t});toast('انحفظ الملف بالتنزيلات')}
 async function ensureOrdNo(o){if(!o||numOf(o.no))return o;const no=o.invNo&&numOf(o.invNo)?String(o.invNo):String(await gMax()+1);await ordPatch(o.id,{no});const x=(S.orders||[]).find(y=>y.id===o.id);if(x)x.no=no;o.no=no;return o}
 async function ordNoBackfill(){if(S.ordNoRun)return;const miss=(S.orders||[]).filter(o=>!numOf(o.no)).sort((a,b)=>(a.at||'').localeCompare(b.at||''));if(!miss.length)return;S.ordNoRun=true;
   try{let m=await gMax();const map={};for(const o of miss)map[o.id]=o.invNo&&numOf(o.invNo)?String(o.invNo):String(++m);
@@ -4894,7 +4932,7 @@ function ordSheet(id){const o=(S.orders||[]).find(x=>x.id===id);if(!o)return;S.a
    <button class="btn" type="button" data-open="${esc(o.cid)}">👤 فتح حساب الزبون (الكشف والحركات)</button>
    ${o.hist&&o.hist.length&&!isSeller()?`<div class="note small">✎ ${esc(o.byName||'الموظف')} عدّلها ${o.hist.length>1?o.hist.length+' مرات':'مرة'} · أول إجمالي كان <b class="num">${money(o.hist[0].t)}</b> (${o.hist[0].n} مادة)، وهلق <b class="num">${money(invTotal({items:(o.draft||{}).items||[],disc:(o.draft||{}).disc}))}</b></div>`:''}
    ${isSeller()?(sellCanEdit(o)?`<button class="btn" type="button" data-act="ord-edit" data-id="${esc(id)}">✎ تعديل</button>`:sellCanFix(o)?((S.myPend||[]).some(x=>x.kind==='fixinv'&&x.ord===o.id&&!x.st)?'<div class="note small">⏳ طلب تصحيح هالفاتورة ناطر المدير</div>':`<button class="btn" type="button" data-act="ord-fix" data-id="${esc(id)}">🛠 طلب تصحيح الفاتورة</button>`):''):`<button class="btn" type="button" data-act="ord-edit" data-id="${esc(id)}">✎ تعديل</button>`}
-   <button class="btn danger" type="button" data-act="ord-del" data-id="${esc(id)}">🗑 حذف الطلب</button>`)}
+   ${isSeller()&&!sellCanEdit(o)?'':`<button class="btn danger" type="button" data-act="ord-del" data-id="${esc(id)}">🗑 حذف الطلب</button>`}`)}
 function openInvFor(id,note,o){show('detail',id);let n=0;const t=setInterval(()=>{if(S.view!=='detail'||S.cid!==id){clearInterval(t);return}if(S.ledger||++n>40){clearInterval(t);if(S.ledger){invSheet();if(S.draft){if(o&&o.draft){const dr=o.draft;Object.assign(S.draft,{dest:dr.dest!==undefined?dr.dest:S.draft.dest,phone:dr.phone||S.draft.phone,shipper:dr.shipper||'',shipFee:dr.shipFee||S.draft.shipFee,pay:dr.pay||'آجل',wh:dr.wh||'main',oldWh:dr.wh||'main',disc:dr.disc||'',fromOrd:o.id});if(numOf(o.no))S.draft.no=String(o.no);if(dr.items&&dr.items.length)S.draft.items=dr.items.map(x=>({...x}));smFromDr(S.draft,dr);cashFromDr(S.draft,dr)}if(note)S.draft.note=note;renderInv()}}}},100)}
 $('#v-sales').addEventListener('input',e=>{if(e.target.id!=='sale-q')return;S.rep.sq=e.target.value;const L=invFilt(S.rep.sq);$('#salelist').innerHTML=repInvList(L);$('#salecnt').textContent=L.length});
 function saleCustSheet(){openSheet(`<h2>${S.ordMode?'طلب جديد':'فاتورة جديدة'} · اختر الزبون</h2><div class="tools"><input type="search" id="sp-q" placeholder="اكتب اسم الزبون أو رقمه" autocomplete="off"></div><div id="sp-list" class="list"></div><button class="btn" type="button" data-act="new-customer">＋ زبون جديد</button>`);saleCustList('')}
@@ -5113,8 +5151,7 @@ async function doBackupXlsx(){bmsg('جارٍ تحميل مكتبة الإكسل�
   try{await S.dl.save({filename:fileName('Backup Al-Thiqa '+today(),'xlsx'),data:u8})}catch(er){if(er&&er.code!=='declined')toast('تعذّر تنزيل الملف هنا');return}
   S.settings={...S.settings,lastBackup:today()};try{await S.db.doc('settings/main').set(setGuard(S.settings))}catch(e){}
   renderSettings();toast('نُزّلت نسخة الإكسل: '+cus.length+' زبون · '+invs.length+' فاتورة · '+codes.length+' مادة'+(big.length?' (تنبيه: بعض الأقسام كبيرة جداً)':''))}
-async function doBackup(){const out={app:'thiqa-accounting',v:1,at:new Date().toISOString(),data:{},truncated:[]};
-  for(const c of BCOLS){bmsg('جارٍ تجهيز النسخة… '+c);const s=await S.db.collection(c).limit(1000).get();out.data[c]=s.docs.map(d=>({id:d.id,d:d.data()}));if(s.docs.length>=1000)out.truncated.push(c)}
+async function doBackup(){bmsg('جارٍ تجهيز النسخة…');let out;try{out=await bkAll(true,c=>bmsg('جارٍ تجهيز النسخة… '+c))}catch(e){bmsg('');toast('ما كملت النسخة، تأكد من النت وجرّب مرة تانية');return}
   const n=Object.values(out.data).reduce((a,l)=>a+l.length,0);bmsg('');
   try{await S.dl.save({filename:'نسخة احتياطية محاسبة الثقة '+today()+'.json',data:JSON.stringify(out)})}catch(er){if(er&&er.code!=='declined')toast('تعذّر تنزيل الملف هنا');return}
   S.settings={...S.settings,lastBackup:today()};try{await S.db.doc('settings/main').set(setGuard(S.settings))}catch(e){}
@@ -5459,7 +5496,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
     if(h&&okd===h.c.id)data.nd=[...new Set([...((ed&&ed.nd)||[]),h.c.id])];
     if(ed&&nv(ed.limit)!==data.limit)audit('limit','سقف دين '+data.name,{old:nv(ed.limit),new:data.limit});
     if(f.dataset.id){await S.db.doc('customers/'+f.dataset.id).update(data);closeSheet();toast('حُفظت بيانات الزبون')}
-    else{const open=r2(sIn(parseFloat($('#c-open').value)||0)),dir=$('#c-dir').value;const ref=S.db.collection('customers').doc();
+    else{const oe=$('#c-open'),open=oe?r2(sIn(parseFloat(oe.value)||0)):0,dir=oe?$('#c-dir').value:'debt';const ref=S.db.collection('customers').doc();
       const tx=open>0?[{id:newId(),k:dir==='debt'?'inv':'pay',a:open,d:today(),ref:'',n:'رصيد سابق'}]:[];
       await ref.set({...data,balance:open>0?(dir==='debt'?open:-open):0,dueAt:null,repeat:0,lastSent:null,createdAt:new Date().toISOString()});
       await S.db.doc('ledgers/'+ref.id).set({tx});closeSheet();toast('أُضيف الزبون');show('detail',ref.id)}});
@@ -7155,7 +7192,7 @@ function matSheet(){openSheet(`<div id="matset" class="sec" style="gap:12px"><h2
 function cardsPaint(){const y=$('#sheet').scrollTop;if($('#lkset'))lockSheet();else if($('#matset'))matSheet();else{refresh();return}const f=document.activeElement;if(f&&f.blur)f.blur();$('#sheet').scrollTop=y}
 /* بخانة الموظفون ← «الحسابات والأجهزة» */
 const accCards=()=>`${EXT?`<div class="card"><b>👥 المستخدمين والصلاحيات</b><span class="muted small">تعطي موظف حساب دخول بصلاحية «بيّاع»: بيعمل فواتير وبيقبض بالصندوق بس. ما بيشوف الأرباح ولا التكاليف ولا المصاريف ولا الموظفين، وما بيقدر يلغي أو يعدّل.</span><button class="btn" type="button" data-act="f-users">إدارة المستخدمين</button></div>${isView()?'':`<div class="card"><div class="sechead"><b>📱 الأجهزة</b>${DV.w?`<span class="chip c-due">${DV.w} بيستنى موافقتك</span>`:''}</div><span class="muted small">مين داخل على البرنامج ومن أي جهاز. الموظف من جهاز جديد ما بيشوف شي لحد ما توافق، حتى لو معو كلمة السر.</span><button class="btn" type="button" data-act="dv-open">عرض الأجهزة</button></div>`}`:''}`
-const AL={'dev':'الأجهزة','conflict':'تعارض بين جهازين','inv-void':'إلغاء فاتورة','inv-add':'فاتورة جديدة','inv-edit':'تعديل فاتورة','inv-move':'نقل فاتورة','cust-move':'نقل حساب','led-void':'إلغاء حركة زبون','led-add':'حركة زبون','led-edit':'تعديل حركة زبون','cash-void':'إلغاء حركة صندوق','cash-edit':'تعديل حركة صندوق','exp-add':'مصروف','exp-void':'إلغاء مصروف','exp-cat':'تغيير بند','ret-add':'مرتجع','ret-void':'إلغاء مرتجع','pur-add':'فاتورة شراء','sup-pay':'دفعة لمورد','sup-disc':'حسم مورد','sup-ret':'مرتجع لمورد','sup-void':'إلغاء حركة مورد','acc-mv':'حركة حساب','acc-void':'إلغاء حركة حساب','cust-del':'حذف زبون','cust-merge':'دمج زبونين','cust-back':'رجوع زبون','prod-del':'حذف مادة','prod-off':'إخفاء مادة','prod-on':'إرجاع مادة مخفية','emp-del':'حذف موظف','staff-del':'حذف حركة موظف','ord-del':'حذف مسودة','lock':'إقفال فترة','unlock':'فتح إقفال','daylock-open':'🔓 فتح يوم مقفل','daylock-bad':'🚫 كلمة سر صندوق غلط','daylock-pw':'🔑 كلمة سر الصندوق','fy':'السنة المالية','fy-close':'إقفال سنة','asset':'أصل ثابت','role':'صلاحيات','limit':'سقف دين','price':'تعديل سعر','stock-set':'تصحيح كمية','stock-fix':'تعديل حركة مخزون'};
+const AL={'dev':'الأجهزة','conflict':'تعارض بين جهازين','inv-void':'إلغاء فاتورة','inv-add':'فاتورة جديدة','inv-edit':'تعديل فاتورة','inv-move':'نقل فاتورة','cust-move':'نقل حساب','led-void':'إلغاء حركة زبون','led-add':'حركة زبون','led-edit':'تعديل حركة زبون','cash-void':'إلغاء حركة صندوق','cash-edit':'تعديل حركة صندوق','exp-add':'مصروف','exp-void':'إلغاء مصروف','exp-cat':'تغيير بند','ret-add':'مرتجع','ret-void':'إلغاء مرتجع','pur-add':'فاتورة شراء','sup-pay':'دفعة لمورد','sup-disc':'حسم مورد','sup-ret':'مرتجع لمورد','sup-void':'إلغاء حركة مورد','acc-mv':'حركة حساب','acc-void':'إلغاء حركة حساب','cust-del':'حذف زبون','cust-merge':'دمج زبونين','cust-back':'رجوع زبون','prod-del':'حذف مادة','prod-off':'إخفاء مادة','prod-on':'إرجاع مادة مخفية','emp-del':'حذف موظف','staff-del':'حذف حركة موظف','ord-del':'حذف مسودة','lock':'إقفال فترة','unlock':'فتح إقفال','daylock-open':'🔓 فتح يوم مقفل','daylock-bad':'🚫 كلمة سر صندوق غلط','rollback':'↩️ رجوع لنسخة سابقة','daylock-pw':'🔑 كلمة سر الصندوق','fy':'السنة المالية','fy-close':'إقفال سنة','asset':'أصل ثابت','role':'صلاحيات','limit':'سقف دين','price':'تعديل سعر','stock-set':'تصحيح كمية','stock-fix':'تعديل حركة مخزون'};
 async function auditSheet(){openSheet('<h2>🔍 سجل التعديلات</h2><div class="empty">جارٍ التحميل…</div>');let L=[];try{const s=await S.db.collection('audit').get();L=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.t).localeCompare(String(a.t)))}catch(e){}S.F.al2=L;S.F.alf='all';auditRender()}
 function auditRender(){const f=S.F.alf,L=(S.F.al2||[]).filter(x=>f==='all'||(f==='void'?/void|del/.test(x.act):!/void|del/.test(x.act)));const fmt=v=>typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:2}):esc(String(v));
   const IK={email:'الحساب',name:'الاسم',ip:'IP',a:'المبلغ',total:'الإجمالي',no:'رقم',c:'الزبون',why:'السبب',n:'البيان',cur:'العملة',d:'التاريخ',day:'اليوم',cat:'البند',from:'من',to:'إلى',ref:'رقم',pay:'الدفع',k:'النوع',refund:'الرد',paid:'المدفوع',items:'مواد',raw:'المبلغ',acc:'الحساب',dir:'الاتجاه',upTo:'لغاية',name:'الاسم',role:'الصلاحية',email:'الإيميل',limit:'السقف',old:'قبل',new:'بعد'};
@@ -7483,6 +7520,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]
   if(a==='f-wd-log'){wdLog();return}
   if(a==='f-wd-print'){wdPrint();return}
   if(a==='f-cash-print'){cashPrint();return}
+  if(a==='f-rb'){rbSheet();return}
+  if(a==='f-rb-go'){const v=b.dataset.v;if(S.armed!=='rb'+v){S.armed='rb'+v;b.textContent='متأكد؟ اكبس مرة تانية';return}S.armed=null;rbGo(b,v);return}
+  if(a==='f-phbk'){guard(phBkFile);return}
   if(a==='f-abk-tog'){if(LS.get('thiqa-autobk-off'))LS.set('thiqa-autobk-off',null);else LS.set('thiqa-autobk-off','1');renderSettings();toast(LS.get('thiqa-autobk-off')?'وقّفت النسخة اليومية التلقائية':'شغّلت النسخة اليومية التلقائية');return}
   if(a==='f-cash-pick'){const i=$('#cash-pick');if(!i)return;let ok=false;try{if(typeof i.showPicker==='function'){i.showPicker();ok=true}}catch(e){}
     if(!ok){openSheet(`<h2>📅 اختر يوم الصندوق</h2><div class="field"><label for="cash-pick2">التاريخ</label><input type="date" id="cash-pick2" value="${S.cday}" max="${today()}"></div><div class="grid2"><button class="btn primary" type="button" data-act="f-cash-go">فتح هاليوم</button><button class="btn" type="button" data-act="close">إلغاء</button></div>`)}return}
@@ -8838,6 +8878,15 @@ function nfGo(l){l=String(l||'');closeSheet();
   else if(l.startsWith('c:')){const id=l.slice(2);wc(id,()=>show('detail',id))}
   else nfSheet()}
 /* إشعار «نزلت نسخة جديدة»: بيحدّث التطبيق فوراً، أو بيفتح تنزيل الـAPK */
+/* ↩️ رجوع لنسخة سابقة: السيرفر (acc-rollback) بينزّل كود النسخة القديمة برقم جديد، فكل الأجهزة بتاخدها لحالها. الحسابات ما بتنلمس */
+const RBE={owner:'هالزر للمدير بس، من جهاز داخل بالخطوة الثانية',enroll:'مفتاح النشر مو محفوظ. افتح صفحة إدارة المتجر ← الإعدادات',token:'مفتاح النشر خلصت مدته. جدّده من صفحة إدارة المتجر ← الإعدادات'},rbVer=v=>dmy(v.slice(0,4)+'-'+v.slice(4,6)+'-'+v.slice(6,8))+' · '+hm12(new Date(2000,0,1,+v.slice(9,11),+v.slice(11)));
+async function rbSheet(){S.armed=null;S.rb=null;openSheet('<h2>↩️ رجوع لنسخة سابقة</h2><div class="note small">إذا نزل تحديث وخرّب شي، رجّع البرنامج متل ما كان قبله. فواتيرك وحساباتك ما بيتغيّر عليها شي، وكل الأجهزة بترجع لحالها خلال دقايق.</div><div id="rbl" class="empty">عم جيب النسخ…</div>');
+  let r;try{r=await S.db.fn('acc-rollback',{op:'list'})}catch(e){r={error:'net'}}const el=$('#rbl');if(!el)return;
+  if(!r.ok){el.textContent=RBE[r.error]||'ما قدرت جيب النسخ، تأكد من النت وجرّب مرة تانية';return}
+  S.rb=r.list;el.className='list';el.innerHTML=r.list.map(x=>`<div class="row"><span class="who"><b class="num">${esc(rbVer(x.v))}</b><small><span>${esc(x.what||'')}</span></small></span><button class="btn sm danger" type="button" data-act="f-rb-go" data-v="${esc(x.v)}">ارجع لها</button></div>`).join('')||'<div class="empty">ما في نسخ أقدم</div>'}
+async function rbGo(b,v){const x=(S.rb||[]).find(y=>y.v===v);if(!x)return;b.disabled=true;b.textContent='عم يرجع…';let r;try{r=await S.db.fn('acc-rollback',{op:'go',sha:x.sha,v})}catch(e){r={error:'net'}}
+  if(!r.ok){b.disabled=false;b.textContent='ارجع لها';toast(RBE[r.error]||'ما زبط الرجوع، جرّب مرة تانية');return}
+  audit('rollback','رجوع البرنامج لنسخة '+r.old,{n:r.v});closeSheet();toast('✓ رجع البرنامج للنسخة السابقة. بتوصل لكل الأجهزة خلال دقايق')}
 function nfUpd(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();if(/^\d{8}-\d{4}$/.test(t)&&t>BUILD){S.newVer=t;updNow()}else toast('✅ صرت عالنسخة الجديدة '+BUILD)}).catch(()=>toast('ما في نت هلّق، جرّب بعد شوي'))}
 function nfApk(){openSheet(`<h2>📱 نزل تطبيق أندرويد جديد</h2><div class="note small" style="line-height:2">١. اكبس «تنزيل» تحت.<br>٢. لما تطلع «اكتمل التنزيل» اكبس عليها (أو افتح <span dir="ltr">muhasaba.apk</span> من «التنزيلات»).<br>٣. اكبس «تحديث». البيانات ما بتروح.</div><a class="btn primary" href="../apk/muhasaba.apk?v=${Date.now()}">📲 تنزيل</a><button class="btn" type="button" data-act="close">بعدين</button>`)}
 async function nfCfgLoad(){try{const f=await S.db.doc('settings/notify').get();NTF.cfg=f.exists?(f.data()||{}):{}}catch(e){NTF.cfg=NTF.cfg||{}}return NTF.cfg}
@@ -10169,7 +10218,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261230-2100';
+const BUILD='20261230-2300';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -10512,7 +10561,7 @@ if(!navRestore())show('cash');document.addEventListener('visibilitychange',()=>{
   else{[db,dl]=await Promise.all([use('db'),use('downloads')]);S.db=db;S.dl=dl}
   if(!db){if(LK.pin)lockShow();else lockHide();}
   if(!db){S.loaded=true;notice.textContent='تعذّر فتح الدفتر في هذا العرض. افتح الصفحة من حسابك في Claude.';notice.hidden=false;refresh();return}
-  $('#fab').hidden=S.view!=='customers';setTimeout(offRenum,12000);setTimeout(autoLocalBackup,20000);
+  $('#fab').hidden=S.view!=='customers';setTimeout(offRenum,12000);setTimeout(autoLocalBackup,20000);setInterval(autoLocalBackup,1800000);
   if(S.view==='detail'&&S.cid&&!S.unsubL){const c0=S.cid,dy=S.pendDY;show('detail',c0);if(dy){S.pendDY=dy;setTimeout(()=>{if(S.pendDY){window.scrollTo(0,S.pendDY);S.pendDY=0}},1200)}}
   if(UPB&&S.view==='cash'&&['home','stock','sales','reports','exp','staff','settings','chat','scout'].includes(UPB.view))show(UPB.view);
   if(S.view==='cash'){if(!S.cday)S.cday=today();loadCash()}
@@ -10623,6 +10672,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="pl-"
   if(a==='pl-more'){PL.n+=120;plPaint();return}
   if(a==='pl-print'){e.preventDefault();plPrint(b);return}
   if(a==='pl-zoom'){tripZoom(b.dataset.k,S.plList||[b.dataset.k],false);return}});
+if(window.__emgOff)__emgOff();
 </script>
 
 

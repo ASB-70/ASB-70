@@ -1,0 +1,25 @@
+// فحص تلقائي قبل كل دمج: أرقام النسخة، سلامة الكود، وفتح كل الشاشات للمدير والبيّاع والمشاهد على موبايل ولابتوب بقاعدة بيانات وهمية.
+// التشغيل: node tests/check.js   (بدو playwright)
+const fs=require('fs'),path=require('path'),vm=require('vm'),{execSync}=require('child_process');
+const R=path.join(__dirname,'..')+'/',rd=f=>fs.readFileSync(R+f,'utf8'),bad=[];const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad.push(m)};
+const h=rd('muhasaba/index.html'),B=(/const BUILD='(\d{8}-\d{4})'/.exec(h)||[])[1],V=rd('muhasaba/version.txt').trim();
+ok(B&&B===V,`رقم النسخة نفسه بالبرنامج وبـ version.txt (${B} / ${V})`);
+ok(new RegExp('^'+V+' \\| .{10,}','m').test(rd('muhasaba/whatsnew.txt')),'whatsnew.txt فيه سطر لهالنسخة');
+if(process.env.BASE_SHA){let old='';try{old=execSync(`git show ${process.env.BASE_SHA}:muhasaba/index.html`,{cwd:R,maxBuffer:5e7}).toString()}catch(e){}const ob=(/const BUILD='(\d{8}-\d{4})'/.exec(old)||[])[1]||'';
+  if(old&&old!==h)ok(V>ob,`رقم النسخة أعلى من اللي على main (${ob})`)}
+ok(h.trimEnd().endsWith('</html>'),'الملف كامل لآخره');
+for(const f of['muhasaba/index.html','admin.html','index.html'])for(const m of rd(f).matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="(?!text\/javascript|module))[^>]*>([\s\S]*?)<\/script>/g)){try{new vm.Script(m[1])}catch(e){ok(false,f+': '+e.message)}}
+for(const f of['muhasaba/sw.js','tax.js'])try{new vm.Script(rd(f))}catch(e){ok(false,f+': '+e.message)}
+ok(!/eyJhbGciOi[\w-]{20,}\.[\w-]{40,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,}|sb_secret_\w{10,}|-----BEGIN (RSA |EC )?PRIVATE KEY/.test(h+rd('admin.html')+rd('index.html')),'ما في مفاتيح سرية بالكود');
+(async()=>{const L=require('./lib'),{chromium}=require('playwright'),b=await chromium.launch();
+ const VW={owner:['home','customers','due','debts','settings','stock','cash','staff','acc','reports','sales','exp','chat','scout','adv','cont'],view:['home','customers','debts','stock','cash','staff','reports','sales','exp'],sales:['home','customers','stock','cash','sales','chat']};
+ const J=[];for(const vp of['m390','l1366'])for(const role of['owner','sales','view'])J.push([vp,role]);
+ const work=async()=>{while(J.length){const [vp,role]=J.shift(),T=vp+' '+role;let c;try{const o={browser:b};c=await L.open(vp,role,o);const {p}=c;
+   ok(await p.evaluate(()=>window.__up===1&&!document.getElementById('emg')),T+': البرنامج فتح');
+   for(const v of VW[role]){const n=await p.evaluate(async v=>{show(v);await new Promise(r=>setTimeout(r,350));const e=document.getElementById('v-'+v);return e&&!e.hidden?e.textContent.trim().length:-1},v);if(n<=0)ok(false,`${T}: شاشة ${v} فاضية أو ما فتحت (${n})`)}
+   if(role!=='sales'){const n=await p.evaluate(async()=>{show('detail','c1');for(let i=0;i<40&&!S.ledger;i++)await new Promise(r=>setTimeout(r,100));const n=(S.ledger||[]).length;invView((S.ledger.find(t=>t.inv)||{}).inv);await new Promise(r=>setTimeout(r,700));return $('#scrim').hidden?-n:n});ok(n>0,T+': كشف زبون وفاتورة')}
+   if(role==='owner'){const r=await p.evaluate(async()=>{closeSheet();show('detail','c1');for(let i=0;i<40&&!S.ledger;i++)await new Promise(r=>setTimeout(r,100));const k=(S.ledger||[]).length;await addLedgerTx('c1',{id:'zz',k:'pay',a:5,d:today(),n:'تجربة'});const f=await freshDoc('ledgers/c1'),bal=custCache(f.v.tx).balance;return{k,n:f.v.tx.length,same:Math.abs(bal-cust('c1').balance)<.01}});ok(r.n===r.k+1&&r.same,T+': تسجيل دفعة والرصيد مطابق')}
+   if(role==='sales'){const r=await p.evaluate(()=>{ordSheet('o0');const a=!!document.querySelector('[data-act="ord-del"]');ordSheet('o2');const b=!!document.querySelector('[data-act="ord-del"]');closeSheet();return{a,b}});ok(!r.a&&r.b,T+': بيحذف مسودته هو بس')}
+   ok(!p.errs.length,T+': بلا أخطاء '+p.errs.slice(0,3).join(' | '))}catch(e){ok(false,T+': '+String(e).slice(0,300))}finally{if(c)await c.ctx.close()}}};
+ await Promise.all([work(),work(),work()]);
+ await b.close();console.log(bad.length?`\n${bad.length} FAILED`:'\nALL OK');process.exit(bad.length?1:0)})();
