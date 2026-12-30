@@ -3147,8 +3147,8 @@ async function shcGo(){const O=S.shc,box=$('#bltbox');if(!O||!box)return;if(O.cu
     if(O.mode==='cat'){await catalogOut(box,{...base,only:new Set(O.codes),price:O.px!=='off',lock,...tr},TR||LM()?'Catalog ':'Altheqa Catalog ');return}
     if(card)await phReady();const CF=card?famCollapse(setCollapse(O.codes)):null,cn=card?CF.codes.map(k=>CF.F[k]?CF.F[k].code:k):[];
     const R=card?await drawCards({...base,codes:CF.codes,fm:CF.F,tpl:O.tpl,px:O.px!=='off',prog:pg,keep:1,...tr}):await drawBulletin({...base,only:new Set(O.codes),imgs:true,hideOut:false,sort:'type',title:'عرض أسعار',...tr});
-    const nm=(TR?'Items ':'Altheqa Items ')+today(),pdf=pagesPDF(R.pages,lock);
-    await pvShow(box,R.pages,pdf,{name:nm,label:card?`جاهزين: ${R.n} صورة`:`الصفحة جاهزة: ${R.n} مادة`,lock,imgFirst:card,names:card?(TR?cn.map((k,i)=>String(i+1).padStart(3,'0')+(O.cd==='off'?'':' '+k)):cn.map((k,i)=>String(i+1).padStart(3,'0')+' Altheqa '+k)):R.pages.map((_,i)=>nm+' p'+(i+1))})}
+    /* وضع الليرة والنقاط: ولا اسم ملف فيه اسم الشركة (سام 2026-12-31) */const FN=LM()?'':'Altheqa ',nm=(TR?'':FN)+'Items '+today(),pdf=pagesPDF(R.pages,lock);
+    await pvShow(box,R.pages,pdf,{name:nm,label:card?`جاهزين: ${R.n} صورة`:`الصفحة جاهزة: ${R.n} مادة`,lock,imgFirst:card,names:card?(TR?cn.map((k,i)=>String(i+1).padStart(3,'0')+(O.cd==='off'?'':' '+k)):cn.map((k,i)=>String(i+1).padStart(3,'0')+' '+FN+k)):R.pages.map((_,i)=>nm+' p'+(i+1))})}
   catch(e){console.error(e);box.innerHTML='<div class="note">تعذّر التجهيز. جرّب مرة تانية.</div>'}}
 /* ---------- «📣 منشورات للمجموعة» (سام 2026-12-26): 20 مادة عالدور لمجموعات الواتس، كل صورة لحالها وتحتها وصفها الجاهز، بلا كتابة.
    الواتس بيشيل الأوصاف إذا انبعتت كذا صورة سوا بأوصاف مختلفة (تجربة على موبايل سام)، فمنبعتهن وحدة وحدة.
@@ -3293,11 +3293,11 @@ async function szipGo(){const O=S.szip,box=$('#szbox');if(!O||!box)return;if(O.c
   const codes=szCodes(O.w);if(!codes.length){toast('ما في مواد متوفرة');return}const TR=wlOn(O),NC=TR&&O.cd==='off',NPX=TR&&O.px==='off';await phReady();const CF=famCollapse(setCollapse(codes));if(TR&&!await wlReady(CF.codes))return;
   const msg=t=>{box.innerHTML=`<div class="empty">${t}</div>`};O.run=1;msg('جارٍ التجهيز…');
   try{await loadJSZip()}catch(e){box.innerHTML='<div class="note">تعذّر تحميل أداة الضغط، تأكد من النت وجرّب مرة تانية.</div>';return}
-  const A=window.Android,ST=szStream(),HI=szQ()==='hi',wi=O.w==='all'?'All':'WH'+(S.wh.findIndex(x=>x.id===O.w)+1),fnm=fileName((TR?'Items ':'Altheqa Stock '+wi+' ')+today(),'zip');
+  const A=window.Android,ST=szStream(),HI=szQ()==='hi',wi=O.w==='all'?'All':'WH'+(S.wh.findIndex(x=>x.id===O.w)+1),fnm=fileName((TR||LM()?'Items ':'Altheqa Stock '+wi+' ')+today(),'zip');
   if(ST&&!A.zipOpen(fnm)){box.innerHTML='<div class="note">ما قدرت أفتح ملف بالتنزيلات. تأكد إنو في مساحة فاضية بالموبايل وجرّب مرة تانية.</div>';return}
   const b64=bl=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]);f.onerror=rej;f.readAsDataURL(bl)});let bytes=0;
   const z=ST?null:new JSZip(),put=async(f,bl)=>{bytes+=bl.size||bl.byteLength||0;if(ST){const d=await b64(bl instanceof Blob?bl:new Blob([bl]));if(!A.zipAdd(f,d))throw new Error('zipAdd')}else z.file(f,bl,{binary:true})};
-  try{const st=S.settings||{},SR=TR&&LM()?ORate():O.cur==='syp'?nlr(curRate()):0,PXs=v=>TR&&LM()?lmM(v):SR>0?sypN(v,SR).toLocaleString('en-US')+' ل.س':pr(v),TH={},used=new Set();let n=0,N=0;
+  try{const st=S.settings||{},SR=TR&&LM()?ORate():O.cur==='syp'?nlr(curRate()):0,PXs=v=>LM()?lmM(v):SR>0?sypN(v,SR).toLocaleString('en-US')+' ل.س':pr(v),TH={},used=new Set();let n=0,N=0;
     const mkThumb=(k,im)=>{try{const iw=im&&(im.naturalWidth||im.width),ih=im&&(im.naturalHeight||im.height);if(!iw)return;const s=Math.min(1,320/Math.max(iw,ih)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(iw*s));c.height=Math.max(1,Math.round(ih*s));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);TH[k]=new Promise(r=>c.toBlob(b=>{if(!b){r(null);return}b.arrayBuffer().then(a=>r(new Uint8Array(a)),()=>r(null))},'image/jpeg',.85))}catch(e){}};
     await drawCards({kind:'cust',cur:O.cur,tier:O.tier,phone:st.blPhone||'0945 215 551',addr:st.blAddr||'حلب – جامع الكبير – سوق السويقة',wm:st.blWm!==false,codes:CF.codes,fm:CF.F,tpl:O.tpl,px:!NPX,...(TR?{phone:'',addr:'',wm:false,nocode:NC,tn:(S.wlT||{}).n,tp:(S.wlT||{}).p}:{}),jq:HI?0.9:0.72,sc:HI?2:1,
       prog:(i,t)=>{N=t;msg('جارٍ تجهيز الصور… <b class="num">'+i+'</b> من <b class="num">'+t+'</b><br><span class="small muted">خلّي التطبيق مفتوح. الصور يلي نزلت قبل بتطلع أسرع.</span>')},
@@ -10337,7 +10337,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261231-0700';
+const BUILD='20261231-0800';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
