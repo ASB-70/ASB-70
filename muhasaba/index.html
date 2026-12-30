@@ -873,6 +873,11 @@ const OM=(()=>{
       /* a counted box stays counted only if nothing was added after the count */
       const closed=eq(t.v,l.tx)?l.closed:eq(t.v,s.tx)&&eq(l.closed,B.closed)?s.closed:null;return{v:{...m.v,tx:t.v,closed:closed===undefined?null:closed},lost:[...m.lost,...t.lost]}}
     if(col==='customers')return rec(b,l,s,['balance','age','lastPay','dueAt','lastSent']);
+    /* حساب المورد: كل حركة لحالها. والرصيد عالبطاقة بينحسب من الكشف (rebal) */
+    if(col==='sledgers'){const m=rec(b,l,s,[],['tx']),t=list(A(B.tx),A(l.tx),A(s.tx),idk);return{v:{...m.v,tx:t.v},lost:[...m.lost,...t.lost]}}
+    if(col==='suppliers')return rec(b,l,s,['balance']);
+    /* أرقام السندات بتنزاد فوق اللي عالسيرفر، فما بيطلع سندين بنفس الرقم. sqk بيفرّق بين زيادتين طلعوا متل بعض */
+    if(path==='fin/main'&&b){const m=rec(b,l,s,['snaps','sqk'],['seq']),q={...(s.seq||{})},bq=B.seq||{},lq=l.seq||{};for(const k in lq){const d=nv(lq[k])-nv(bq[k]);if(d)q[k]=nv(q[k])+d}return{v:{...m.v,...(Object.keys(q).length?{seq:q}:{})},lost:m.lost}}
     if(col==='staff'){const m=rec(b,l,s,[],['log']),t=list(A(B.log),A(l.log),A(s.log),idk);return{v:{...m.v,log:t.v},lost:[...m.lost,...t.lost]}}
     if(path==='meta/orders'){const t=list(A(B.list),A(l.list),A(s.list),idk,null,(x,y,z)=>{const c=chg(x,y),e=chg(x,z);return(c.every(k=>ORDF.includes(k))||e.every(k=>ORDF.includes(k)))&&!c.some(k=>e.includes(k))?rec(x,y,z).v:null});return{v:{...s,list:t.v},lost:t.lost}}
     if(path==='meta/stocklog'){const k=t=>t.t+'|'+t.code+'|'+t.kind+'|'+t.w,bm=new Map(A(B.list).map(y=>[k(y),y])),up=A(l.list).filter(x=>!eq(x,bm.get(k(x)))),uk=new Set(up.map(k)),t=list([...bm.values()].filter(y=>uk.has(k(y))),up,A(s.list),k);return{v:{...s,list:t.v.sort((x,y)=>String(y.t).localeCompare(String(x.t))).slice(0,1000)},lost:[]}}
@@ -886,7 +891,7 @@ const OM=(()=>{
       if(Object.keys(back).some(k=>back[k]>nv(sold[k])+0.0001))return null;return{v:{...m.v,rets:t.v},lost:m.lost}}
     return null}
   /* files whose changes can be added on top of a version this device never saw */
-  const open=p=>/^(ledgers|cash|customers|staff)\//.test(p)||/^meta\/(orders|products|stocklog)$/.test(p);
+  const open=p=>/^(ledgers|cash|customers|staff|sledgers|suppliers)\//.test(p)||/^meta\/(orders|products|stocklog)$/.test(p);
   return{canon,eq,merge,stkDiff,open}})();
 const SB={url:'https://ecvzyptrpekgsouhgbdb.supabase.co',key:'sb_publishable_UpaManLT8I-L0lcQi53BaQ_Y52DzNpt',table:'acc_docs'};
 const EXT=/(^|\.)github\.io$/.test(location.hostname)||location.hostname==='localhost'||location.protocol==='file:';
@@ -935,7 +940,7 @@ function makeSbDb(stat){stat=stat||(()=>{});
   let qToast=0,flushing=false;
   const canon=OM.canon,eqv=OM.eq,who=()=>(LS.get('thiqa-email')||'').toLowerCase();
   /* bad = فواتير طلع عليها تعارض حقيقي (حركاتها من هالجهاز ما بتنرفع)، recalc = زبائن لازم ينحسب رصيدهم من كشفهم بعد الدمج. محفوظين عالجهاز لحتى يخلصوا */
-  const bad=new Set(),recalc=new Set(),side=()=>KV.setw('outside',{bad:[...bad],recalc:[...recalc]}),stale=new Set();
+  const bad=new Set(),recalc=new Set(),rcK=(col,id)=>/^(ledgers|customers)$/.test(col)?id:/^(sledgers|suppliers)$/.test(col)?'s:'+id:'',side=()=>KV.setw('outside',{bad:[...bad],recalc:[...recalc]}),stale=new Set();
   const dSet=(path,v)=>KV.set('d:'+path,{v:v===undefined?null:v,t:Date.now()});
   /* آخر نسخة معروفة من ملف: من نسخته هو أو من القائمة المحفوظة، الأحدث فيهن */
   async function cached(path){const col=path.slice(0,path.lastIndexOf('/')),[d,ct]=await Promise.all([KV.get('d:'+path),KV.get('ct:'+col)]);if(d&&!(ct>(d.t||0)))return d;
@@ -974,10 +979,10 @@ function makeSbDb(stat){stat=stat||(()=>{});
   async function confSave(e,r){const rec={path:e.path,op:e.op,local:e.data,server:r.v,lost:r.lost,at:new Date().toISOString()};
     try{await upsert('conflicts/c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),'conflicts',rec,{force:1})}catch(x){if(isNet(x))throw x;/* البيّاع ما إلو صلاحية عالسجل: النسخة بتضل عالجهاز */const L=await KV.get('conf-local')||[];await KV.setw('conf-local',[...L,rec].slice(-50))}}
   /* رصيد بطاقة الزبون بينحسب من كشفه الكامل بعد الدمج */
-  async function rebal(){for(const id of [...recalc]){if(pend.has('ledgers/'+id)||pend.has('customers/'+id))continue;const cp='customers/'+id;let ok=false;
-      for(let k=0;k<5&&!ok;k++){const [a,b]=await Promise.all([rq('?path=eq.'+enc('ledgers/'+id)+'&select=data',{force:1}),rq('?path=eq.'+enc(cp)+'&select=data,updated_at',{force:1})]),c=b&&b[0];if(!c||!a||!a[0]){ok=true;break}
-        const v={...c.data,...custCache(a[0].data.tx)};if(eqv(v,c.data)){ok=true;break}
-        const r=await rq('?path=eq.'+enc(cp)+'&updated_at=eq.'+enc(c.updated_at)+'&select=updated_at',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data:v}),force:1});if(r&&r[0]){seenAt.set(cp,r[0].updated_at);dSet(cp,v);memPut(cp,v);poke(cp,true);ok=true}}
+  async function rebal(){for(const id of [...recalc]){const su=id.startsWith('s:'),x=su?id.slice(2):id,lp=(su?'sledgers/':'ledgers/')+x,cp=(su?'suppliers/':'customers/')+x;if(pend.has(lp)||pend.has(cp))continue;let ok=false;
+      for(let k=0;k<5&&!ok;k++){const [a,b]=await Promise.all([rq('?path=eq.'+enc(lp)+'&select=data',{force:1}),rq('?path=eq.'+enc(cp)+'&select=data,updated_at',{force:1})]),c=b&&b[0];if(!c||!a||!a[0]){ok=true;break}
+        const v={...c.data,...(su?{balance:supBal(a[0].data.tx)}:custCache(a[0].data.tx))};if(eqv(v,c.data)){ok=true;break}
+        const r=await rq('?path=eq.'+enc(cp)+'&updated_at=eq.'+enc(c.updated_at)+'&select=updated_at',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data:v}),force:1});if(r&&r[0]){seenAt.set(cp,r[0].updated_at);dSet(cp,v);memPut(cp,v);poke(cp,true);if(su){const y=supOf(x);if(y)y.balance=v.balance}ok=true}}
       if(ok){recalc.delete(id);await side()}}}
   let more=false;
   async function flush(){await ready;if(flushing){more=true;return}if(!(pend.size||recalc.size)||!refresh)return;flushing=true;let done=0,conf=[];
@@ -987,7 +992,7 @@ function makeSbDb(stat){stat=stat||(()=>{});
       try{const r=await sendOne(e);
         if(r.lost){conf.push(e);if(e.col==='invoices')bad.add(e.path.slice(9));
           await confSave(e,r)}
-        if(e.col==='ledgers'||e.col==='customers')recalc.add(e.path.slice(e.col.length+1));if(r.lost||recalc.size)await side();
+        {const rk=rcK(e.col,e.path.slice(e.col.length+1));if(rk)recalc.add(rk)}if(r.lost||recalc.size)await side();
         dSet(e.path,r.v);memPut(e.path,r.v);stale.delete(e.path);
         /* انكتب شي جديد عنفس الملف وهو عم يترفع: بيضل ناطر، وبينبني عاللي انرفع */
         const n=pend.get(e.path);if(n===e)pend.delete(e.path);else if(n)n.base=canon(e.data);
@@ -1021,7 +1026,7 @@ function makeSbDb(stat){stat=stat||(()=>{});
     catch(e){if(e.code==='unavailable'){const c=await KV.get('c:'+col);if(c)return{rows:c,cached:true}}throw e}}
   function docRef(path){const cut=path.lastIndexOf('/'),id=path.slice(cut+1),col=path.slice(0,cut);
     /* ver = النسخة اللي انقرت من السيرفر بهالمرجع. الحفظ بعدها بيمشي بس إذا لسا هي نفسها، وإذا جهاز تاني حفظ بين القراءة والكتابة مندمج التعديلين وما بيضيع شي. set بترجّع الشي اللي انحفظ فعلاً */
-    const cas=OM.open(path)||path==='meta/stock';let ver=null;
+    const cas=OM.open(path)||path==='meta/stock'||path==='fin/main';let ver=null;
     const get=async loc=>{await ready;const o=pend.get(path);if(loc===true&&!o&&dmem.has(path)){const v=dmem.get(path);return snapDoc(id,v==null?null:{data:cl(v)})}
       try{const a=await rq('?path=eq.'+enc(path)+'&select=data'+(cas?',updated_at':''),{ms:path.startsWith('pimg/')?0:8000}),row=a&&a[0];if(cas)ver={u:row?row.updated_at:null,b:row?JSON.stringify(row.data):'null'};dSet(path,row?row.data:null);stale.delete(path);const n=pend.get(path);return n?ovDoc(id,n):snapDoc(id,row)}
       catch(e){if(e.code==='unavailable'){const n=pend.get(path);if(n)return ovDoc(id,n,true);const c=await cached(path);if(c){ver=null;stale.add(path);return snapDoc(id,c.v?{data:cl(c.v)}:null,true)}}throw e}};
@@ -1037,7 +1042,7 @@ function makeSbDb(stat){stat=stat||(()=>{});
       if(r&&r[0]){seenAt.set(path,r[0].updated_at);ver={u:r[0].updated_at,b:JSON.stringify(data)};return data}
       const b=JSON.parse(w.b),e={path,col,op:'set',data:cl(data),base:canon(b),ts:Date.now()};if(path==='meta/stock')e.steps=[{op:opt.op,d:OM.stkDiff((b||{}).items,data.items),...(opt.tag?{tag:opt.tag}:{})}];
       const m=await sendOne(e);ver=m.u?{u:m.u,b:JSON.stringify(m.v)}:null;
-      /* الرصيد عالبطاقة بينحسب من جديد من الكشف المدموج */if(col==='ledgers'||col==='customers'){recalc.add(id);await side();setTimeout(()=>flush(),2500)}
+      /* الرصيد عالبطاقة بينحسب من جديد من الكشف المدموج */if(rcK(col,id)){recalc.add(rcK(col,id));await side();setTimeout(()=>flush(),2500)}
       if(m.lost){await confSave(e,m);toast('⚠️ جهاز تاني عدّل نفس الشي بنفس اللحظة، فبقي تعديله هو. راجعها.')}
       return m.v}
     const set=(data,opt)=>write('set',data,opt);
@@ -1059,6 +1064,7 @@ function makeSbDb(stat){stat=stat||(()=>{});
     for(const r of a||[])if(r.updated_at)seenAt.set(r.path,r.updated_at);for(const r of L){dSet(r.path,r.data);memPut(r.path,r.data);stale.delete(r.path)}for(const r of L)poke(r.path,true)}
   const backups={list:()=>rq('?select=id,created_at,n,bytes&order=id.desc&limit=12',{table:'acc_backups'}).then(a=>a||[]),get:id=>rq('?id=eq.'+enc(id)+'&select=data',{table:'acc_backups'}).then(a=>a&&a[0]&&a[0].data)};
   const storage={async uid(){const t=await token();return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub},async put(bucket,path,blob,type,once){const t=await token();const r=await tfetch(SB.url+'/storage/v1/object/'+bucket+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t,'Content-Type':type||blob.type||'image/jpeg',...(once?{'cache-control':'max-age=3600'}:{'x-upsert':'true','cache-control':'max-age=31536000'})},body:blob},60000);if(!r.ok)throw Object.assign(new Error('upload '+r.status),{code:once?'upload':'unavailable'});return true},
+    async list(bucket,dir){const out=[];for(;;){const t=await token(),r=await tfetch(SB.url+'/storage/v1/object/list/'+bucket,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({prefix:dir,limit:1000,offset:out.length,sortBy:{column:'name',order:'asc'}})},30000);if(!r.ok)throw new Error('list '+r.status);const a=await r.json();out.push(...a);if(a.length<1000)return out.filter(x=>x.id).map(x=>x.name)}},
     async get(bucket,path){const t=await token();const r=await tfetch(SB.url+'/storage/v1/object/authenticated/'+bucket+'/'+path.split('/').map(encodeURIComponent).join('/'),{headers:{apikey:SB.key,Authorization:'Bearer '+t}},60000);if(!r.ok)throw new Error('get '+r.status);return r.blob()}};
   return{storage,rows,putAll,flush,pending:()=>pend.size,waiting:p=>pend.has(p),backups,table:(t,q,o)=>rq(q,{...(o||{}),table:t}),doc:docRef,collection:c=>colRef(c),login:async(email,password)=>adopt(await pass(email,password)),loginCode:async(pre,code)=>adopt(await code2(pre,code)),acct:{pass,code2,adopt,call:acc,async me(){return acc('user','GET',null,await token())}},logout(keep){tok=null;refresh='';LS.set('thiqa-rt',null);if(!keep)KEEP.clear('work');KEEP.clear('pics');KV.clear(keep&&pend.size?{outbox:[...pend.values()],outside:{bad:[...bad],recalc:[...recalc]}}:null)},async logoutAll(){const t=await token();const r=await tfetch(SB.url+'/auth/v1/logout?scope=global',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t}},20000);if(!r.ok&&r.status!==204)throw Object.assign(new Error('logout'),{code:'unavailable'});tok=null;refresh='';LS.set('thiqa-rt',null);KV.clear()},async fn(name,body){const t=await token();let r;try{r=await tfetch(SB.url+'/functions/v1/'+name,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body)},120000)}catch(e){throw netErr()}const j=await r.json().catch(()=>({}));return{...j,status:r.status}},signedIn:()=>!!refresh,resync:()=>{lastFull=0;return Promise.all([...subs].map(x=>x.run()))},bulk(v){paused=!!v;if(!paused)for(const x of subs)x.run()}}}
 const browserDl={save({filename,data}){const b=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);return Promise.resolve({status:'saved'})}};
@@ -1825,7 +1831,7 @@ const dupCodes=d=>{const m={},cs=new Set();d.items.forEach(x=>{const c=ik(x);if(
 function dupHTML(d){const a=S.dupAsk;if(!a)return'';const nm=c=>{const x=d.items.find(i=>ik(i)===c);return esc((x&&x.name)||c)};let h;
   if(a.t==='save')h=`<b>⚠️ في مواد مكررة بالفاتورة</b><br>${a.codes.map(c=>`<b>${nm(c)}</b>${c.startsWith('n:')?'':` <span class="num">(${esc(c)})</span>`}${(()=>{const L=d.items.filter(i=>ik(i)===c);return ` · ${L.length} مرات (الكميات: ${L.map(i=>f1(nv(i.qty))).join('، ')})`})()}`).join('<br>')}<br>هل هذا مقصود؟<button class="btn primary" type="button" data-act="dup-merge">دمج المكرر (جمع الكميات بسطر واحد)</button><div class="grid2"><button class="btn" type="button" data-act="dup-fix">لا، سأعدّل بنفسي</button><button class="btn" type="button" data-act="dup-save">نعم، احفظ كما هي</button></div>`;
   else if(a.t==='out'||a.t==='outfill'){const p=S.products[a.code]||{},have=avail(a.code);h=`<b>⚠️ هذه المادة خالصة من مخزونك</b><br>${esc((a.it&&a.it.name)||p.name||a.code)} <span class="num">(${esc(a.code)})</span> · المتوفر <b class="num">${f1(have)}</b>${resv(a.code)>0?`<br>محجوز بمسودات أخرى <b class="num">${f1(resv(a.code))}</b> من أصل <b class="num">${f1(availReal(a.code))}</b> بالمخزون`:''}<br>هل تبيعها رغم ذلك؟<div class="grid2"><button class="btn" type="button" data-act="dup-cancel">لا، ألغِ الإضافة</button><button class="btn primary" type="button" data-act="out-ok">نعم، بيعها</button></div>`}
-  else if(a.t==='stock')h=`<b>⚠️ كمية أكبر من المتوفر بالمخزون</b><br>${a.bad.map(b=>`${esc(b.name)} <span class="num">(${esc(b.code)})</span>: المتوفر <b class="num">${f1(b.have)}</b> · المطلوب <b class="num">${f1(b.need)}</b>`).join('<br>')}<br>هل تبيعها رغم ذلك؟<div class="grid2"><button class="btn" type="button" data-act="dup-fix">لا، سأعدّل الكميات</button><button class="btn primary" type="button" data-act="stock-save">نعم، بيع رغم ذلك</button></div>`;
+  else if(a.t==='stock')h=`<b>⚠️ كمية أكبر من الموجود بالمخزون</b><br>${ovList(a.bad)}<br>بدك تكمّل؟<div class="grid2"><button class="btn" type="button" data-act="dup-fix">لا، بدي عدّل</button><button class="btn primary" type="button" data-act="stock-save">نعم، احفظ</button></div>`;
   else{const x=d.items[a.di]||{};h=`<b>⚠️ هذه المادة موجودة مسبقاً بالفاتورة</b><br>${esc(x.name||a.code||'')}${ck(x)?` <span class="num">(${esc(ck(x))})</span>`:''}${nv(x.qty)>0?` · الكمية الحالية <b class="num">${f1(nv(x.qty))}</b>`:''}<div class="grid2"><button class="btn primary" type="button" data-act="dup-use">استخدم السطر الموجود</button><button class="btn" type="button" data-act="dup-new">أضفها كسطر جديد</button></div>`}
   return`<div class="note" id="dupbox" style="border:2px solid var(--debt);background:var(--debt-bg,var(--sunk))">${h}</div>`}
 function dupBlock(d,items){const cs=dupCodes({items});if(cs.length&&!S.dupOK){S.dupAsk={t:'save',codes:cs};S.dupScroll=true;renderInv();return true}return false}
@@ -1833,8 +1839,17 @@ function pickItem(it,noOut){const d=S.draft,code=ck(it);if(!d)return;
   if(!noOut&&S.products[code]&&avail(code)<=0)toast('⚠️ '+((S.products[code]||{}).name||code)+' خالصة من المخزون (الرصيد '+f1(avail(code))+')، انضافت للفاتورة');
   const di=dupIdx(d,ik(it),-1);if(di>=0){S.dupAsk={t:'add',it,di,code};S.dupScroll=true;S.picking=false;renderInv();return}
   S.dupAsk=null;addPicked(it)}
-function stockBlock(d,items){return false;if(d.ord||S.stockOK)return false;const bad=[],M=whMap(items,d.wh||'main');for(const w in M){const m=M[w];for(const k in m){if(!(S.products[k]||S.stock[k]))continue;const have=avail(k,w);if(m[k]>have+1e-9){const x=items.find(i=>ck(i)===k)||{};bad.push({code:k,name:(x.name||k)+(S.wh.length>1?' ('+whName(w)+')':''),have,need:m[k]})}}}
-  if(bad.length){S.dupAsk={t:'stock',bad};S.dupScroll=true;renderInv();return true}return false}
+/* ---------- ⚠️ بيع أكتر من الرصيد (سام 2026-12-30): تنبيه مرة وحدة قبل الحفظ، مو منع ----------
+   بيرجّع المواد اللي بتنقص بمستودعها. الرصيد = المخزون بعد المحجوز بالمسودات، كل مستودع لحاله. تعديل فاتورة ما زاد كميتها ما بينبّه */
+function overStk(d,items){if(!S.stockLoaded||d.fixOrd||(!d.ord&&!stkOn(d.date||today())))return[];normOld(d);const bad=[],M=whMap(items,d.wh||'main');
+  for(const w in M)for(const k in M[w]){const need=M[w][k];if(!(S.products[k]||S.stock[k])||need<=nv(((d.old||{})[w]||{})[k])+.001)continue;const have=avail(k,w);if(need<=have+.001)continue;
+    const x=items.find(i=>ck(i)===k)||{};bad.push({code:k,w,name:x.name||(S.products[k]||{}).name||k,wn:S.wh.length>1?whName(w):'',have:r4(have),need:r4(need),rv:r4(resv(k,w)),el:S.wh.filter(y=>y.id!==w).map(y=>({n:y.name,q:r4(avail(k,y.id)-nv((M[y.id]||{})[k]))})).filter(y=>y.q>0)})}return bad}
+const ovKey=L=>L.map(b=>b.w+'|'+b.code+'|'+b.need).join(','),ovTx=L=>L.map(b=>`${b.code}${b.wn?' ('+b.wn+')':''}: موجود ${f1(b.have)}، انباع ${f1(b.need)}`).join('، ');
+const ovList=L=>L.slice(0,8).map(b=>`${esc(b.name)}${b.name===b.code?'':` <span class="num">(${esc(b.code)})</span>`}${b.wn?' · '+esc(b.wn):''}: المتاح <b class="num">${f1(b.have)}</b> · عم تبيع <b class="num">${f1(b.need)}</b>${b.rv>0?`<br><small>محجوز بمسودات تانية <b class="num">${f1(b.rv)}</b></small>`:''}${b.el.length?`<br><small>موجود كمان: ${b.el.map(y=>`${esc(y.n)} <b class="num">${f1(y.q)}</b>`).join('، ')}</small>`:''}`).join('<br>')+(L.length>8?`<br>و ${L.length-8} مواد غيرها`:'');
+function stockBlock(d,items){if(S.stockOK===true)return false;const bad=overStk(d,items);if(!bad.length||S.stockOK===ovKey(bad))return false;S.dupAsk={t:'stock',bad};S.dupScroll=true;renderInv();return true}
+/* نفس التنبيه بالبيع السريع وجولة البيع: أول كبسة بتطلّع التنبيه فوق الزر، والتانية بتحفظ. بيرجّع true إذا لازم نوقف */
+function ovOff(){const n=$('#ovnote');if(!n)return;const b=n._b;n.remove();if(b){b.textContent=b._t;b.style.background=''}}
+function ovAsk(b,L){const k=ovKey(L),n=$('#ovnote');if(!L.length){ovOff();return false}if(n&&n._k===k)return false;ovOff();if(!b)return false;const w=document.createElement('div');w.id='ovnote';w.className='note';w._k=k;w._b=b;w.style.cssText='border:2px solid var(--debt);background:var(--debt-bg,var(--sunk))';w.innerHTML='<b>⚠️ كمية أكبر من الموجود بالمخزون</b><br>'+ovList(L);b._t=b.textContent;b.textContent='⚠️ احفظ رغم ذلك';b.style.background='var(--due)';const g=b.closest('.grid2')||b;g.before(w);w.scrollIntoView({block:'center'});return true}
 function dropLine(i){const d=S.draft,it=d.items[i];if(it&&!nv(it.qty)){d.items.splice(i,1);if(!d.items.length)d.items.push(blankItem())}else if(it){it.code='';it.name=''}}
 function addPicked(it){const d=S.draft,L=d.items,last=L[L.length-1];if(last&&!last.code&&!last.name&&!last.qty)L[L.length-1]=it;else L.push(it);S.picking=false;renderInv();const q=$(`#it-${L.length-1}-qty`);if(q){q.focus();q.scrollIntoView({block:'center'})}}
 const remTxt=(d,it)=>{const k=ck(it);if(!k||!d)return'';const w=iw(it,d);return f1(avail(k,w)-sameQ(d,k,w))};
@@ -2032,7 +2047,7 @@ async function saveInvoice(){
   if(dupBlock(d,items))return;
   if(items.some(it=>!(it.qty>0))){qtyBlock(d);return}
   if(c.walkin&&!PAID.includes(d.pay)&&!(d.wname||'').trim()){toast(d.pay==='نثريات'?'نثريات: اكتب اسم أو وصف قصير حتى تعرف مين لازم يدفع':'بيع آجل لزبون غير معروف: اكتب اسم الزبون حتى تعرف مين لازم يدفع');const e=$('#in-wname');if(e)e.focus();return}
-  if(stockBlock(d,items))return;
+  if(stockBlock(d,items))return;const OV=overStk(d,items);
   smChk(d);const total=invTotal({items,disc:d.disc});if(!(total>0)){toast('أدخل أسعار المواد');return}
   if(d.lnk){d.date=d.lnk.day;if(d.pay!=='نقدي'){toast('هالفاتورة مربوطة بمبلغ انقبض بالصندوق، لازم تضل «نقدي»');return}
     const df=r2(total-nv(d.lnk.usd)),key=d.lnk.id+'|'+total;if(Math.abs(df)>0.5&&S.lnkOK!==key){S.lnkOK=key;toast('⚠️ مجموع الفاتورة '+money(total)+' والمقبوض بالصندوق '+money(nv(d.lnk.usd))+' (فرق '+money(Math.abs(df))+'). إذا مزبوط اكبس «تأكيد الحفظ».');const sb=document.querySelector('#iform button[type=submit]');if(sb){sb.textContent='⚠️ تأكيد الحفظ رغم الفرق';sb.style.background='var(--due)'}return}}
@@ -2087,7 +2102,7 @@ async function saveInvoice(){
   jobs.push((async()=>{if(d.pay==='شام كاش'){try{if(wasSham)await maccVoidLink('inv:'+id,'تعديل الفاتورة');await maccAdd({acc:'sham',date:d.date||today(),dir:'in',cur:'usd',a:total,n:'فاتورة '+no+' · '+nmShown,link:'inv:'+id})}catch(e){}}else if(wasSham){try{await maccVoidLink('inv:'+id,'تغيّرت طريقة الدفع')}catch(e){}}})());
   {const rs=await Promise.allSettled(jobs),bad=rs.find(r=>r.status==='rejected');if(bad)throw bad.reason}
   if(d.seller)LS.set('thiqa-seller',d.seller);
-  if(d.pfix)await fixInvDone(d.pfix,id);audit(S.curInv&&S.curInv.id===id?'inv-edit':'inv-add',(S.curInv&&S.curInv.id===id?'تعديل':'فاتورة')+' رقم '+no,{no,c:nmShown,total,pay:d.pay,...(ODD?{why:'أكّد الحفظ مع إنه '+cashOddTx(ODD)}:{})});S.limOK=null;S.oddOK=null;
+  if(d.pfix)await fixInvDone(d.pfix,id);audit(S.curInv&&S.curInv.id===id?'inv-edit':'inv-add',(S.curInv&&S.curInv.id===id?'تعديل':'فاتورة')+' رقم '+no,{no,c:nmShown,total,pay:d.pay,...(ODD||OV.length?{why:[ODD?'أكّد الحفظ مع إنه '+cashOddTx(ODD):'',OV.length?'انباع أكتر من الرصيد: '+ovTx(OV):''].filter(Boolean).join(' · ')}:{})});S.limOK=null;S.oddOK=null;
   wipClear(d);S.draft=null;S.lpx=null;if(S.batch){S.batchOk={id,no,total};return}if(d.qs){closeSheet();S.ntL=null;show('sales');toast(d.pay==='نثريات'?'✓ انسجّلت نثريات على «'+nmShown+'» '+money(total)+' · بتلاقيها بلائحة «نثريات ما انسدّت»':'✓ انباعت ونزلت من المخزون ودخلت الصندوق · فاتورة '+no+' · '+(d.cashCur==='syp'&&nv(d.cashSyp)>0?nv(d.cashSyp).toLocaleString('en-US')+' ل.س':d.cashCur==='mix'?money(nv(d.cashUsd))+(nv(d.cashSyp)>0?' + '+nv(d.cashSyp).toLocaleString('en-US')+' ل.س':''):money(total)));return}toast(wasOff?'حُفظت الفاتورة على جهازك (بدون نت). إذا طلع رقمها '+no+' مكرر مع جهاز تاني، البرنامج بيعطيها رقم جديد لحاله لما يرجع النت':(noStk?'حُفظت الفاتورة. تاريخها قبل بداية الجرد فما نزلت من المخزون':d.lnk?'حُفظت الفاتورة وانربطت بحركة الصندوق ونزلت من المخزون':'حُفظت الفاتورة: أُضيفت إلى الذمة ونزلت من المخزون'));invView(id);
 }
 const npW=()=>S.wh.length>1?['👷 نسخة الصانع (بدون أسعار، مع المستودع)','🧾 نسخة الزبون (بالأسعار)','صارت نسخة الصانع: بدون أسعار ومع المستودع','رجعت نسخة الزبون بالأسعار']:null;
@@ -4201,6 +4216,7 @@ function tripRefreshCard(k){wbPaint();const T=S.trip,it=T.items[k],p=S.products[
   const av=tripAv(k),over=av!==null&&q>av;if(over&&!S.tover?.[k])buzz();S.tover=S.tover||{};S.tover[k]=over;
   const tt=tripTotals(),bb=$('#trip-bar [data-act=f-trip-review]');if(bb){bb.disabled=!tt.n;bb.innerHTML=`🛒 ${tt.n} مادة · ${f1(tt.ctn)} طرد · <span class="num">${dmon(tt.tot)}</span>`}}
 async function tripSaveOrder(){const T=S.trip,c=cust(T&&T.cid);if(!T||!c)return;if(isSeller()){T.od=0;for(const k in T.items){const it=T.items[k];delete it.dp;delete it.lp;it.price=tripPx(S.products[k]||{})}}const L=Object.entries(T.items).filter(([k,it])=>nv(it.qty)>0);if(!L.length){toast('ما في مواد بالطلبية');return}
+  if(ovAsk($('[data-act="f-trip-save"]'),L.filter(([k,it])=>{const v=tripAv(k);return v!==null&&nv(it.qty)>v+.001}).map(([k,it])=>({code:k,w:'all',name:(S.products[k]||{}).name||k,wn:'',have:tripAv(k),need:nv(it.qty),rv:r4(resvAll(k,'all')),el:[]}))))return;
   const items=L.map(([k,it])=>{const p=S.products[k]||{};return{code:k,name:p.name||k,pack:nv(p.pack),qty:nv(it.qty),unit:p.unit||'قطعة',price:nv(it.price),...(nv(it.dp)>0&&nv(it.lp)>0?{dp:nv(it.dp),lp:nv(it.lp)}:{}),...(it.wsl?wbSplit(k,it.qty,'main','trip'):{})}});
   /* رقم داخلي ثابت للطلبية: إذا البرنامج تسكّر بنص الحفظ ما بتنحفظ مرتين */
   if(T.oid&&(S.orders||[]).some(x=>x.id===T.oid)){S.trip=null;tripSave();closeSheet();toast('هالطلبية محفوظة من قبل بدفتر الطلبات');return}if(!T.oid){T.oid=newId();tripSave()}
@@ -4548,7 +4564,7 @@ async function saveCashEdit(){const f=S.cf,a=r2(nv(f.a));if(!(a>0)){toast('أد�
   const old=v.tx[i],e={...old,a,cur:f.cur,n:(f.n||'').trim()};if(old.rv||old.rev){toast('حركة ملغاة، ما بتتعدل');return}if(f.cat&&e.dir==='out')e.cat=f.cat;audit('cash-edit','تعديل حركة صندوق',{n:e.n,old:cm(old.cur,old.a),new:cm(f.cur,a),day});
   if(f.slinked){const fr=await freshDoc('staff/'+old.staff);const log=fr.ok&&fr.v?(fr.v.log||[]):((emp(old.staff)||{}).log||[]);
     if(!log.some(x=>x.id===old.ltx)){toast('ما لقيت الحركة على صفحة الشخص');return}
-    await S.db.doc('staff/'+old.staff).update({log:log.map(x=>x.id===old.ltx?{...x,a,cur:f.cur,n:e.n}:x)})}
+    await stfPut(old.staff,v=>({log:(v.log||[]).map(x=>x.id===old.ltx?{...x,a,cur:f.cur,n:e.n}:x)}))}
   else if(f.linked){const rate=nv(f.rate);if(f.cur==='syp'&&!(rate>0)){toast('أدخل سعر الصرف');return}const usd=f.cur==='usd'?a:r2(a/rate);e.usd=usd;
     await editLedgerTx(old.cid,old.ltx,{a:usd,n:old.po?poNote(f.cur,a,rate):old.dir==='in'?(f.cur==='syp'?sy(a)+' على سعر '+rate.toLocaleString('en-US'):e.n):('مصروف: '+(e.n||'على الحساب'))})}
   else{e.dir=f.dir==='wd'?'out':f.dir;delete e.wd;delete e.party;delete e.pid;delete e.pname;delete e.pcid;if(f.dir==='wd'){e.wd=true;const to=String(f.to||'').trim();if(to){e.to=to;wdRemember(to)}else delete e.to;if(!e.n)e.n=to?'سحب ← '+to:'سحب من الصندوق'}
@@ -4569,8 +4585,8 @@ async function saveCash(){if(!lockGuard(S.cday))return;if(S.cf&&S.cf.editId)retu
     await addLedgerTx(f.cid,lt);if(sh)await maccAdd({acc:'sham',date:day,dir:'in',cur:f.cur,a,n:'دفعة '+nm,link:'led:'+lt.id});audit('led-add','دفعة زبون من الصندوق',{c:nm,a:usd,cur:f.cur});if(nb){S.cf=null;closeSheet();rcptOpen(f.cid,lt.id);toast(sh?'سُجّلت دفعة شام كاش على حساب '+nm:'سُجّلت الدفعة على حساب '+nm+' بدون الصندوق');return}Object.assign(e,{cid:f.cid,cname:nm,ltx:lt.id,usd,n:e.n||('دفعة من '+nm)})}
   if(f.dir==='out'){const pt=f.party||'co';if(isSeller()&&pt!=='co'){toast('سجّل المصروف على الشركة واختار البند');return}
     if(pt==='staff'){const em=emp(f.pid);if(!em){toast('اختر الشخص');return}const lty=ownerRole(em)?'exp':(f.ltype==='adv'?'adv':'draw');
-      const l={id:newId(),type:lty,d:day,n:e.n,cur:f.cur,a,cash:day};const fr=await freshDoc('staff/'+em.id);const log=(fr.ok&&fr.v?fr.v.log:em.log)||[];
-      await S.db.doc('staff/'+em.id).update({log:[...log,l]});
+      const l={id:newId(),type:lty,d:day,n:e.n,cur:f.cur,a,cash:day};
+      await stfPut(em.id,v=>({log:[...(v.log||[]),l]}));
       Object.assign(e,{party:'staff',pid:em.id,pname:em.name,staff:em.id,ltx:l.id,n:e.n||(LGL[lty]+' '+em.name)})}
     else if(pt==='owner')Object.assign(e,{party:'owner',pname:'رئيس الشركة'});
     else if(pt==='co'&&f.cat)e.cat=f.cat;
@@ -4773,7 +4789,7 @@ async function saveLog(){const f=S.lf,e=emp(S.eid);if(!f||!e)return;const l={id:
   else{l.cur=f.cur;l.a=r2(nv(f.a));if(!(l.a>0)){toast('أدخل المبلغ');return}if(nv(f.h)>0){l.h=nv(f.h);if(!l.n)l.n=(Math.round(l.h*100)/100)+' ساعة'+(f.tm?(f.type==='ot'?' · خرج ':' · حضر ')+f.tm:'')}}
   if(f.type==='advcut'){const bal=advBal(e)[l.cur];if(l.a>bal+0.005){toast('المبلغ أكبر من السلف المتبقية ('+cm(l.cur,bal)+')');return}}
   if((f.type==='adv'||f.type==='exp')&&String(f.cashout)==='true')l.cash=l.d;if(l.cash&&!await dlNeed(l.cash))return;
-  await S.db.doc('staff/'+e.id).update({log:[...(e.log||[]),l]});
+  await stfPut(e.id,v=>({log:[...(v.log||[]),l]}));
   if(l.cash){await cashAdd(l.cash,[{id:newId(),t:new Date().toISOString(),dir:'out',cur:l.cur,a:l.a,n:(f.type==='exp'?'مصروف ':'سلفة ')+e.name,ltx:l.id,staff:e.id}])}
   S.lf=null;closeSheet();toast(l.cash?'سُجّل وخرج من الصندوق':'سُجّلت')}
 function paySheet(){const e=emp(S.eid);if(!e)return;const ws=S.ews||wkStart(today()),r=weekCalc(e,ws);S.payRem=r.rem;
@@ -4799,7 +4815,7 @@ function payCalc(){const b=$('#pay-res');if(!b)return;const R=S.payRem||{usd:0,s
 async function savePay(){const e=emp(S.eid);if(!e)return;const gu=r2(nv($('#pay-u').value)),gs=r2(nv($('#pay-s').value)),rate=nv($('#pay-rate').value);if(!(gu>0)&&!(gs>0)){toast('اكتب شو سلّمته');return}
   const R=weekCalc(e,S.ews||wkStart(today())).rem,mix=(gu>0&&R.syp>0.005)||(gs>0&&R.usd>0.005);if(mix&&!(rate>0)){toast('اكتب سعر الصرف');return}
   const A=payAlloc(gu,gs,rate,R),day=today(),l={id:newId(),type:'pay',d:day,w:S.ews||wkStart(day),usd:A.usd,syp:A.syp,n:mix?'سلّمته '+[gu>0?money(gu):'',gs>0?sy(gs):''].filter(Boolean).join(' + ')+' على سعر '+rate:''};if(mix)l.given={usd:gu,syp:gs,rate};if($('#pay-cash').checked)l.cash=day;
-  await S.db.doc('staff/'+e.id).update({log:[...(e.log||[]),l]});
+  await stfPut(e.id,v=>({log:[...(v.log||[]),l]}));
   if(l.cash){const t=new Date().toISOString(),n='راتب '+e.name,L=[];if(gu>0)L.push({id:newId(),t,dir:'out',cur:'usd',a:gu,n,ltx:l.id,staff:e.id});if(gs>0)L.push({id:newId(),t,dir:'out',cur:'syp',a:gs,n,ltx:l.id,staff:e.id});await cashAdd(day,L)}
   closeSheet();toast(l.cash?'دُفع الراتب وطلع من الصندوق':'سُجّل دفع الراتب')}
 
@@ -4916,7 +4932,7 @@ async function saveOrdDraft(){const d=S.draft,c=cust(S.cid);if(!d||!d.ord||!c)re
   const items=d.items.filter(it=>(it.name||'').trim()||(it.code||'').trim()).map(it=>({code:it.fr?'':codeOf(it),...(it.fr?{fr:1,...(nv(it.cost)>0?{cost:nv(it.cost)}:{})}:{}),name:(it.name||'').trim(),pack:nv(it.pack)||(it.fr?0:nv((S.products[codeOf(it)]||{}).pack)),qty:nv(it.qty),unit:(it.unit||'').trim(),price:nv(it.price),...(nv(it.pz)>0?{pz:nv(it.pz)}:{}),...(nv(it.dp)>0&&nv(it.lp)>0?{dp:nv(it.dp),lp:nv(it.lp)}:{}),...(it.w&&S.wh.some(w=>w.id===it.w)?{w:it.w}:{}),...wsClean(it,d)}));
   if(S.wh.length>1&&!d.wh){whNeed();return}
   if(!items.length&&!(d.note||'').trim()){toast('أضف مادة واحدة أو اكتب ملاحظة');return}
-  if(dupBlock(d,items))return;
+  if(dupBlock(d,items))return;if(stockBlock(d,items))return;
   if(sSY()&&!d.qs&&d.pay==='نقدي'&&selR()>0){d.cashCur='syp';d.cashRate=String(nv(d.srt)||curRate());d.cashSyp=String(itN(d));delete d.cashT}
   if(d.fixOrd){const o=(S.orders||[]).find(x=>x.id===d.fixOrd);if(!o||!o.invNo){toast('هالطلب ما صار فاتورة');return}const dr={items,disc:discPct(d)||0};S.fxi={o,dr,oldT:invTotal({items:(o.draft||{}).items||[],disc:(o.draft||{}).disc}),newT:invTotal({items,disc:dr.disc})};wipClear(S.draft);fxiAsk();return}
   const at=new Date((d.odate||today())+'T'+(d.otime||'00:00')).toISOString(),id=d.ordId||d.oid||newId(),old=S.orders.find(x=>x.id===id);
@@ -5061,7 +5077,7 @@ function qsRes(){const Q=S.qs,el=$('#qs-res');if(!Q||!el)return;const q=(Q.q||''
   const L=X?X.L:Object.entries(S.products).filter(([k,p])=>!p.off&&pmatch(k,p,q)).sort((a,b)=>(wq(b[0],'all')>0)-(wq(a[0],'all')>0)||a[0].localeCompare(b[0],'en',{numeric:true})).slice(0,8);
   const ST=X?[]:Object.values(setsAll()).filter(x=>setHit(x,q)).slice(0,3),stH=ST.map(x=>{const im=thumbImg(x.code),av=avail(x.code,Q.wh||'main'),b=Q.tier==='pt'?setRt(x):setPx(x);return `<button class="row" type="button" data-act="qs-add" data-code="${esc(x.code)}">${im?`<img src="${esc(im)}" alt="" width="40" height="40" style="border-radius:8px;object-fit:contain;background:#fff;flex:none">`:''}<span class="who"><b>🔗 ${esc(x.name)}</b><small><span class="num">${esc(x.code)}</span> · طقم ${x.L.length} قطع <span class="${av>0?'':'t-debt'}">متوفر ${f1(av)}</span></small></span><span class="amt"><b class="num">${qsR()>0?shN(shS(b,qsR()))+' ل.س':pr(b)}</b></span></button>`}).join('');
   el.innerHTML=(X?X.html:'')+((L.length||ST.length)?`<div class="list qsl${X?' in':''}">`+stH+L.map(([k,p])=>{const im=thumbImg(k),av=wq(k,Q.wh||'main');return `<button class="row" type="button" data-act="qs-add" data-code="${esc(k)}">${im?`<img src="${esc(im)}" alt="" width="40" height="40" style="border-radius:8px;object-fit:contain;background:#fff;flex:none">`:''}<span class="who"><b>${esc(p.name||k)}</b><small><span class="num">${esc(k)}</span><span class="${av>0?'':'t-debt'}">متوفر ${f1(av)}</span></small></span><span class="amt"><b class="num">${qsR()>0?shN(shS(effP(p,Q.tier)||defP(p)||0,qsR()))+' ل.س':pr(effP(p,Q.tier)||defP(p)||0)}</b></span></button>`}).join('')+'</div>':'<div class="list"><div class="row muted">ما في مادة بهالاسم</div></div>');if(X)sxMid(el)}
-function qsCart(){const Q=S.qs,el=$('#qs-cart');if(!Q||!el)return;if(Q.got&&String(Q.got).trim()!==''){Q.got='';Q.dc='';const i=$('#qs-dc'),g=$('#qs-got');if(i)i.value='';if(g)g.value=''}const L=Object.entries(Q.items).filter(([,q])=>q>0);
+function qsCart(){const Q=S.qs,el=$('#qs-cart');if(!Q||!el)return;ovOff();if(Q.got&&String(Q.got).trim()!==''){Q.got='';Q.dc='';const i=$('#qs-dc'),g=$('#qs-got');if(i)i.value='';if(g)g.value=''}const L=Object.entries(Q.items).filter(([,q])=>q>0);
   el.innerHTML=L.length?`<div class="list">${L.map(([k,q])=>{const f=(Q.fn||{})[k],p=f?{name:f.name}:S.products[k]||setProd(k)||{},im=isSeller()&&!f?thumbImg(k):'';return `<div class="row" style="flex-wrap:wrap;gap:6px">${im?`<img src="${esc(im)}" alt="" data-act="pl-zoom" data-k="${esc(k)}" style="width:72px;height:72px;border-radius:10px;object-fit:contain;background:#fff;flex:none">`:''}<span class="who" style="flex:1 1 ${im?170:130}px"><b>${esc(p.name||k)}</b><small>${f?'<span class="chip c-due">🆓 خارج المخزون</span>':`<span class="num">${esc(k)}</span>${!S.products[k]&&setsAll()[k]?' · 🔗 طقم كامل ('+setsAll()[k].L.length+' قطع)':''}`}</small></span><span style="display:flex;gap:4px;align-items:center"><button class="btn sm" type="button" data-act="qs-q" data-code="${esc(k)}" data-v="-1">−</button><input class="qs-qi num" data-code="${esc(k)}" type="number" step="any" min="0" inputmode="decimal" aria-label="الكمية" value="${r2(q)}" style="width:68px;text-align:center;font-weight:700"><button class="btn sm" type="button" data-act="qs-q" data-code="${esc(k)}" data-v="1">＋</button></span>${isDz(p.unit)?`<span class="seg" style="flex:none"><button type="button" data-act="qs-pz" data-code="${esc(k)}" data-v="0" aria-pressed="${!qsPz(k)}">${esc(p.unit)}</button><button type="button" data-act="qs-pz" data-code="${esc(k)}" data-v="12" aria-pressed="${!!qsPz(k)}">قطعة</button></span>`:''}${qsR()>0?`<span style="display:flex;flex-direction:column;align-items:center;gap:2px"><span style="display:flex;gap:4px;align-items:center"><input class="qs-px" data-code="${esc(k)}" data-syp="1" type="number" step="1" min="0" inputmode="numeric" value="${sypN(qsUP(k),qsR())}" style="width:96px"><small>ل.س${qsPz(k)?' للقطعة':''}</small></span>${sSY()?'':`<small class="muted num" id="qs-u-${esc(k)}">= ${pr(qsUP(k))}</small>`}</span>`:`<span style="display:flex;gap:4px;align-items:center"><small>$${qsPz(k)?' للقطعة':''}</small><input class="qs-px" data-code="${esc(k)}" type="number" step="any" min="0" inputmode="decimal" value="${qsUP(k)}" style="width:84px"></span>`}${f?'':`<div style="flex:1 1 100%">${wbHTML(k,'qs','',Q.wh||'main')}<div class="small wst" data-ctx="qs" data-wb="${esc(k)}"></div></div>`+mkSlot(k,'qs')}</div>`}).join('')}</div>${mkLostBtn('qs')}`:'<div class="small muted" style="text-align:center">ما اخترت ولا مادة لهلق</div>';qsTotPaint()}
 function qsTotPaint(){const Q=S.qs,t=$('#qs-tot'),s2=$('#qs-tots');if(!Q)return;qsSmPaint();wbPaint();const tot=qsNetU(),r=nlr(curRate()),R=qsR(),dc=nv(Q.dc)>0;
   const Rx=qsRx();const pre=dc?(Rx>0?'قبل السماح '+qsTotS().toLocaleString('en-US')+' ل.س · ':'قبل السماح '+money(qsTot())+' · '):'';
@@ -5097,7 +5113,7 @@ const qsItems=(Q,L)=>L.map(([k,q])=>{const f=(Q.fn||{})[k];if(f)return{code:'',f
 function qsDisc(d){const su=qsTot(),du=qsDcU();d.disc=du>0&&su>0?String(du/su*100):'';delete d.sm;delete d.smB;delete d.smS;if(du>0&&su>0){d.sm=String(du);d.smB='';d.smS=String(invSub(d))}}
 /* بيعة البيّاع: بتروح مسودة للمدير دغري بلا ما تفتح شاشة الفاتورة (كانت بتلمع بالدولار)، ومعها المبلغ المقبوض بالليرة وسعر الصرف */
 async function qsSellGo(Q,L){if((sSY()||Q.pay==='syp'||Q.pay==='mix')&&!(qsRx()>0)){qsRtOk();return}const c=await walkinEnsure(),o=Q.eid?(S.orders||[]).find(x=>x.id===Q.eid):null;if(Q.eid&&!o){toast('هالبيعة ما عادت موجودة بالمسودات');return}
-  S.cid=c.id;S.dupAsk=null;S.dupOK=false;const d=S.draft={ord:true,ordId:o?o.id:'',oid:o?'':Q.oid||newId(),id:'',old:{},qs:true,tier:Q.tier,odate:o?ldate(o.at):today(),otime:o?hm(o.at):hm(new Date().toISOString()),odue:o?o.due||'':'',note:o?o.note||'':'',dest:MYCITY,phone:'',shipper:'',shipFee:'',wh:Q.wh||'main',oldWh:Q.wh||'main',pay:Q.pay==='nt'?'نثريات':'نقدي',wname:Q.pay==='nt'?Q.nm.trim():'',items:qsItems(Q,L)};
+  S.cid=c.id;S.dupAsk=null;S.dupOK=false;S.stockOK=true;const d=S.draft={ord:true,ordId:o?o.id:'',oid:o?'':Q.oid||newId(),id:'',old:{},qs:true,tier:Q.tier,odate:o?ldate(o.at):today(),otime:o?hm(o.at):hm(new Date().toISOString()),odue:o?o.due||'':'',note:o?o.note||'':'',dest:MYCITY,phone:'',shipper:'',shipFee:'',wh:Q.wh||'main',oldWh:Q.wh||'main',pay:Q.pay==='nt'?'نثريات':'نقدي',wname:Q.pay==='nt'?Q.nm.trim():'',items:qsItems(Q,L)};
   qsDisc(d);const rt=String(nv(Q.rt)||curRate()||''),SR=qsR()>0,x=Q.pay==='mix'&&!SR?qsMix():null,t=SR?qsNetS():0,got=SR?shN(t)+' ل.س':x?cashTx({cashCur:'mix',cashUsd:x.u,cashSyp:x.need}):money(qsNetU());
   Object.assign(d,SR?{cashCur:'syp',cashRate:rt,cashSyp:String(t)}:x?{cashCur:'mix',cashRate:rt,cashUsd:String(x.u),cashSyp:String(x.need||'')}:{cashCur:'usd'});await saveOrdDraft();if(S.qs===Q){S.qs=null;toast('✓ '+got+' · انبعتت البيعة للمدير ليأكدها')}}
 async function qsGo(){const Q=S.qs;if(!Q)return;Q.nm=($('#qs-nm')||{}).value??Q.nm;const L=Object.entries(Q.items).filter(([,q])=>q>0);
@@ -5108,9 +5124,10 @@ async function qsGo(){const Q=S.qs;if(!Q)return;Q.nm=($('#qs-nm')||{}).value??Q.
   if(nv(Q.dc)>0&&qsDcU()>=qsTot()){toast('السماح أكبر من المجموع');return}
   if(nv(Q.dc)>0&&qsOver()){toast('السماح ما بيزيد عن '+qsCapT());return}
   if(Q.pay==='mix'){const x=qsMix();if(x.short>0){toast('⚠️ المبلغ ناقص '+x.short.toLocaleString('en-US')+' ل.س');return}}
+  if(ovAsk($('[data-act="qs-go"]'),wbDo('qs',()=>overStk({wh:Q.wh||'main'},qsItems(Q,L)))))return;
   if(isSeller())return qsSellGo(Q,L);
   const c=await walkinEnsure();closeSheet();show('detail',c.id);let n=0;while(!(S.cid===c.id&&S.ledger)&&n++<100)await sleep(100);if(!S.ledger){toast('ما قدرت أفتح حساب المفرق، جرّب مرة تانية');return}
-  invSheet();const d=S.draft;if(!d)return;if(Q.oid)d.nid=d.oid=Q.oid;
+  invSheet();S.stockOK=true;const d=S.draft;if(!d)return;if(Q.oid)d.nid=d.oid=Q.oid;
   d.items=qsItems(Q,L);
   Object.assign(d,{qs:true,tier:Q.tier,dest:MYCITY,shipper:'',shipFee:'',wh:Q.wh||'main',oldWh:Q.wh||'main',phone:''});
   qsDisc(d);
@@ -5287,7 +5304,7 @@ function bookImages(X,u8,si,items){const out={};try{
 function thumbOf(bytes,mime){return new Promise(res=>{const u=URL.createObjectURL(new Blob([bytes],{type:mime})),im=new Image();
   im.onload=()=>{const sc=Math.min(1,128/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*sc));c.height=Math.max(1,Math.round(im.naturalHeight*sc));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.72))};
   im.onerror=()=>{URL.revokeObjectURL(u);res(null)};im.src=u})}
-function loadXLSX(){if(window.XLSX)return Promise.resolve();if(!S.xp)S.xp=new Promise((res,rej)=>{/* سرعة: المكتبة محفوظة جوّا البرنامج، وإذا ما لقاها بيجيبها من النت متل قبل */const add=(u,bad)=>{const sc=document.createElement('script');sc.src=u;sc.onload=()=>res();sc.onerror=bad;document.head.appendChild(sc)};add('lib/xlsx.full.min.js',()=>add('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',()=>{S.xp=null;rej(new Error('lib'))}))});return S.xp}
+function loadXLSX(){if(window.XLSX)return Promise.resolve();if(!S.xp)S.xp=new Promise((res,rej)=>{/* سرعة: المكتبة محفوظة جوّا البرنامج. أمان: بلا نسخة احتياطية من برا، لأن اللي برا (0.18.5) فيها ثغرات. اسم الملف فيه رقم النسخة لأن sw.js بيحتفظ بملفات lib للأبد */const add=(u,bad)=>{const sc=document.createElement('script');sc.src=u;sc.onload=()=>res();sc.onerror=bad;document.head.appendChild(sc)};add('lib/xlsx-0.20.3.min.js',()=>{S.xp=null;rej(new Error('lib'))})});return S.xp}
 /* ===== professional Excel (ExcelJS): navy banner + logo, real Tables with filters, frozen header, number formats, totals (SUBTOTAL), data bars, RTL, photos in cells via IMAGE() ===== */
 function loadExcelJS(){if(window.ExcelJS)return Promise.resolve();if(!S.ejp)S.ejp=new Promise((res,rej)=>{/* سرعة: المكتبة محفوظة جوّا البرنامج، وإذا ما لقاها بيجيبها من النت متل قبل */const add=(u,bad)=>{const sc=document.createElement('script');sc.src=u;sc.onload=()=>res();sc.onerror=bad;document.head.appendChild(sc)};add('lib/exceljs.min.js',()=>add('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js',()=>{S.ejp=null;rej(new Error('lib'))}))});return S.ejp}
 const XNAVY='FF13265C',XMIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',XFMT={usd:'"$"#,##0.00;[Red]-"$"#,##0.00;"–"',cny:'"¥"#,##0.00;[Red]-"¥"#,##0.00;"–"',qty:'#,##0;[Red]-#,##0;"–"',dec:'General;[Red]-General;"–"',syp:'#,##0" ل.س";[Red]-#,##0" ل.س";"–"',int:'0',pct:'0"%"',p100:'0.0%',date:'dd/mm/yyyy'};
@@ -5538,6 +5555,8 @@ async function doCustImport(){const R=S.imp;if(!R||!R.cust)return;const msg=t=>{
   closeSheet();toast(`اكتمل الاستيراد: ${nNew} زبون`)}
 
 /* ---------- writes ---------- */
+/* سجل الموظف: منقرا آخر نسخة، fn بترجّع اللي تغيّر، ومنحفظ بنفس المرجع. حركة من جهاز تاني بنفس اللحظة ما بتضيع */
+async function stfPut(id,fn){const f=await freshDoc('staff/'+id);if(!f.ok||!f.v)throw Object.assign(new Error('staff'),{code:'unavailable'});const p=fn(f.v);if(!p)return null;const v=await f.ref.set({...f.v,...p}),e=emp(id);if(e)Object.assign(e,v);return v}
 async function guard(fn){if(S.busy||!S.db)return;kpMark();S.busy=true;try{await fn()}catch(e){fail(e)}finally{S.busy=false;kpUnmark()}}
 async function saveLedger(tx){
   /* سرعة: قراءة الكشف وبطاقة الزبون سوا، وكتابتهن سوا */
@@ -5738,12 +5757,12 @@ document.addEventListener('click',e=>{
   if(a==='lf-h'){if(S.lf){S.lf.h=b.dataset.v;const eh=$('#lf-h');if(eh)eh.value=b.dataset.v}return}
   if(a==='h-settle'){const e=emp(S.eid);if(!e)return;const hb=hBal(e);if(Math.abs(hb)<0.005)return;const inPay=b.dataset.f==='pay';if(S.armed!=='hset'){S.armed='hset';if(inPay)b.textContent=hSetTxt(e,hb,1);else refresh();return}S.armed=null;
     guard(async()=>{const cur=nv(e.usd)||!nv(e.syp)?'usd':'syp',amt=r2(Math.abs(hb)*hourRate(e,cur)),d=today(),sid=newId();
-      const L=[...(e.log||[]),{id:sid,type:'hset',d,h:-hb,n:'تسوية '+fh(hb)+' بالمصاري'},{id:newId(),type:hb>0?'ot':'late',d,cur,a:amt,h:Math.abs(hb),n:'تسوية رصيد ساعات '+fh(hb),hset:sid}];
-      await S.db.doc('staff/'+e.id).update({log:L});if(inPay){e.log=L;paySheet()}toast(hb>0?'انضاف '+cm(cur,amt)+' لراتب هالأسبوع وتصفّرت ساعاته':'انخصم '+cm(cur,amt)+' من راتب هالأسبوع وتصفّرت ساعاته')});return}
+      const N=[{id:sid,type:'hset',d,h:-hb,n:'تسوية '+fh(hb)+' بالمصاري'},{id:newId(),type:hb>0?'ot':'late',d,cur,a:amt,h:Math.abs(hb),n:'تسوية رصيد ساعات '+fh(hb),hset:sid}];
+      if(!await stfPut(e.id,v=>Math.abs(hBal({...e,...v})-hb)>.005?null:{log:[...(v.log||[]),...N]})){toast('ساعاته تغيّرت من جهاز تاني، راجعها واكبس مرة تانية');refresh();return}if(inPay)paySheet();toast(hb>0?'انضاف '+cm(cur,amt)+' لراتب هالأسبوع وتصفّرت ساعاته':'انخصم '+cm(cur,amt)+' من راتب هالأسبوع وتصفّرت ساعاته')});return}
   if(a==='lg-new'){const ws=S.ews||wkStart(today()),t=today();S.lf={type:b.dataset.type,cur:nv((emp(S.eid)||{}).usd)||!nv((emp(S.eid)||{}).syp)?'usd':'syp',a:'',n:'',d:(t>=ws&&t<=addDays(ws,6))?t:ws,kind:'sick',paid:'true',days:'1',cashout:'true'};if(b.dataset.type==='advcut'){const ab=advBal(emp(S.eid)||{});S.lf.cur=ab.usd>0||!(ab.syp>0)?'usd':'syp';S.lf.a=ab[S.lf.cur]||''}lgRender();return}
   if(a==='emp-pay'){paySheet();return}
   if(a==='lg-del'){const id=b.dataset.id;if(S.armed!=='lg'+id){S.armed='lg'+id;renderEmp();return}const e=emp(S.eid),l=e&&(e.log||[]).find(x=>x.id===id);if(!l)return;
-    guard(async()=>{if(l.cash&&(!lockGuard(l.cash)||!await dlNeed(l.cash)))return;audit('staff-del','حذف حركة موظف',{name:e.name,k:LGL[l.type]||l.type,a:l.a,cur:l.cur,d:l.d});await S.db.doc('staff/'+e.id).update({log:e.log.filter(x=>x.id!==id&&x.hset!==id&&!(l.hset&&x.id===l.hset))});if(l.cash)await cashRemove(l.cash,x=>x.ltx===id);S.armed=null;toast('حُذفت')});return}
+    guard(async()=>{if(l.cash&&(!lockGuard(l.cash)||!await dlNeed(l.cash)))return;audit('staff-del','حذف حركة موظف',{name:e.name,k:LGL[l.type]||l.type,a:l.a,cur:l.cur,d:l.d});await stfPut(e.id,v=>({log:(v.log||[]).filter(x=>x.id!==id&&x.hset!==id&&!(l.hset&&x.id===l.hset))}));if(l.cash)await cashRemove(l.cash,x=>x.ltx===id);S.armed=null;toast('حُذفت')});return}
   if(a==='emp-del'){if(S.armed!=='emp'){S.armed='emp';renderEmp();return}guard(async()=>{audit('emp-del','حذف موظف',{name:(emp(S.eid)||{}).name});await S.db.doc('staff/'+S.eid).delete();toast('حُذف الموظف');show('staff')});return}
   if(a==='share-out'){if(!S.stmtCv)return;const pick=outPick(),num=pick?'':outNum(),kind=b.dataset.kind,nm=(S.outName||'كشف حساب')+(S.outNP?' NoPrices':'')+' '+today();b.disabled=true;
     (async()=>{try{
@@ -5812,7 +5831,7 @@ document.addEventListener('click',e=>{
     if(t.staff&&t.ltx){const em=emp(t.staff),l=em&&(em.log||[]).find(x=>x.id===t.ltx);S.cf={editId:t.id,slinked:true,linked:false,dir:'out',party:'staff',pid:t.staff,ltype:l?l.type:'',cur:t.cur,a:String(t.a),n:t.n||'',cname:em?em.name:(t.pname||'')};cashRender();return}
     if(t.invoice||(t.ltx&&String(t.n||'').startsWith('فاتورة نقدية'))){toast('هذه حركة فاتورة نقدية، عدّل الفاتورة نفسها');return}
     if(t.rv||t.rev){toast('حركة ملغاة، ما بتتعدل');return}if(t.xfer||t.sup||t.retof){toast('هالحركة مربوطة، عدّلها من مكانها الأصلي');return}const linked=!!(t.ltx&&t.cid);S.cf={editId:t.id,linked,cat:t.cat||'',to:t.to||'',dir:t.wd?'wd':t.dir,party:t.party||'co',charge:'0',pid:t.pid||'',cur:t.cur,a:String(t.a),n:t.n||'',cname:t.pname||t.cname||'',cid:t.pcid||t.cid||null,rate:t.cur==='syp'&&nv(t.usd)>0?String(Math.round(t.a/t.usd)):(nv((S.cash||{}).rate)||nv(S.settings.rate)||'')};cashRender();return}
-  if(a==='cash-del'){if(S.armed!=='cash'){S.armed='cash';b.textContent='اضغط ثانية لتأكيد الحذف';return}const id=b.dataset.id,e=(S.cash.tx||[]).find(x=>x.id===id);guard(async()=>{if(!lockGuard(S.cday)||!await dlNeed(S.cday))return;if(e)audit('cash-void','حذف حركة صندوق مربوطة بموظف',{n:e.n,a:e.a,cur:e.cur,day:S.cday});if(e&&e.staff&&e.ltx){const fr=await freshDoc('staff/'+e.staff);const log=fr.ok&&fr.v?(fr.v.log||[]):((emp(e.staff)||{}).log||[]);if(log.some(x=>x.id===e.ltx))await S.db.doc('staff/'+e.staff).update({log:log.filter(x=>x.id!==e.ltx)})}await cashRemove(S.cday,x=>x.id===id||(e&&e.pair&&x.pair===e.pair));closeSheet();toast(e&&e.staff?'حُذفت من الصندوق ومن صفحة '+(e.pname||'الشخص'):'حُذفت الحركة')});return}
+  if(a==='cash-del'){if(S.armed!=='cash'){S.armed='cash';b.textContent='اضغط ثانية لتأكيد الحذف';return}const id=b.dataset.id,e=(S.cash.tx||[]).find(x=>x.id===id);guard(async()=>{if(!lockGuard(S.cday)||!await dlNeed(S.cday))return;if(e)audit('cash-void','حذف حركة صندوق مربوطة بموظف',{n:e.n,a:e.a,cur:e.cur,day:S.cday});if(e&&e.staff&&e.ltx){const fr=await freshDoc('staff/'+e.staff);const log=fr.ok&&fr.v?(fr.v.log||[]):((emp(e.staff)||{}).log||[]);if(log.some(x=>x.id===e.ltx))await stfPut(e.staff,v=>({log:(v.log||[]).filter(x=>x.id!==e.ltx)}))}await cashRemove(S.cday,x=>x.id===id||(e&&e.pair&&x.pair===e.pair));closeSheet();toast(e&&e.staff?'حُذفت من الصندوق ومن صفحة '+(e.pname||'الشخص'):'حُذفت الحركة')});return}
   if(a==='close'){if(draftDirty()){wipSaveNow();wipAskLeave();return}closeSheet()}
   else if(a==='new-customer')customerSheet(null);
   else if(a==='lim-edit'){const c=cust(S.cid);if(c&&limOn(c)&&!isView())limSheet(c)}
@@ -5833,7 +5852,7 @@ document.addEventListener('click',e=>{
   else if(a==='dup-merge'){const d=S.draft;if(!d)return;const first={},out=[];for(const it of d.items){const k=ik(it);if(k&&first[k]){const f=first[k],dw=d.wh||'main',P=wparts(f,dw);for(const [w,q] of Object.entries(wparts(it,dw)))P[w]=r4(nv(P[w])+q);f.qty=r4(nv(f.qty)+nv(it.qty));const b=iw(f,d),ws={};for(const w in P)if(w!==b&&P[w]>0)ws[w]=P[w];if(Object.keys(ws).length){f.ws=ws;f.wsm=true}if(!nv(f.pack)&&nv(it.pack))f.pack=it.pack}else{if(k)first[k]=it;out.push(it)}}d.items=out.length?out:[blankItem()];S.dupAsk=null;renderInv();toast('تم دمج المكرر')}
   else if(a==='dup-cancel'){const k=S.dupAsk;S.dupAsk=null;if(k&&k.t==='outfill')dropLine(k.i);renderInv()}
   else if(a==='out-ok'){const k=S.dupAsk;if(!k)return;S.dupAsk=null;if(k.t==='outfill')fillItem(k.i,k.code,false,true);else pickItem(k.it,true)}
-  else if(a==='stock-save'){S.dupAsk=null;S.stockOK=true;guard(saveInvoice)}
+  else if(a==='stock-save'){const k=S.dupAsk;S.dupAsk=null;S.stockOK=k&&k.bad?ovKey(k.bad):false;guard(S.draft&&S.draft.ord?saveOrdDraft:saveInvoice)}
   else if(a==='dup-save'){S.dupAsk=null;S.dupOK=true;if(S.draft&&S.draft.ord)guard(saveOrdDraft);else guard(saveInvoice)}
   else if(a==='use-p'){const it=S.draft&&S.draft.items[+b.dataset.i];if(it){it.price=b.dataset.v;delete it.dp;delete it.lp;renderInv()}}
   else if(a==='it-pz'){const it=S.draft&&S.draft.items[+b.dataset.i],v=+b.dataset.v||0;if(it&&v!==(nv(it.pz)||0)){const shown=nv(pzQ(it));if(v){it.pz=v;if(shown>0)it.qty=shown/v}else{delete it.pz;if(shown>0)it.qty=shown}autoWs(S.draft,+b.dataset.i);renderInv()}}
@@ -5935,8 +5954,8 @@ const mName=m=>MONTHS[+m.slice(5,7)-1]+' ('+(+m.slice(5,7))+') '+m.slice(0,4);
 
 /* ---------- shared config doc fin/main: every save merges on top of the latest copy ---------- */
 async function finLoadMain(){try{const s=await S.db.doc('fin/main').get();S.F.main=s.exists?(s.data()||{}):{};S.F.loaded=true}catch(e){}}
-async function finSave(patch){const f=await freshDoc('fin/main'),base=f.ok&&f.v?f.v:S.F.main||{};const v={...base,...patch};await S.db.doc('fin/main').set(v);S.F.main=v;return v}
-async function finSeq(k){const f=await freshDoc('fin/main'),base=f.ok&&f.v?f.v:S.F.main||{},sq={...(base.seq||{})};sq[k]=(nv(sq[k])||0)+1;const v={...base,seq:sq};await S.db.doc('fin/main').set(v);S.F.main=v;return sq[k]}
+async function finSave(patch){const f=await freshDoc('fin/main'),base=f.ok&&f.v?f.v:S.F.main||{};const v=await f.ref.set({...base,...patch});S.F.main=v;return v}
+async function finSeq(k){const f=await freshDoc('fin/main'),base=f.ok&&f.v?f.v:S.F.main||{},sq={...(base.seq||{})};sq[k]=(nv(sq[k])||0)+1;const v=await f.ref.set({...base,seq:sq,sqk:newId()});S.F.main=v;return nv((v.seq||{})[k])||sq[k]}
 function finLoad(force){if(!S.db)return Promise.resolve();if(S.F.lp&&!force)return S.F.lp;
   const all=c=>S.db.collection(c).get().then(s=>s.docs.map(d=>({id:d.id,...d.data()}))).catch(()=>null);
   S.F.lt=Date.now();S.F.lp=Promise.all([chqLoad(),finLoadMain(),all('exp'),all('macc'),all('suppliers'),all('purch')]).then(([,,e,m,su,pu])=>{if(e)S.F.exp=e;if(m)S.F.macc=m;if(su)S.F.sup=su;if(pu)S.F.purch=pu;finPaint()});return S.F.lp}
@@ -6635,8 +6654,8 @@ async function crSave(){const f=S.F.cr;if(!f)return;if(!f.d||f.d>today()){toast(
   if(f.sup){await crSupSave(f,P);return}
   const c=cust(f.cid);if(!c)return;if(!await retCommit(c,{groups:P.groups,free:P.free,refund:f.refund,cur:f.cur,rate:nv(f.rate),wh:f.wh,n:(f.n||'').trim(),d:f.d}))return;
   S.F.cr=null;closeSheet();if(S.view==='detail')renderDetail();else refresh()}
-async function crSupSave(f,P){const s=supOf(f.sup),wh=f.wh||'main';if(!s||!lockGuard(f.d))return;const stk=stkOn(f.d),now=new Date().toISOString(),L=await sledGet(s.id);
-  const t={id:newId(),k:'ret',a:P.tot,d:f.d,ref:'',n:'مرتجع: '+retNames(P.free)+((f.n||'').trim()?' · '+f.n.trim():''),items:P.free,wh,at:now,...(stk?{}:{stk:false})};await sledSave(s.id,[...L,t]);
+async function crSupSave(f,P){const s=supOf(f.sup),wh=f.wh||'main';if(!s||!lockGuard(f.d))return;const stk=stkOn(f.d),now=new Date().toISOString();
+  const t={id:newId(),k:'ret',a:P.tot,d:f.d,ref:'',n:'مرتجع: '+retNames(P.free)+((f.n||'').trim()?' · '+f.n.trim():''),items:P.free,wh,at:now,...(stk?{}:{stk:false})};await sledPut(s.id,L=>[...L,t]);
   if(stk){const st={...S.stock},X=P.free.filter(i=>i.code&&(S.products[i.code]||st[i.code]));for(const i of X)addW(st,i.code,wh,-i.qty);await saveStock(st);await addLog(X.map(i=>({t:now,code:i.code,kind:'sret',d:-i.qty,q:nv((S.stock[i.code]||{}).q),w:wh})))}
   audit('sup-ret',SK.ret+' · '+s.name,{a:P.tot,d:f.d,items:P.free.length});S.F.cr=null;toast('انحفظ المرتجع: '+(stk?'طلعت البضاعة من المستودع و':'')+'نقص حساب المورد');supOpen(s.id)}
 /* مرتجع بضاعة مو مربوط بفاتورة */
@@ -6710,7 +6729,10 @@ const seff=t=>t.void?0:t.k==='pur'?nv(t.a):-nv(t.a);
 const supOf=id=>(S.F.sup||[]).find(s=>s.id===id);
 const payables=()=>r2((S.F.sup||[]).reduce((a,s)=>a+Math.max(0,nv(s.balance)),0));
 async function sledGet(sid){const f=await freshDoc('sledgers/'+sid);const L=f.ok&&f.v?(f.v.tx||[]):(S.F.sled[sid]||[]);S.F.sled[sid]=L;return L}
-async function sledSave(sid,L){await S.db.doc('sledgers/'+sid).set({tx:L});const bal=r2(L.reduce((a,t)=>a+seff(t),0));await S.db.doc('suppliers/'+sid).update({balance:bal});S.F.sled[sid]=L;const s=supOf(sid);if(s)s.balance=bal}
+const supBal=L=>r2((L||[]).reduce((a,t)=>a+seff(t),0));
+/* كل كتابة على حساب المورد من هون: منقرا آخر نسخة، منطبّق fn عليها، ومنحفظ بنفس المرجع. إذا جهاز تاني حفظ بنفس اللحظة بيندمجوا. بترجّع الحركات اللي انحفظت فعلاً */
+async function sledPut(sid,fn){const[f,c]=await Promise.all([freshDoc('sledgers/'+sid),freshDoc('suppliers/'+sid)]);if(!f.ok||!c.ok||!c.v)throw Object.assign(new Error('supplier'),{code:'unavailable'});
+  const L=(await f.ref.set({...(f.v||{}),tx:fn((f.v&&f.v.tx)||[])})).tx,b=supBal(L);await c.ref.set({...c.v,balance:b});S.F.sled[sid]=L;const s=supOf(sid);if(s)s.balance=b;return L}
 function supsSheet(){const L=(S.F.sup||[]).slice().sort((a,b)=>nv(b.balance)-nv(a.balance));
   openSheet(`<h2>🚚 الموردين والمشتريات</h2><div class="card" style="flex-direction:row;justify-content:space-between;align-items:center"><span>علينا للموردين</span><b class="num t-debt pv" style="font-size:var(--fs-5)">${S.F.sup?money(payables()):'…'}</b></div>
    <div class="grid2"><button class="btn primary" type="button" data-act="f-pur-new">＋ فاتورة شراء</button><button class="btn" type="button" data-act="f-sup-new">＋ مورد جديد</button></div>
@@ -6743,9 +6765,9 @@ function spayRender(){const f=S.F.sp,s=supOf(S.F.sid),sg=(k,v,l)=>`<button type=
    <div class="grid2"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="f-sup" data-id="${esc(S.F.sid)}">رجوع</button></div></form>`)}
 async function saveSpay(){const f=S.F.sp,sid=S.F.sid,s=supOf(sid);if(!f||!s)return;const raw=r2(nv($('#sp-a').value)),d=$('#sp-d').value||today(),n=$('#sp-n').value.trim();if(!(raw>0)){toast('أدخل المبلغ');return}if(!lockGuard(d))return;
   let usd=raw,rate=0;if(f.k==='pay'&&f.cur==='syp'){rate=nv(($('#sp-r')||{}).value);if(!(rate>0)){toast('أدخل سعر الصرف');return}usd=r2(raw/rate)}
-  const L=await sledGet(sid),t={id:newId(),k:f.k,a:usd,d,ref:'',n:(n||SK[f.k])+(f.k==='pay'&&f.cur==='syp'?' · '+sy(raw)+' على سعر '+rate.toLocaleString('en-US'):'')};
+  const t={id:newId(),k:f.k,a:usd,d,ref:'',n:(n||SK[f.k])+(f.k==='pay'&&f.cur==='syp'?' · '+sy(raw)+' على سعر '+rate.toLocaleString('en-US'):'')};
   if(f.k==='pay'){t.src=f.src;t.pno=await finSeq('p');if(f.src==='cash')t.cday=today()}
-  await sledSave(sid,[...L,t]);
+  await sledPut(sid,L=>[...L,t]);
   if(f.k==='pay'&&f.src==='cash')await cashAdd(today(),{id:newId(),t:new Date().toISOString(),dir:'out',cur:f.cur,a:raw,n:'دفعة للمورد '+s.name+(n?' · '+n:''),sup:sid,stx:t.id});
   else if(f.k==='pay'&&f.src!=='other')await maccAdd({acc:f.src,date:d,dir:'out',cur:f.cur,a:raw,n:'دفعة للمورد '+s.name,link:'sup:'+t.id});
   audit('sup-'+f.k,SK[f.k]+' · '+s.name,{a:usd,raw,cur:f.cur,d,n});toast('انحفظت '+SK[f.k]);
@@ -6759,7 +6781,7 @@ async function stxOpen(id){const sid=S.F.sid,s=supOf(sid),t=(S.F.sled[sid]||[]).
    ${t.void||!isOwner()?'':`<button class="btn danger" type="button" data-act="f-stx-void">${t.k==='pur'?'إلغاء فاتورة الشراء':'إلغاء الحركة'}</button>`}
    <button class="btn" type="button" data-act="f-sup" data-id="${esc(sid)}">رجوع</button>`)}
 async function stxVoid(why){const sid=S.F.sid,s=supOf(sid),t0=S.F.sto;if(!t0||t0.void)return;if(!lockGuard(t0.d))return;
-  const vd={at:new Date().toISOString(),why},L=await sledGet(sid),grp=L.filter(t=>t.id===t0.id||(t0.pur&&t.pur===t0.pur));if(!await dlNeed(...grp.filter(g=>g.k==='pay'&&(g.src==='cash'||g.cday)&&!g.void).map(g=>g.cday||g.d)))return;await sledSave(sid,L.map(t=>grp.some(g=>g.id===t.id)&&!t.void?{...t,void:vd}:t));
+  const vd={at:new Date().toISOString(),why},L=await sledGet(sid),gone=()=>{toast('هالحركة انلغت من جهاز تاني');supOpen(sid)};if(((L.find(t=>t.id===t0.id)||t0).void)){gone();return}const grp=L.filter(t=>t.id===t0.id||(t0.pur&&t.pur===t0.pur));if(!await dlNeed(...grp.filter(g=>g.k==='pay'&&(g.src==='cash'||g.cday)&&!g.void).map(g=>g.cday||g.d)))return;const NL=await sledPut(sid,L=>L.map(t=>grp.some(g=>g.id===t.id)&&!t.void?{...t,void:vd}:t));if(((NL.find(t=>t.id===t0.id)||{}).void||{}).at!==vd.at){gone();return}
   for(const g of grp){if(g.k==='pay'){const day=g.cday||g.d;await cashVoidLinked(day,x=>x.stx===g.id,why);await maccVoidLink('sup:'+g.id,why)}}
   if(t0.k==='pur'){const p=(S.F.purch||[]).find(x=>x.id===t0.pur);if(p){const {id,...d}=p;d.void=vd;await S.db.doc('purch/'+id).set(d);p.void=vd;if(p.stk!==false){const st={...S.stock};for(const i of p.items||[])if(i.code&&(S.products[i.code]||st[i.code]))addW(st,i.code,p.wh||'main',-nv(i.qty));await saveStock(st)}
     await addLog((p.items||[]).filter(i=>i.code).map(i=>({t:new Date().toISOString(),code:i.code,kind:'purv',d:-nv(i.qty),q:nv((S.stock[i.code]||{}).q),w:p.wh||'main',ad:p.date})))}}
@@ -6797,9 +6819,9 @@ async function savePur(){const d=S.F.pd,s=supOf(d.sid);if(!s){toast('اختار 
   const st={...S.stock},P={...S.products};let newP=false;
   const pStk=rec.stk!==false;for(const i of items){const q0=nv((st[i.code]||{}).q),c0=nv((st[i.code]||{}).cost);if(!pStk){if(!st[i.code])setW(st,i.code,wh,0);else st[i.code]={...st[i.code]};if(!(c0>0))st[i.code].cost=i.land;if(i.cny&&!st[i.code].cny)st[i.code].cny=i.cny;if(!P[i.code]){P[i.code]={name:i.name,pack:i.pack,unit:i.unit,price:0};newP=true}continue}addW(st,i.code,wh,i.qty);st[i.code].cost=q0>0&&c0>0?r4((q0*c0+i.qty*i.land)/(q0+i.qty)):i.land;if(i.cny)st[i.code].cny=i.cny;if(!P[i.code]){P[i.code]={name:i.name,pack:i.pack,unit:i.unit,price:0};newP=true}}
   if(newP)await saveProducts(P);await saveStock(st);if(pStk)await addLog(items.map(i=>({t:new Date().toISOString(),code:i.code,kind:'pur',d:i.qty,q:nv((S.stock[i.code]||{}).q),w:wh,ad:date})));
-  const L=await sledGet(s.id),lines=[{id:newId(),k:'pur',a:tot,d:date,ref:rec.no,n:items.length+' مادة'+(extra>0?' + شحن '+money(extra):''),pur:pid}];
+  const lines=[{id:newId(),k:'pur',a:tot,d:date,ref:rec.no,n:items.length+' مادة'+(extra>0?' + شحن '+money(extra):''),pur:pid}];
   if(paid>0)lines.push({id:newId(),k:'pay',a:paid,d:date,ref:rec.no,n:'مدفوع مع الفاتورة',pur:pid,src:d.src,pno:await finSeq('p'),...(d.src==='cash'?{cday:today()}:{})});
-  await sledSave(s.id,[...L,...lines]);
+  await sledPut(s.id,L=>[...L,...lines]);
   if(paid>0&&d.src==='cash')await cashAdd(today(),{id:newId(),t:new Date().toISOString(),dir:'out',cur:'usd',a:paid,n:'شراء بضاعة من '+s.name+(rec.no?' فاتورة '+rec.no:''),sup:s.id,stx:lines[1].id});
   else if(paid>0&&d.src!=='other')await maccAdd({acc:d.src,date,dir:'out',cur:'usd',a:paid,n:'شراء بضاعة من '+s.name,link:'sup:'+lines[1].id});
   if(d.pcur==='cny'&&nv(d.cnyRate)!==nv(FM().cnyRate)){try{await finSave({cnyRate:nv(d.cnyRate)})}catch(e){}}
@@ -7800,7 +7822,7 @@ async function chqDone(){const x=S.F.co;if(!x||x.st!=='wait')return;const d=toda
   if(x.dir==='in'){if(x.cid&&cust(x.cid)){const lt={id:newId(),k:'pay',a:nv(x.a),d,ref:x.no||'',n:(x.kind||'شيك')+' '+(x.no||'')+(x.bank?' · '+x.bank:''),...(dst==='cash'?{cash:d}:{})};await addLedgerTx(x.cid,lt);
       if(dst==='cash')await cashAdd(d,{id:newId(),t:new Date().toISOString(),dir:'in',cur:'usd',a:nv(x.a),n:'تحصيل '+(x.kind||'شيك')+' '+x.party,cid:x.cid,cname:x.party,ltx:lt.id,usd:nv(x.a)});else await maccAdd({acc:dst,date:d,dir:'in',cur:'usd',a:nv(x.a),n:'تحصيل '+(x.kind||'شيك')+' '+x.party,link:'led:'+lt.id})}
     else{if(dst==='cash')await cashAdd(d,{id:newId(),t:new Date().toISOString(),dir:'in',cur:'usd',a:nv(x.a),n:'تحصيل '+(x.kind||'شيك')+' '+x.party});else await maccAdd({acc:dst,date:d,dir:'in',cur:'usd',a:nv(x.a),n:'تحصيل '+(x.kind||'شيك')+' '+x.party})}}
-  else{const s=x.sid&&supOf(x.sid);if(s){const L=await sledGet(s.id),t={id:newId(),k:'pay',a:nv(x.a),d,ref:x.no||'',n:(x.kind||'شيك')+' '+(x.no||''),src:dst,pno:await finSeq('p'),...(dst==='cash'?{cday:d}:{})};await sledSave(s.id,[...L,t]);if(dst==='cash')await cashAdd(d,{id:newId(),t:new Date().toISOString(),dir:'out',cur:'usd',a:nv(x.a),n:'شيك للمورد '+s.name,sup:s.id,stx:t.id});else await maccAdd({acc:dst,date:d,dir:'out',cur:'usd',a:nv(x.a),n:'شيك للمورد '+s.name,link:'sup:'+t.id})}
+  else{const s=x.sid&&supOf(x.sid);if(s){const t={id:newId(),k:'pay',a:nv(x.a),d,ref:x.no||'',n:(x.kind||'شيك')+' '+(x.no||''),src:dst,pno:await finSeq('p'),...(dst==='cash'?{cday:d}:{})};await sledPut(s.id,L=>[...L,t]);if(dst==='cash')await cashAdd(d,{id:newId(),t:new Date().toISOString(),dir:'out',cur:'usd',a:nv(x.a),n:'شيك للمورد '+s.name,sup:s.id,stx:t.id});else await maccAdd({acc:dst,date:d,dir:'out',cur:'usd',a:nv(x.a),n:'شيك للمورد '+s.name,link:'sup:'+t.id})}
     else{if(dst==='cash')await cashAdd(d,{id:newId(),t:new Date().toISOString(),dir:'out',cur:'usd',a:nv(x.a),n:'دفع '+(x.kind||'شيك')+' '+x.party,wd:true});else await maccAdd({acc:dst,date:d,dir:'out',cur:'usd',a:nv(x.a),n:'دفع '+(x.kind||'شيك')+' '+x.party})}}
   const {id,...dd}=x;dd.st='done';dd.doneAt=d;await S.db.doc('chq/'+id).set(dd);x.st='done';x.doneAt=d;audit('chq','تحصيل '+(x.kind||'شيك'),{name:x.party,a:x.a,no:x.no});toast('سُجّل التحصيل');chqSheet()}
 
@@ -8323,7 +8345,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="f-"]
   if(a==='f-trip-scan'){scanOpen(code=>{if(!S.trip||!$('#trip'))return;const k=byBarcode(code),p=S.products[k];if(!k){toast('❌ ما في مادة بهالرمز: '+code);return}
     if(!tripOk(k,p)){toast(p.off||tripHas(k)?'⛔ '+(p.name||k)+': مو معروضة للبيع':'⛔ '+(p.name||k)+': خالصة من المخزون');return}tripProd(k)});return}
   if(a==='f-scan-q'){const id=D.for;scanOpen(code=>{const el=$('#'+id);if(el){el.value=code;el.dispatchEvent(new Event('input',{bubbles:true}))}});return}
-  if(a==='f-com-add'){const e2=emp(S.eid);if(!e2)return;const ws=S.ews||wkStart(today()),amt=nv(D.a),t=today(),d=(t>=ws&&t<=addDays(ws,6))?t:ws;fguard(async()=>{const fr=await freshDoc('staff/'+e2.id),log=(fr.ok&&fr.v?fr.v.log:e2.log)||[];if(log.some(l=>l.com===ws)){toast('انضافت من قبل');return}await S.db.doc('staff/'+e2.id).update({log:[...log,{id:newId(),type:'ot',d,cur:'usd',a:amt,n:'عمولة مبيعات الأسبوع',com:ws}]});audit('com','عمولة '+e2.name,{a:amt});toast('انضافت العمولة '+money(amt)+' على راتب هالأسبوع')});return}
+  if(a==='f-com-add'){const e2=emp(S.eid);if(!e2)return;const ws=S.ews||wkStart(today()),amt=nv(D.a),t=today(),d=(t>=ws&&t<=addDays(ws,6))?t:ws;fguard(async()=>{if(!await stfPut(e2.id,v=>(v.log||[]).some(l=>l.com===ws)?null:{log:[...(v.log||[]),{id:newId(),type:'ot',d,cur:'usd',a:amt,n:'عمولة مبيعات الأسبوع',com:ws}]})){toast('انضافت من قبل');return}audit('com','عمولة '+e2.name,{a:amt});toast('انضافت العمولة '+money(amt)+' على راتب هالأسبوع')});return}
 });
 document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='ch-p'&&S.F.cf2&&S.F.cf2.dir==='in'){S.F.cf2.cid='';S.F.cf2.party=t.value;const q=nrm(t.value),L=q?S.customers.filter(c=>nrm(c.name).includes(q)).slice(0,6):[];$('#sug-q').innerHTML=L.map(c=>`<button type="button" data-act="f-chq-sug" data-id="${esc(c.id)}"><span><b>${esc(c.name)}</b> · ${esc(c.city||'')} · <span class="num">${money(c.balance||0)}</span></span></button>`).join('')}
   if(t.id==='ch-p'&&S.F.cf2&&S.F.cf2.dir==='out'){S.F.cf2.party=t.value;const s=(S.F.sup||[]).find(x=>x.name===t.value.trim());S.F.cf2.sid=s?s.id:''}});
@@ -8351,7 +8373,14 @@ async function catImgPush(one){const C=catSync();if(!C.on||!S.db||!S.db.table)re
   const src=one||S.img||{},now=new Date().toISOString(),L=Object.keys(src).filter(k=>src[k]).map(k=>({code:catNk(k),img:String(src[k]).replace(/^data:image\/[a-z]+;base64,/,''),updated_at:now}));
   /* one source of truth: every item's newest photo from the accounting app («!» rows win in the store, PDF and catalog) */
   for(const k of new Set([...Object.keys(src),...(one?[]:Object.keys(S.products).filter(x=>S.products[x]&&S.products[x].hi))])){const v=hdUrl(k)||(src[k]?String(src[k]).replace(/^data:image\/[a-z]+;base64,/,''):'');if(v)L.push({code:'!'+catNk(k),img:v,updated_at:now})}
-  for(let i=0;i<L.length;i+=25){await S.db.table('pub_imgs','?on_conflict=code',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(L.slice(i,i+25))})}return L.length}
+  for(let i=0;i<L.length;i+=25){await S.db.table('pub_imgs','?on_conflict=code',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(L.slice(i,i+25))})}thumbUp(one&&Object.keys(one)).catch(()=>{});return L.length}
+/* المتجر بيعرض نسخة خفيفة (480) من كل صورة واضحة حتى يفتح بسرعة: prodimg/t/<اسم الصورة>-<رقم نسختها>.jpg. رقم النسخة بالاسم = صورة جديدة إلها ملف جديد، والقديمة ما بتطلع أبداً.
+   أول مرة بتنأخذ من store/t (جاهزة بالموقع) بدل تنزيل الأصلية الكبيرة. إذا الخفيفة ناقصة المتجر بيعرض نسخة الموقع أو الأصلية. الاسم لازم يضل نفسه بـ thumbU بصفحة المتجر (index.html). */
+const thumbPath=u=>{const x=/\/prodimg\/([^?]+)\.jpg\?v=(\d+)$/.exec(u);return x?'t/'+decodeURIComponent(x[1])+'-'+x[2]+'.jpg':''};
+let _thP=Promise.resolve();const _thOk=new Set();
+function thumbUp(keys){return _thP=_thP.catch(()=>{}).then(async()=>{if(!EXT||!S.db||!S.db.storage||!isOwner())return 0;const W=new Map();for(const k of keys||Object.keys(S.products)){const u=hdUrl(k),p=u&&thumbPath(u);if(p&&!_thOk.has(p))W.set(p,u)}if(!W.size)return 0;
+  for(const d of new Set([...W.keys()].map(p=>p.slice(0,p.lastIndexOf('/')))))for(const f of await S.db.storage.list('prodimg',d)){const p=d+'/'+f;_thOk.add(p);W.delete(p)}
+  const Q=[...W];let n=0;const run=async()=>{while(Q.length){const [p,u]=Q.shift();try{let r=await fetch('../store/'+p).catch(()=>null);const lite=r&&r.ok&&/image/.test(r.headers.get('content-type')||'');if(!lite)r=await fetch(u+'&c=1');if(!r.ok)continue;await S.db.storage.put('prodimg',p,lite?await r.blob():await readPhotoFull(await r.blob(),480),'image/jpeg');_thOk.add(p);n++}catch(e){}}};await Promise.all([run(),run()]);return n})}
 function catCard(){if(!isOwner()||!EXT)return'';const C=catSync();return`<div class="card"><b>🌐 أسعار موقع الكاتالوج</b><span class="muted small">لما تفعّلها، أي سعر بتغيّره بالمحاسبة بيتحدث لحاله على موقع الكاتالوج وتطبيق الزبائن، بدون ما تنشر من لوحة الإدارة.</span>
    <div class="field"><label>السعر اللي بيطلع للزبون بالموقع</label><div class="seg">${TIERS.slice().reverse().map(t=>`<button type="button" data-act="f-cat-tier" data-v="${t[0]}" aria-pressed="${C.tier===t[0]}">${t[1]}</button>`).join('')}</div></div>
    <div class="grid2"><button class="btn ${C.on?'':'primary'}" type="button" data-act="f-cat-on">${C.on?'⏸ إيقاف الربط':'▶︎ تفعيل الربط'}</button><button class="btn" type="button" data-act="f-cat-push" ${C.on?'':'disabled'}>🔄 مزامنة كل الأسعار الآن</button></div>
@@ -8487,7 +8516,7 @@ function attNeed(e,day){const r=(e.att||{})[day]||{},fp=atFP(e.id,day);if(r.abs|
 const wkDays=ws=>[0,1,2,3,4,5,6].map(i=>addDays(ws,i));
 async function attFill(id,ws){const e=emp(id);if(!e)return;const fr=await freshDoc('staff/'+id),base=fr.ok&&fr.v?{...fr.v,id}:e,N=wkDays(ws).map(d=>attNeed(base,d)).filter(Boolean);if(!N.length){toast('✅ كل الأيام كاملة');refresh();return}
   const log=[...(base.log||[])],att={...(base.att||{})};for(const x of N){for(const p of x.add)log.push(attRow(p,x.day));att[x.day]={in:x.in,out:x.out}}
-  await S.db.doc('staff/'+id).update({log,att});audit('att','تكميل الدوام من البصمة',{name:e.name,days:N.map(x=>x.day).join('، ')});e.log=log;e.att=att;S.armed=null;refresh();toast('✅ اكتمل '+(N.length===1?'يوم واحد':N.length===2?'يومين':N.length+' أيام')+' · '+hbTxt(hBal(e)))}
+  if(fr.ok&&fr.v)await fr.ref.set({...fr.v,log,att});else await S.db.doc('staff/'+id).update({log,att});audit('att','تكميل الدوام من البصمة',{name:e.name,days:N.map(x=>x.day).join('، ')});e.log=log;e.att=att;S.armed=null;refresh();toast('✅ اكتمل '+(N.length===1?'يوم واحد':N.length===2?'يومين':N.length+' أيام')+' · '+hbTxt(hBal(e)))}
 /* بصمات أسبوع كامل بطلب واحد (لصفحة الموظف) */
 async function atLoadWk(ws){if(!atOwner())return false;AT.wk=AT.wk||{};if(AT.wk[ws]&&Date.now()-AT.wk[ws]<60000)return false;AT.wk[ws]=Date.now();let a;try{await atRoles();a=await S.db.table('acc_att','?select=email,day,kind,at,lat,lng,acc,claim,note,ok,off_at,trust,mock&day=gte.'+ws+'&day=lte.'+addDays(ws,6),{quiet:true})||[]}catch(e){AT.wk[ws]=0;return false}
   let ch=false;for(const d of wkDays(ws)){const o={};for(const r of a)if(r.day===d)(o[r.email]=o[r.email]||{})[r.kind]=r;if(JSON.stringify(o)!==JSON.stringify(AT.rows[d]||{}))ch=true;AT.rows[d]=o}return ch}
@@ -8519,7 +8548,7 @@ async function fpSync(ws,force){if(!atOwner()||atOffline()||ws<FP_START||ws>wkSt
   const mine=l=>l.type==='fpcut'&&l.w===ws,sig=L=>JSON.stringify(L.map(l=>[l.id,l.d,l.n]).sort());
   for(const x of a){const c=emp(x.emp);if(!c)continue;const pick=b=>{const w=fpRows(b,ws,x);return fpPaid(b,ws)?w.filter(l=>(b.log||[]).some(o=>o.id===l.id)):w};if(sig(pick(c))===sig((c.log||[]).filter(mine)))continue;
     try{const fr=await freshDoc('staff/'+x.emp);if(!fr.ok||!fr.v)continue;const was=(fr.v.log||[]).filter(mine),w=pick(fr.v);if(sig(w)===sig(was))continue;
-      const log=[...(fr.v.log||[]).filter(l=>!mine(l)),...w];await S.db.doc('staff/'+x.emp).update({log});c.log=log;ch=true;if(w.length!==was.length)audit('fpcut',w.length>was.length?'نزل حسم بصمة':'انشال حسم بصمة',{name:c.name,a:w.reduce((n,l)=>n+l.a,0),n:w.map(l=>l.n).join(' / ')})}catch(e){console.error(e);AT.fpAt[ws]=0}}
+      const log=[...(fr.v.log||[]).filter(l=>!mine(l)),...w];c.log=(await fr.ref.set({...fr.v,log})).log;ch=true;if(w.length!==was.length)audit('fpcut',w.length>was.length?'نزل حسم بصمة':'انشال حسم بصمة',{name:c.name,a:w.reduce((n,l)=>n+l.a,0),n:w.map(l=>l.n).join(' / ')})}catch(e){console.error(e);AT.fpAt[ws]=0}}
   return ch}
 function fpHTML(e,ws,pay){const x=fpNow(e,ws);if(!x||!atOwner())return'';const R=(e.log||[]).filter(l=>l.type==='fpcut'&&l.w===ws),sum=c=>r2(R.filter(l=>l.cur===c).reduce((n,l)=>n+nv(l.a),0)),amt=[sum('syp')?sy(sum('syp')):'',sum('usd')?money(sum('usd')):''].filter(Boolean).join(' + ');
   if(!x.n&&!R.length&&!x.forgiven||pay&&!R.length&&!x.forgiven)return'';
@@ -8529,7 +8558,7 @@ function fpHTML(e,ws,pay){const x=fpNow(e,ws);if(!x||!atOwner())return'';const R
    ${R.length?`<button class="btn sm" type="button" data-act="fp-ok" data-ws="${ws}">🤝 سامحه وشيل الحسم</button>`:x.forgiven&&!fpPaid(e,ws)?`<button class="btn sm" type="button" data-act="fp-back" data-ws="${ws}">↩️ رجّع الحسم</button>`:''}</div>`}
 async function fpForgive(ws,on){const e=emp(S.eid);if(!e)return;const inPay=!!$('#payform'),x=fpNow(e,ws),fr=await freshDoc('staff/'+e.id);if(!fr.ok||!fr.v){toast('ما في نت، جرّب بعد شوي');return}
   const R=(fr.v.log||[]).filter(l=>l.type==='fpcut'&&l.w===ws),fpf={...(fr.v.fpf||{})},k=Math.max(x?fpTot(x):0,...R.map(l=>+l.id.split('-').pop()||0));if(on)fpf[ws]=k;else delete fpf[ws];
-  const log=(fr.v.log||[]).filter(l=>!(on&&l.type==='fpcut'&&l.w===ws));await S.db.doc('staff/'+e.id).update({log,fpf});e.log=log;e.fpf=fpf;audit('fpcut',on?'سامحه بحسم البصمة':'رجّع حسم البصمة',{name:e.name,a:R.reduce((n,l)=>n+l.a,0),d:ws});
+  const log=(fr.v.log||[]).filter(l=>!(on&&l.type==='fpcut'&&l.w===ws));e.log=(await fr.ref.set({...fr.v,log,fpf})).log;e.fpf=fpf;audit('fpcut',on?'سامحه بحسم البصمة':'رجّع حسم البصمة',{name:e.name,a:R.reduce((n,l)=>n+l.a,0),d:ws});
   await fpSync(ws,true);refresh();if(inPay)paySheet();toast(on?'🤝 انشال الحسم':'↩️ رجع الحسم')}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="fp-ok"],[data-act="fp-back"]');if(!b||b.disabled)return;b.disabled=true;fguard(()=>fpForgive(b.dataset.ws,b.dataset.act==='fp-ok')).finally(()=>{b.disabled=false})});
 {const _r=renderEmp;renderEmp=function(){_r.apply(this,arguments);const id=S.eid,ws=S.ews||wkStart(today());if(!emp(id)||ownerRole(emp(id)))return;fpSync(ws).then(ch=>{if(ch&&S.view==='emp'&&S.eid===id)refresh()}).catch(()=>{})}}
@@ -8542,7 +8571,7 @@ async function saveAtt(){const day=S.F.attD;if(!lockGuard(day))return;const L=(S
     const fr=await freshDoc('staff/'+e.id),base=fr.ok&&fr.v?fr.v:e,log=(base.log||[]).filter(l=>l.att!==day);
     if(!abs)for(const x of attParts(tin,tout,day))log.push(attRow(x,day));
     if(abs)log.push({id:newId(),type:'leave',d:day,days:1,paid:false,kind:'abs',n:'غياب',att:day});
-    const att={...(base.att||{}),[day]:abs?{abs:true}:{in:tin,out:tout}};await S.db.doc('staff/'+e.id).update({log,att});n++}
+    const att={...(base.att||{}),[day]:abs?{abs:true}:{in:tin,out:tout}};if(fr.ok&&fr.v)await fr.ref.set({...fr.v,log,att});else await S.db.doc('staff/'+e.id).update({log,att});n++}
   if(!n){toast('✅ كلشي محفوظ، ما في شي جديد');return}toast('انحفظ دوام '+n+' موظف وتحدّثت ساعاتهم');attSheet(day)}
 
 /* ---------- 5) monthly report for the company president ---------- */
@@ -10308,7 +10337,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#prbar,[data-act
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act="pr-set"]');if(!b)return;PR[b.dataset.k]=b.checked?1:0;prSave();if(b.dataset.k==='ntf'){prAlarms();prPanel()}});
 setTimeout(()=>{prPaint();prAlarms()},0);setInterval(prTick,15000);setInterval(prAlarms,36e5);setTimeout(prTick,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){prTick();prAlarms()}});setTimeout(prAutoLoc,3000);
-const BUILD='20261231-0500';
+const BUILD='20261231-0700';
 const BK={d:0,ignore:0,at:0,pop:false};
 function backNeed(){return $('#lock').hidden&&(!$('#scrim').hidden||S.view!=='home')}
 function navPush(){if(!EXT||BK.pop)return;history.pushState({d:++BK.d},'')}
@@ -10434,7 +10463,7 @@ if(EXT){setTimeout(()=>{try{thumbFixAll()}catch(e){}},12000)}
 if(EXT){setTimeout(()=>{tripHD().then(()=>{try{if(S.view==='stock')renderStock()}catch(e){}})},6000);setTimeout(catAuto,20000);setInterval(catAuto,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(catAuto,3000)})}
 $('#locklogo').src=LOGO;if(EXT&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});
   /* مكتبات Excel وPDF وقراءة الكود: بتنحفظ عالجوال بالخلفية، فالتصدير ما بيستنى النت (المحفوظة ما بتنزل مرة تانية) */
-  setTimeout(()=>{if(!navigator.serviceWorker.controller)return;['lib/xlsx.full.min.js','lib/exceljs.min.js','lib/jszip.min.js','lib/jsqr.min.js','lib/qrcode.min.js'].reduce((p,u)=>p.then(()=>fetch(u).then(r=>r.blob()).catch(()=>{})),Promise.resolve())},30000)}
+  setTimeout(()=>{if(!navigator.serviceWorker.controller)return;['lib/xlsx-0.20.3.min.js','lib/exceljs.min.js','lib/jszip.min.js','lib/jsqr.min.js','lib/qrcode.min.js'].reduce((p,u)=>p.then(()=>fetch(u).then(r=>r.blob()).catch(()=>{})),Promise.resolve())},30000)}
 /* ===== حفظ الشغل المفتوح (سام 2026-12-24): الشاشة المفتوحة بتنحفظ لحالها على هالجهاز أول بأول، وبترجع متل ما كانت إذا الموبايل سكّر البرنامج أو تحدّث.
    KT = كل الشاشات اللي فيها شغل. أي شاشة جديدة فيها كتابة أو اختيار لازم تنضاف هون.
    q = كيف منعرف إنها مفتوحة · n = اسمها للمستخدم · s = حالتها من S · o = كيف تنفتح · a = بعد ما تنعبّى الخانات
