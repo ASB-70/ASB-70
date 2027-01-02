@@ -1,0 +1,31 @@
+// عملة القبض بسجل الفواتير وكل لوائح الفواتير. بيشتغل من check.js (أو لحاله: node tests/cur.js)
+const L=require('./lib'),J=x=>JSON.parse(JSON.stringify(x)),SHOT=process.env.SHOTS;
+// [رقم، دفع، إجمالي، حقول الفاتورة، حركات الصندوق]
+const Q=[['9001','آجل',78,{},[]],['9002','نقدي',15.38,{cashCur:'syp',cashSyp:2200,cashRate:143},[['syp',2200,15.38]]],['9003','نقدي',87.75,{cashCur:'usd'},[['usd',87.75,87.75]]],
+ ['9004','نقدي',23.25,{cashCur:'mix',cashUsd:20,cashSyp:450,cashRate:138.46},[['usd',20,20],['syp',450,3.25]]],['9005','نقدي',4.38,{cashCur:'syp',cashSyp:1020,cashRate:232.88},[['syp',1020,4.38]]],
+ ['9006','نقدي',6.5,{cashCur:'usd',cashSyp:944,cashRate:143},[['usd',6.5,6.5]]],['9007','آجل',222,{},[['usd',130,130],['syp',450,92]]],['9008','شام كاش',90,{cashCur:'usd'},[]],
+ ['9009','نقدي',0.7,{cashCur:'syp',cashSyp:100,cashRate:143,void:{at:'2026-12-30T12:00:00Z',why:'غلط'}},[['syp',100,.7,{rv:{at:'x'}}]]],['9010','نثريات',2.15,{},[['syp',310,2.15,{nt:1}]]],['9011','نقدي',25.8,{cashCur:'syp',cashSyp:3900,cashRate:151.16},[]]];
+module.exports=async(b,ok)=>{const mk=()=>{const db=J(L.seed.docs),d=L.seed.day(0),put=(p,x)=>db[p]={path:p,col:p.slice(0,p.lastIndexOf('/')),data:x,updated_at:'2026-12-20T00:00:00+00:00'},lt=[];db['cash/'+d].data.rate=143;
+  for(const [no,pay,total,x,bx] of Q){const id='q'+no;put('invoices/'+id,{no,cid:'c1',cname:'زبون تجربة',date:d,pay,total,items:[{code:L.seed.codes[0],name:'مادة',qty:1,price:total}],wh:'main',dest:'حمص',shipper:'مسارات',cartons:2,cashUsd:0,cashSyp:0,cashRate:0,cashCur:'usd',...x});
+   lt.push({id:'l'+no,k:'inv',d,a:total,ref:no,inv:id,n:'1 مادة'});if(pay==='نقدي')lt.push({id:'p'+no,k:'pay',d,a:total,ref:no,inv:id,n:'نقدي',cash:d});
+   bx.forEach(([cur,a,usd,y],i)=>{const t={id:'b'+no+i,t:d+'T10:00:00Z',dir:'in',cur,a,usd,cid:'c1',ltx:'p'+no,n:'فاتورة نقدية '+no,invoice:id,...y};if(t.nt){delete t.nt;delete t.invoice;t.n='تسديد نثريات · زبون · فاتورة '+no}db['cash/'+d].data.tx.push(t)})}
+  db['ledgers/c1'].data.tx=lt;return db};
+ const sp=s=>s.replace(/\s+/g,' ').trim();
+ for(const vp of['m390','l1366']){const db=mk(),c=await L.open(vp,'owner',{browser:b,db,dsf:SHOT?2:1}),p=c.p;
+  await p.evaluate(async()=>{loadReports(true);for(let i=0;i<50&&(S.rep.loading||!S.rep.inv);i++)await new Promise(r=>setTimeout(r,100));S.stab='reg';show('sales');const q=$('#sale-q');q.value='900';q.dispatchEvent(new Event('input',{bubbles:true}))});
+  const get=s=>p.evaluate(s=>Object.fromEntries([...document.querySelectorAll(s+' .row')].map(r=>[(r.textContent.match(/#?(90\d\d)/)||[])[1],[[...r.querySelectorAll('.amt>*')].map(x=>x.textContent).join('|'),r.querySelector('.who').textContent]])),s);
+  const r=await get('#salelist'),eq=(n,w)=>ok(r[n]&&sp(r[n][0])===w,`${vp} عملة القبض ${n}: ${w}`+(r[n]&&sp(r[n][0])===w?'':' طلع '+JSON.stringify(r[n])));
+  eq('9001','$78.00');eq('9002','2,200 ل.س|$15.38');eq('9003','$87.75');eq('9004','$20.00|+ 450 ل.س|$23.25');eq('9005','1,020 ل.س|$4.38');eq('9006','$6.50');eq('9007','$222.00|قبضنا $130.00 + 450 ل.س');eq('9008','$90.00');eq('9009','100 ل.س|$0.70');
+  ok(/دولار \+ ليرة/.test(r['9004'][1])&&/الليرة زايدة بقيمة \$2\.75/.test(r['9005'][1])&&!/⚠️/.test(r['9002'][1]+r['9004'][1]+r['9007'][1]),vp+' علامة المشكّلة وعلامة ⚠️ عالصح بس '+r['9005'][1]);
+  if(SHOT){await p.evaluate(()=>{$('#salelist').scrollIntoView();document.querySelectorAll('.toast').forEach(e=>e.remove())});await p.screenshot({path:SHOT+'/cur-'+vp+'.png'})}
+  const s2=await p.evaluate(()=>{const f=q=>invFilt(q).map(v=>v.no);return{a:f('3900').includes('9011'),n:repInvList(S.rep.inv.filter(v=>v.no==='9010')),o:repInvList(S.rep.inv.filter(v=>v.no==='9011'))}});
+  ok(s2.a&&/>310 /.test(s2.n)&&/>3,900 /.test(s2.o),vp+' بحث بمبلغ الليرة، ونثريات تسدّدت ليرة، وفاتورة بلا حركة صندوق');
+  const o=await p.evaluate(async()=>{gsOpen('9002');const g=$('#gsres').textContent;closeSheet();S.stab='ship';S.F.shf='all';renderSales();const h=$('#v-sales').textContent;shipOpen('q9002');const x=$('#sheet')?$('#sheet').textContent:document.body.textContent;closeSheet();S.stab='reg';show('detail','c1');for(let i=0;i<50&&!S.ledger;i++)await new Promise(r=>setTimeout(r,100));await new Promise(r=>setTimeout(r,200));const d=$('#v-detail').textContent;return{g:/2,200/.test(g),h:/2,200/.test(h)&&/2 طرد/.test(h),x:/2,200 ل\.س \(\$15\.38\)/.test(x),d:/قبضنا 2,200 ل\.س/.test(d)&&/قبضنا \$20\.00 \+ 450 ل\.س/.test(d),w:document.documentElement.scrollWidth<=innerWidth}});
+  ok(Object.values(o).every(Boolean),vp+' البحث العام والشحنات وكشف الزبون '+JSON.stringify(o));
+  if(SHOT)await p.screenshot({path:SHOT+'/cur-det-'+vp+'.png',fullPage:true});
+  const pv=await p.evaluate(()=>{document.body.classList.add('priv');gsOpen('9002');const e=document.querySelector('#gsres [data-act="rep-inv"] .amt small.colp'),v=e&&getComputedStyle(e).display;document.body.classList.remove('priv');closeSheet();return v});ok(pv==='none',vp+' زر الإخفاء بيخفي المبلغين');
+  if(vp==='l1366'){const x=await p.evaluate(async()=>{const o=window.proBook;let S0;window.proBook=async s=>{S0=s;throw 0};try{await doBackupXlsx()}catch(e){}window.proBook=o;const s=(S0||[]).find(x=>x.name==='الفواتير');if(!s)return null;const h=s.cols.map(c=>c.h),i=h.indexOf('عملة القبض');return Object.fromEntries(s.rows.filter(r=>/^90/.test(r[0])).map(r=>[r[0],r.slice(i,i+3).join('|')]).concat([['n',s.rows.every(r=>r.length===h.length)]]))});
+   ok(x&&x.n&&x[9002]==='ليرة||2200'&&x[9003]==='دولار|87.75|'&&x[9004]==='دولار + ليرة|20|450'&&x[9001]==='||','ملف الإكسل: عملة القبض '+JSON.stringify(x))}
+  ok(!p.errs.length,vp+' عملة القبض: بلا أخطاء '+p.errs.join());await c.ctx.close()}
+ {const c=await L.open('m390','sales',{browser:b,db:mk()}),t=await c.p.evaluate(async()=>{loadReports(true);for(let i=0;i<50&&(S.rep.loading||!S.rep.inv);i++)await new Promise(r=>setTimeout(r,100));return sSY()?repInvList((S.rep.inv||[]).filter(v=>/^90/.test(v.no))):'usd'});ok(/2,200/.test(t)&&!/\$/.test(t),'الموظف «ليرة بس»: ولا دولار بسجل الفواتير');await c.ctx.close()}};
+if(require.main===module)(async()=>{const b=await require('playwright').chromium.launch();let f=0;await module.exports(b,(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)f=1});await b.close();process.exit(f)})();
