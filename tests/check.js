@@ -30,6 +30,6 @@ ok(!/eyJhbGciOi[\w-]{20,}\.[\w-]{40,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{3
      const full=await go({only:new Set(K)}),code=await go({only:new Set(K),sort:'code'}),part=await go({only:new Set(K.slice(1))});CanvasRenderingContext2D.prototype.fillText=f;S.products=old;PL.av=q;return{scr:!!a&&a[1].hw===sum&&u==='دزينة من كل قطعة',out:!b,full,code,part:!part}});ok(Object.values(r).every(Boolean),T+': سعر الطقم بنشرة الأسعار '+JSON.stringify(r))}
    ok(!p.errs.length,T+': بلا أخطاء '+p.errs.slice(0,3).join(' | '))}catch(e){ok(false,T+': '+String(e).slice(0,300))}finally{if(c)await c.ctx.close()}}};
  await Promise.all([work(),work(),work()]);
- await Promise.all([(async()=>{await require('./two')(b,ok);await require('./over')(b,ok);await require('./store')(b,ok)})(),require('./media')(b,ok)]);
+ await Promise.all([(async()=>{await require('./two')(b,ok);await require('./over')(b,ok);await require('./store')(b,ok)})(),require('./media')(b,ok)]);await require('./cur')(b,ok);
  ok(!/xlsx\/0\.18|xlsx\.full\.min/.test(h),'ما في نسخة إكسل قديمة');
  await b.close();console.log(bad.length?`\n${bad.length} FAILED`:'\nALL OK');process.exit(bad.length?1:0)})();
