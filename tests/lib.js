@@ -5,14 +5,19 @@ const now=()=>new Date().toISOString();
 const tables={acc_chat:[1,2,3,4,5,6].map(i=>({id:i,room:'saif@thiqa.local',by:i%2?'saif@thiqa.local':'owner@x.y',body:['صباح الخير معلم','أهلين سيف، كيف الشغل؟','اليوم بعنا 14 قطعة، والزبون أبو خالد بدو طقم معالق','ابعتله صورة وسعر النصف جملة','تمام، وبدنا نجيب كراتين من جسر الحج','ماشي'][i-1],txt:'',at:now(),created_at:now(),seen:now()})),
  acc_scout:[1,2,3,4].map(i=>({id:i,title:['طقم معالق 24 قطعة ستانلس','مقلاة غرانيت 28','ساعة حائط خشب','طقم كاسات شاي'][i-1],shop:'محلات المدينة',city:'حلب',day:seed.day(i),price:'145,000 ل.س',usd:9.5,conf:'w',have:['no','low','ok','no'][i-1],note:'عرض جديد عالصفحة',url:'https://example.com',src:'فيسبوك',at:now(),hid:false})),
  acc_scout_shops:[],acc_scout_run:[{at:now(),n:4,note:''}],acc_scout_shot:[],acc_presence:[{email:'saif@thiqa.local',at:now(),chat:false}],acc_backups:[{id:1,created_at:now(),n:900,bytes:5e6}],orders:[],acc_notify:[]};
+const t0=u=>u.pathname.replace('/rest/v1/','');
 async function open(vp,role,o={}){const [w,h,mob]=VP[vp];const b=o.browser||await chromium.launch();const ctx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:o.dsf||1,isMobile:!!mob,hasTouch:!!mob,locale:'ar',timezoneId:'Asia/Damascus',colorScheme:o.dark?'dark':'light',serviceWorkers:'block'});
  const em={owner:'',sales:'saif@thiqa.local',view:'asb70@thiqa.local'}[role];
- await ctx.addInitScript(([em])=>{localStorage.setItem('thiqa-rt','x');localStorage.setItem('thiqa-email',em||'owner@x.y');if(em){localStorage.setItem('thiqa-spin:'+em,'zz')}},[em]);
+ await ctx.addInitScript(([em])=>{localStorage.setItem('thiqa-rt','x');localStorage.setItem('thiqa-pr','{"full":0}');/* شاشة الأذان الكاملة بتغطي البرنامج إذا اشتغل الفحص وقت الصلاة */localStorage.setItem('thiqa-email',em||'owner@x.y');if(em){localStorage.setItem('thiqa-spin:'+em,'zz')}},[em]);
  const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(String(e).slice(0,200)));
  await ctx.route('**/*',async r=>{const u=new URL(r.request().url()),m=r.request().method();
   if(u.hostname==='asb-70.github.io'){let f=u.pathname.replace(/^\/ASB-70\//,'');if(f.endsWith('/'))f+='index.html';if(f==='muhasaba/index.html'&&o.html)return r.fulfill({body:o.html(fs.readFileSync(ROOT+f,'utf8')),contentType:T.html});const fp=ROOT+f;return fs.existsSync(fp)?r.fulfill({body:fs.readFileSync(fp),contentType:T[f.split('.').pop()]||'application/octet-stream'}):r.fulfill({status:404,body:''})}
   if(u.hostname.endsWith('supabase.co')){const J=(x,s=200)=>r.fulfill({status:s,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},body:JSON.stringify(x)});
    if(m==='OPTIONS')return r.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'}});
+   /* ملفات الصور والفيديو: o.files = {bucket/path: {b,t}} */
+   if(u.pathname.startsWith('/storage/v1/object/')&&o.files){const c={'access-control-allow-origin':'*','access-control-allow-headers':'*'},k=decodeURIComponent(u.pathname.slice(19)).replace(/^(public|authenticated)\//,'');if(o.net===false)return r.abort();
+    if(k.startsWith('list/'))return J([]);if(m==='POST'){if(o.noUp)return J({},500);o.files[k]={b:r.request().postDataBuffer(),t:r.request().headers()['content-type']};return J({Key:k})}const f=o.files[k];return f?r.fulfill({body:f.b,contentType:f.t,headers:c}):r.fulfill({status:400,body:'{}',headers:c})}
+   if(t0(u)==='pub_imgs'&&m==='POST'&&o.pub){o.pub.push(...JSON.parse(r.request().postData()));return J([])}
    if(u.pathname.includes('/auth/'))return J({access_token:'a',refresh_token:'x',expires_in:36000});
    const t=u.pathname.replace('/rest/v1/','');if(t!=='acc_docs')return J(tables[t]||[]);
    const q=u.searchParams,DB=o.db||(o.db=JSON.parse(JSON.stringify(seed.docs)));o.log=o.log||[];if(o.net===false)return r.abort();
