@@ -1,6 +1,7 @@
 -- المتجر بالليرة السورية بس (سام 2026-12-26). انطبق على قاعدة البيانات الحية بنفس اليوم بعد نسخة acc_make_backup رقم 106.
 -- سعر الصرف بينزل بسطر '__FX__' بجدول pub_prices من السيرفر لحاله، بنفس قاعدة البرنامج (fxLive / defRate):
 -- LiraScope إذا التلقائي شغّال وما في سعر يدوي اليوم، وإلا سعر الإعدادات. سعر أقدم من 3 أيام والتلقائي شغّال = 0، والمتجر بيكتب «السعر عم يتحدّث».
+-- ⚠️ من 2027-01-02 acc_pub_fx_calc صارت بملف fx-last.sql (آخر سعر بيضل دايماً، بلا حد 3 أيام). لا تشغّل النسخة اللي هون.
 
 create or replace function public.acc_pub_fx_calc() returns numeric
 language plpgsql stable security definer set search_path to '' as $$
