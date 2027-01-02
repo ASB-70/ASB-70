@@ -11,12 +11,20 @@ module.exports=async(b,ok)=>{
    if(u.includes('/rpc/')){nt.push(JSON.parse(o.body).p_new);return R(200)}if(o.method==='POST'){doc=JSON.parse(o.body).data;w++;return R(201)}return R(200,[{data:J(doc)}])}});
  vm.runInContext(SRC,ctx);const mins=async n=>{for(let i=0;i<n;i++){await h();now+=6e4}};
  const reset=()=>{w=0;nt=[];lc=sc=0};reset();
- // نفس حالة 2/1/2027: LiraScope 401 والسعر واقف على 143
- doc={at:'2027-01-02T16:45:00Z',ok:false,sp:{v:143,at:'2026-12-29T20:59:03+03:00',got:'2026-12-29T21:00:00Z'},buy:142,spN:0,kind:'err',lira:{b:142,v:143,at:'2026-12-29T14:04:29Z'},ntfV:143,rate:143,spDay:'2027-01-02',rateAt:'2026-12-29T23:33:00Z'};
- lira=401;sp=14250;await mins(30);ok(doc.kind==='ok'&&doc.src==='sp'&&doc.rate===142.5&&doc.buy===141.5&&sc===1&&lc===1&&nt.join()==='142.5'&&w<=3,'السعر: LiraScope واقف ← «الليرة اليوم» مكانه بطلب واحد '+JSON.stringify([doc.kind,doc.src,doc.rate,sc,lc,nt,w]));
- reset();await mins(48*60);ok(sc===6&&lc<=49&&w<250&&doc.kind==='ok',`السعر: يومين كاملين = ${sc} طلبات «الليرة اليوم» و${lc} لـ LiraScope، ${w} كتابة`);
- reset();sp=500;await mins(24*60);ok(doc.kind==='err'&&doc.rate===142.5&&now-Date.parse(doc.rateAt)>6*H&&sc===3&&!nt.length,'السعر: المصدرين واقفين ← آخر سعر بيضل '+JSON.stringify([doc.kind,doc.rate,doc.rateAt,sc]));
- reset();lira=144;await mins(61);ok(doc.kind==='ok'&&doc.src==='lira'&&doc.rate===144&&nt.join()==='144','السعر: رجع LiraScope ← رجعنا عليه '+JSON.stringify([doc.src,doc.rate,nt]));
+ // السبت 2/1/2027 المسا، أول تشغيل بالمفتاح: طلب LiraScope واحد، والأجدد بيضل
+ doc={at:'2027-01-02T17:22:00Z',ok:true,sp:{v:143.25,b:142.5,at:'2027-01-02T13:25:52Z',got:'2027-01-02T17:22:00Z'},kind:'ok',src:'sp',lira:{b:142,v:143,at:'2026-12-29T14:04:29Z'},ntfV:143.25,rate:143.25,spN:1,rateAt:'2027-01-02T17:22:00Z'};
+ lira=143.5;sp=14350;await mins(30);ok(doc.kind==='ok'&&doc.src==='lira'&&doc.rate===143.5&&lc===1&&sc===0&&w===1&&nt.join()==='143.5','السعر: أول تشغيل بطلب واحد '+JSON.stringify([doc.src,doc.rate,lc,sc,w,nt]));
+ const day=async(y,m,d,h=0)=>{now=Date.UTC(y,m-1,d,h-3)};
+ // كل عشر دقايق بتكفي لنلقط كل موعد
+ const hours=async n=>{for(let i=0;i<n*6;i++){await h();now+=6e5}};
+ reset();await day(2027,1,3);await hours(24);ok(lc===4&&sc===3,`السعر: الأحد 7 قراءات (${lc}+${sc})`);
+ reset();await hours(24*2);ok(lc+sc===14,`السعر: اثنين وثلاثاء 14 قراءة (${lc}+${sc})`);
+ await day(2027,1,7);await hours(24);reset();await hours(24);ok(lc+sc===0&&doc.kind==='ok','السعر: الجمعة بلا طلبات والسعر بيضل');
+ let mx=0;for(const m of[1,5,7,10]){reset();await day(2027,m,1);await hours(24*31);mx=Math.max(mx,lc,sc)}ok(mx<=98&&mx>=90,'السعر: أكتر شهر ما بيفوت الحد المجاني: '+mx);
+ // واحد وقف، بعدين التنين
+ await day(2027,11,1);lira=401;reset();await hours(24);ok(doc.kind==='ok'&&doc.src==='sp'&&/401/.test(doc.note),'السعر: LiraScope رفض ← الليرة اليوم '+doc.note);
+ sp=500;reset();await hours(24);ok(doc.kind==='err'&&doc.rate===143.5&&now-Date.parse(doc.rateAt)>6*H&&!nt.length,'السعر: المصدرين واقفين ← آخر سعر بيضل '+JSON.stringify([doc.kind,doc.rate,doc.rateAt]));
+ lira=150;sp=14300;reset();await hours(24);ok(doc.kind==='diff'&&nt.length>0,'السعر: رجعوا ومختلفين أكتر من 2% ← علامة '+doc.note);
  // البرنامج
  const ago=d=>new Date(Date.now()-d*864e5).toISOString(),db=J(L.seed.docs),c=await L.open('m390','owner',{browser:b,db}),p=c.p;
  const r=await p.evaluate(async([d4,d1,h1])=>{const s0=S.settings,f0=S.arDoc,o={},T=(st,F)=>{S.settings={...s0,rtMan:'',rtAuto:true,rate:140,...st};S.arDoc=F;return curRate()},err={kind:'err',src:'lira',rate:143,buy:142,rateAt:d4,lira:{v:143,at:d4},note:'واقف'};
