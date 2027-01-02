@@ -41,6 +41,30 @@ module.exports=async(b,ok)=>{
   ok(off===t3(39)&&st('main')===[31,32,32].join(),t('بلا نت مع جهاز تاني '+st('main')));
   ok(!Object.values(db['meta/stock'].data.items).some((x,i)=>Object.keys(db['meta/stock'].data.items)[i].includes('..')),t('ما انخلق رصيد لكود الطقم'));
   ok(!p.errs.length,t('بلا أخطاء '+p.errs.join()));await c.ctx.close()});
+ /* سعر وكلفة وربح كل قطعة مباعة ضمن طقم (سام 2027-01-02): متل فاتورة 8333، طقمين بـ 6 = 12 وكلفتهن 11.70 */
+ const day=new Date(Date.now()-2*864e5).toISOString().slice(0,10);
+ for(const vp of['m390','l1366'])T.push(async()=>{const db=mk(),C=[1.25,1.6,3];K.forEach((k,i)=>db['meta/stock'].data.items[k].cost=C[i]);for(const k in db)if(db[k].col==='invoices')delete db[k];
+  const set=Object.fromEntries(K.map(k=>[k,1])),inv=(id,no,items,x)=>{const tot=items.reduce((a,i)=>a+i.qty*i.price,0),ct=items.reduce((a,i)=>a+i.qty*i.cost,0);db['invoices/'+id]={path:'invoices/'+id,col:'invoices',data:{id,no,cid:'c1',cname:'زبون الطقم',date:day,createdAt:day+'T1'+no,wh:'main',pay:'آجل',disc:0,items,total:tot,costTotal:ct,noCost:0,profit:tot-ct,...x},updated_at:'2026-12-20T00:00:00+00:00'}},sl=(q,p)=>({code:SC,name:'طقم تجربة',unit:'طقم',qty:q,price:p,cost:5.85,set});
+  inv('s1','1',[sl(2,6)]);inv('s2','2',[{code:K[0],name:'لحالها',unit:'دزينة',qty:4,price:1.75,cost:1.25}]);inv('s3','3',[sl(3,7)],{rets:[{id:'r1',date:day,total:7,profit:1.15,items:[sl(1,7)]}]});
+  const c=await L.open(vp,'owner',{browser:b,db}),p=c.p,t=m=>vp+' حصة القطعة: '+m;
+  const R=await p.evaluate(async([K,SC,day])=>{const z={},near=(a,b,e)=>Math.abs(a-b)<(e||1e-6),sum=(L,f)=>L.reduce((a,x)=>a+f(x),0);
+    await loadReports(true);for(let i=0;i<60&&!S.rep.inv;i++)await new Promise(r=>setTimeout(r,100));
+    const all=[];for(const k of K){await itemFile(k);all.push(S.itf.L.filter(r=>r.no==='1')[0]);if(k===K[0]){z.html=document.querySelector('#itbox').innerText;z.top=S.itf.L.reduce((a,r)=>a+r.tot,0)}}
+    z.rows=all.map(r=>[r.qty,r.tot,r.profit]);z.tot=near(sum(all,r=>r.tot),12);z.pf=near(sum(all,r=>r.profit),.30);z.zero=all.every(r=>r.tot>0&&r.price>0&&r.profit>0);
+    z.odd=[1,2,3,7,11].every(q=>[6.01,7,19.99,.05].every(x=>{const it={code:SC,qty:q,price:x,cost:5.85,set:Object.fromEntries(K.map(k=>[k,1]))},M=expMoney([it]);return near(sum(M,m=>m.qty*m.price),r2(q*x))&&near(sum(M,m=>m.qty*m.cost),r2(q*5.85))}));
+    const A=anCalc(day,day);z.an=near(sum(A.P,x=>x.rev),A.sales,.005)&&near(sum(A.P,x=>x.pf),A.profit,.005)&&!A.P.some(x=>x.k===SC)&&A.P.length===3;z.anv=[A.sales,A.profit,A.P.map(x=>[x.k,x.q,x.rev,x.pf])];
+    const B=cpxBuild((await S.db.collection('invoices').get()).docs).c1;z.cpx=!!B.items[SC]&&K.every(k=>B.items[k].some(x=>x.st===SC&&x.p>0));
+    S.cid='c1';S.lpx=null;await lastPxLoad('c1');z.lp=S.lpx.m[K[0]].p===1.75&&!S.lpx.m[K[0]].st&&S.lpx.m[K[1]].st===SC&&S.lpx.m[SC].p===7;
+    await tripHist('c1');z.th=S.th.m[K[0]].p===1.75&&S.th.m[K[1]].n===2&&S.th.m[K[1]].p>0;
+    const I=await invSold('all',day);z.cnt=K.map(k=>I.m[k]).join()==='9,5,5'&&near(I.val,40);z.cntv=[I.m,I.val];
+    const k0=S.stock[K[1]].cost;S.stock[K[1]].cost=0;const W=setPart({[K[0]]:1,[K[1]]:1,[K[2]]:1});z.noc=Object.values(W).every(x=>x>0)&&near(sum(Object.values(W),x=>x),1);S.stock[K[1]].cost=k0;
+    return z},[K,SC,day]);
+  ok(R.tot&&R.pf&&R.zero,t('ملف الحركة، مجموع القطع = سطر الفاتورة والربح '+JSON.stringify(R.rows)));
+  ok(!/0\.00 = /.test(R.html)&&R.html.includes('ضمن طقم'),t('الشاشة ما فيها سعر صفر'));
+  ok(R.odd,t('أسعار فيها كسور: المجموع بالسنت'));ok(R.an,t('التحليلات = المبيعات والربح بعد المرتجع '+JSON.stringify(R.anv)));
+  ok(R.cpx&&R.lp&&R.th,t('أسعار الزبون وآخر سعر والجولة '+[R.cpx,R.lp,R.th]));ok(R.cnt,t('عمود المباع بالجرد '+JSON.stringify(R.cntv)));ok(R.noc,t('قطعة بلا كلفة: حسب سعر اللائحة'));
+  if(process.env.SHOT){await p.evaluate(k=>itemFile(k),K[0]);await p.waitForTimeout(600);await p.screenshot({path:process.env.SHOT+'/'+vp+'.png'})}
+  ok(!p.errs.length,t('بلا أخطاء '+p.errs.join()));await c.ctx.close()});
  /* البيّاع: كل بيعة بتروح مسودة للمدير */
  T.push(async()=>{const db=mk();delete db['meta/products'].data.items[SC];const c=await L.open('m390','sales',{browser:b,db}),p=c.p;await p.evaluate(sc=>{qsSheet();S.qs.wh='main';qsAddK(sc);qsRender()},SC);await p.click('[data-act="qs-go"]');await p.waitForTimeout(1500);const q=db['meta/orders'].data.list;ok(q.length===1&&K.every(k=>q[0].draft.items[0].set&&q[0].draft.items[0].set[k]===1),'البيّاع، طقم بالبيع السريع: وصل للمدير مع قطعه');ok(!p.errs.length,'البيّاع، طقم: بلا أخطاء '+p.errs.join());await c.ctx.close()});
  await Promise.all(T.map(f=>f().catch(e=>ok(false,'sets: '+String(e).slice(0,500)))))};
