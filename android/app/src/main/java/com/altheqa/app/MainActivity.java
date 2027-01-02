@@ -131,7 +131,9 @@ public class MainActivity extends Activity {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
                 try {
-                    startActivityForResult(p.createIntent(), REQ_FILE);
+                    Intent pick = p.createIntent();
+                    if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    startActivityForResult(pick, REQ_FILE);
                 } catch (Exception e) { fileCb = null; return false; }
                 return true;
             }
@@ -644,7 +646,15 @@ public class MainActivity extends Activity {
         if (req == REQ_LOCK) {
             bioResult(res == RESULT_OK);
         } else if (req == REQ_FILE && fileCb != null) {
-            fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+            /* parseResult بيقرا ملف واحد بس: لما يختار كذا صورة سوا بيجوا بـ ClipData */
+            Uri[] got = WebChromeClient.FileChooserParams.parseResult(res, data);
+            ClipData many = res == RESULT_OK && data != null ? data.getClipData() : null;
+            if (many != null && many.getItemCount() > 0) {
+                ArrayList<Uri> us = new ArrayList<>();
+                for (int k = 0; k < many.getItemCount(); k++) { Uri u = many.getItemAt(k).getUri(); if (u != null && !us.contains(u)) us.add(u); }
+                if (!us.isEmpty()) got = us.toArray(new Uri[0]);
+            }
+            fileCb.onReceiveValue(got);
             fileCb = null;
         } else if (req == REQ_CONTACT) {
             if (res == RESULT_OK && data != null && data.getData() != null) {
